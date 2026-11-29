@@ -224,6 +224,12 @@ label.missHl,select.missHl,input.missHl{outline-offset:2px}
 .lxc.soft{opacity:.5}.lxc img{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:4px}.lxc .vtn{height:120px;display:flex;align-items:center;justify-content:center;background:#f4f4f1;color:var(--muted);border-radius:4px}.lxc span{color:var(--muted)}
 .mlx{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}.mlx>.ml{min-width:680px}.ml td,.ml th{padding-right:12px}.ml td:nth-child(1),.ml td:nth-child(2),.ml td:nth-child(4){white-space:nowrap}.ml td:nth-child(3){min-width:220px}
 @media print{.mlx{overflow:visible}.mlx>.ml{min-width:0}}
+@media (max-width:720px){.mlx{overflow:visible}.mlx>.ml{min-width:0;display:block}.mlx>.ml>tbody{display:block}
+  .ml tr{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:4px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#e5e5e5)}
+  .ml tr:first-child{display:none}.ml td{padding:0!important;border:0!important}
+  .ml td:nth-child(1){grid-column:1;grid-row:1}.ml td:nth-child(2){grid-column:2;grid-row:1;white-space:normal!important}.ml td:nth-child(4){grid-column:3;grid-row:1}
+  .ml td:nth-child(3){grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere}
+  .ml tr.sum{grid-template-columns:1fr auto}.ml tr.sum td:nth-child(1){grid-column:1;grid-row:1}.ml tr.sum td:nth-child(2){grid-column:2;grid-row:1}}
 .pform{border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:6px;background:var(--bg)}
 .skro .sk{opacity:.6;background:var(--bg);padding:10px 8px}.skro .sk input,.skro .sk select{cursor:not-allowed}
 .sk1{display:flex;gap:8px;align-items:center}.sk1 input{flex:1;padding:9px 10px}
@@ -295,7 +301,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.0905';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.0943';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3029,7 +3035,7 @@ function matBody(p,pl,dis){const self=vtSelf(p),VK=vtKind(p),V=vtParts(p);if(pl.
   const P=matPick(p);
   h+=`<div class="legend">Bestellung nach Grosshändler</div>${matTables(P)}
     <table class="te"><tr class="sum"><td>Total alle Grosshändler</td><td style="text-align:right">netto ${chf(P.net)} / brutto ${chf(P.bru)} CHF</td></tr>${P.save>0.004?`<tr><td>Ersparnis gegenüber nur Sonepar</td><td style="text-align:right">${chf(P.save)} CHF netto</td></tr>`:''}</table>
-    ${P.mag?'<p class="sub">Litze aus dem Magazin ist nicht in der Liste.</p>':''}<div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="matPrint">Materialliste drucken / PDF</button></div>`;
+    ${P.mag?'<p class="sub">Litze aus dem Magazin ist nicht in der Liste.</p>':''}<div class="row" style="margin-top:10px"><button type="button" class="btn primary" data-act="matPdf">Materialliste als PDF</button></div>`;
   return h}
 function matPrintHTML(s){const P=matPick(s),pl=planOf(s),v=partsAll().find(x=>x.id===(pl.partSel||{})[vtKind(s)]);
   return `<h1>Materialliste${s.kom?' · Kommission '+esc(s.kom):''}</h1><p>${esc([s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${v?' · Verteiler: '+esc([v.hst,v.typ].filter(Boolean).join(' ')):''}</p>${matTables(P,true)}<p><b>Total netto ${chf(P.net)} / brutto ${chf(P.bru)} CHF</b>${P.save>0.004?' · Ersparnis gegenüber nur Sonepar '+chf(P.save)+' CHF':''}</p><div class="pf">Gedruckt am ${fmtDate(now())} von ${esc(S.user?S.user.name:'')}</div>`}
@@ -3194,6 +3200,35 @@ async function makePDF(s){
   try{const pgs=pagesOf(s);for(let i=0;i<pgs.length;i++){if(i)doc.addPage('a3','landscape');if(pgs[i].kind==='wpdoc'){const I=await keyLoad(pgs[i].key),im=I&&I[pgs[i].k];if(im){const sc=Math.min(pw/im.w,ph/im.h)*0.97,w=im.w*sc,h=im.h*sc;doc.addImage(im.u,'JPEG',(pw-w)/2,(ph-h)/2,w,h)}continue}host.innerHTML=schemaSVG(s,pgs[i],{print:true});const el=host.querySelector('svg');el.setAttribute('width','1190');el.setAttribute('height','842');await doc.svg(el,{x:0,y:0,width:pw,height:ph})}}
   finally{host.remove()}
   const name='Verteilerplanung '+((s.kom||'')+' '+(s.ort||'')).trim()+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
+  return {blob:doc.output('blob'),name}}
+/* Materialliste als echtes PDF (Tobi 29.11.): A4 hoch, Bezeichnung umbrechen statt abschneiden, Drucken entfällt */
+async function makeMatPDF(s){
+  await loadJS('lib/jspdf.umd.min.js');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'portrait',unit:'pt',format:'a4',compress:true});
+  for(const [f,st] of [['DejaVuSans.ttf','normal'],['DejaVuSans-Bold.ttf','bold']]){const r=await fetch('lib/'+f);doc.addFileToVFS(f,b64(await r.arrayBuffer()));doc.addFont(f,'DejaVu Sans',st)}
+  const P=matPick(s),pl=planOf(s),v=partsAll().find(x=>x.id===(pl.partSel||{})[vtKind(s)]);
+  const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),M=40,xr=pw-M,bot=ph-50;
+  const cQ=M,cE=M+58,cB=M+150,cN=xr,wB=cN-80-cB;let y=M,pg=1;
+  const F=(b,sz)=>{doc.setFont('DejaVu Sans',b?'bold':'normal');doc.setFontSize(sz)};
+  const head=()=>{F(1,8);doc.setTextColor(110);doc.text('Menge',cQ,y);doc.text('E-Nummer',cE,y);doc.text('Bezeichnung',cB,y);doc.text('Netto CHF',cN,y,{align:'right'});doc.setTextColor(0);y+=5;doc.setDrawColor(150);doc.line(M,y,xr,y);y+=12};
+  const need=(h,g)=>{if(y+h>bot){doc.addPage('a4','portrait');pg++;y=M;if(g){F(1,10);doc.text(g+' (Fortsetzung)',M,y);y+=14;head()}}};
+  F(1,18);doc.text('Materialliste'+(s.kom?' · Kommission '+s.kom:''),M,y+8);y+=28;
+  F(0,10);const sub=[[s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '),(s.art||'')+(v?' · Verteiler: '+[v.hst,v.typ].filter(Boolean).join(' '):'')].filter(x=>x&&x.trim());
+  sub.forEach(t=>{doc.splitTextToSize(t,xr-M).forEach(l=>{doc.text(l,M,y);y+=13})});
+  doc.setFillColor(255,237,0);doc.rect(M,y,40,4,'F');y+=20;
+  P.G.forEach(({g,L})=>{const net=L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru=L.reduce((a,x)=>a+(x.bru||0)*x.n,0);
+    need(60,'');F(1,12);doc.text(g+'  ('+L.length+' '+(L.length===1?'Position':'Positionen')+')',M,y);y+=16;head();
+    L.forEach(x=>{F(0,9);const art=x.art+(x.son!=null&&x.son>x.net?' (Sonepar '+chf(x.son)+')':''),ls=doc.splitTextToSize(art,wB),h=Math.max(1,ls.length)*11+6;
+      need(h,g);F(0,9);doc.text(qtyTxt(x),cQ,y);if(x.enr){F(1,9.5);doc.text(x.enr,cE,y)}else{doc.setTextColor(120);doc.text('–',cE,y);doc.setTextColor(0)}
+      F(0,9);doc.text(ls,cB,y);if(x.net==null){doc.setTextColor(180,35,24);doc.text('kein Preis',cN,y,{align:'right'});doc.setTextColor(0)}else doc.text(chf(x.net*x.n),cN,y,{align:'right'});
+      y+=h-6;doc.setDrawColor(215);doc.line(M,y-5,xr,y-5);y+=6});
+    need(28,'');F(1,9.5);doc.text('Total '+g,M,y+2);doc.text('netto '+chf(net),cN,y+2,{align:'right'});F(0,8.5);doc.setTextColor(110);doc.text('brutto '+chf(bru),cN,y+13,{align:'right'});doc.setTextColor(0);y+=30});
+  need(46,'');doc.setDrawColor(0);doc.line(M,y-6,xr,y-6);F(1,11);doc.text('Total alle Grosshändler',M,y+8);doc.text('netto '+chf(P.net)+' / brutto '+chf(P.bru)+' CHF',xr,y+8,{align:'right'});y+=22;
+  if(P.save>0.004){F(0,9);doc.text('Ersparnis gegenüber nur Sonepar: '+chf(P.save)+' CHF netto',M,y);y+=14}
+  if(P.mag){F(0,9);doc.text('Litze aus dem Magazin ist nicht in der Liste.',M,y);y+=14}
+  const foot='Erstellt am '+fmtDate(now())+(S.user?' von '+S.user.name:'');
+  for(let i=1;i<=pg;i++){doc.setPage(i);F(0,8);doc.setTextColor(110);doc.text(foot,M,ph-28);doc.text('Seite '+i+' / '+pg,xr,ph-28,{align:'right'});doc.setTextColor(0)}
+  const name='Materialliste '+((s.kom||'')+' '+(s.ort||'')).trim()+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
   return {blob:doc.output('blob'),name}}
 function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   const pl=planOf(s),hv=s.art==='HV',five=(pl.adern||'5')==='5';
@@ -4497,6 +4532,11 @@ document.addEventListener('click',e=>{
   if(t.dataset.vtsel!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.partSel=pl.partSel||{};const VK=vtKind(S.site);if(t.dataset.vtsel)pl.partSel[VK]=t.dataset.vtsel;else delete pl.partSel[VK];touchPlan('Verteiler gewählt');render();return}
   if(t.dataset.copy!=null){const v=t.dataset.copy,done=()=>{const o=t.textContent;t.textContent='Kopiert ✓';setTimeout(()=>{t.textContent=o},1200)};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,()=>{prompt('Kopieren:',v)});else{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}return}
+  if(act==='matPdf'&&S.site){const w=window.open('','_blank');if(w)try{w.document.write('<p style="font:16px sans-serif;padding:20px">PDF wird erstellt …</p>')}catch(e){}
+    t.disabled=true;const lab=t.textContent;t.textContent='PDF wird erstellt …';
+    makeMatPDF(S.site).then(({blob,name})=>{const url=URL.createObjectURL(blob);if(w&&!w.closed){w.location.href=url}else{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}})
+      .catch(e=>{console.error(e);if(w&&!w.closed)w.close();alert('PDF konnte nicht erstellt werden: '+(e&&e.message||e))})
+      .finally(()=>{t.disabled=false;t.textContent=lab});return}
   if(act==='matPrint'&&S.site){$('#printSheet').innerHTML=matPrintHTML(S.site);document.body.classList.add('pm');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('pm'),500)},50);return}
   if(t.dataset.cstd&&S.user&&S.user.admin){const r=catReg().find(q=>q.key===t.dataset.cstd);if(r)catSet(r,null,null);return}
   if(t.dataset.pdel&&S.user&&S.user.admin){const x=partsAll().find(q=>q.id===t.dataset.pdel);S.armed=null;if(x){x.del=1;partSave(x)}render();return}

@@ -180,6 +180,9 @@ input:disabled,select:disabled{opacity:1;background:var(--bg);color:var(--ink);-
 .tile{border:1px solid var(--line);background:var(--surface);border-radius:3px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .tile b{font:700 15px var(--f-display)}.tile span{font-size:12px;color:var(--muted)}
 .tile[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#111}.tile[aria-pressed="true"] span{color:#3a3a00}
+.lgf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.lgt{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}.lgt span{font-size:12.5px;color:var(--muted)}.lgt .tag{align-self:flex-start;margin-top:4px}.lgt[aria-pressed="true"]{border-color:#e0c900;box-shadow:0 0 0 3px var(--accent);background:#fffbe0}
+.lgth{height:118px;display:flex;align-items:center;justify-content:center;background:#f1f1ec;border-radius:4px;margin-bottom:6px;padding:8px}.lgts{max-height:100%;max-width:100%;height:auto;width:auto;box-shadow:0 1px 4px rgba(0,0,0,.25);background:#fff}.lgth svg{height:100%}
+.lgpv{display:flex;flex-direction:column;gap:14px;align-items:center;background:#ecece6;border-radius:8px;padding:14px}.lgpv svg{width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.22)}.lgpv.lg-h svg{max-width:560px}.lgpv.lg-q svg{max-width:820px}
 .tile:disabled{cursor:default}.tiles.lock .tile{opacity:.5;filter:grayscale(1)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{border:1px solid var(--line);background:var(--surface);border-radius:3px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer}
@@ -1608,7 +1611,7 @@ const blockHTML=s=>{const b=klBlock(s);return b.length?`<div class="msg err"><b>
 const zlSkip=s=>s.art==='HV'&&planOf(s).zs==='ja'&&!zExt(planOf(s))?false:s.art==='HV'&&zExt(planOf(s))?true:s.art==='HV'&&planOf(s).zs==='nein'?true:s.geb!=='MFH'&&planOf(s).zl.length<2;
 function stepNext(s,k){const ST=stepsOf(s),i=ST.findIndex(x=>x[0]===k);let j=Math.min(i+1,ST.length-1);if(ST[j][0]==='zaehler'&&zlSkip(s))j=Math.min(j+1,ST.length-1);return ST[j][0]}
 function stepPrev(s,k){const ST=stepsOf(s),i=ST.findIndex(x=>x[0]===k);if(i<=0)return null;let j=i-1;if(ST[j][0]==='zaehler'&&zlSkip(s))j--;return j>=0?ST[j][0]:null}
-const STEPS=[['smarthome','Smart Home'],['unterlagen','Unterlagen'],['hersteller','Schutzgeräte'],['gehaeuse','Gehäuse'],['zuleitung','Zuleitung'],['heizung','Heizsystem'],['stromkreise','Stromkreise'],['extras','Extras'],['matliste','Materialliste']];
+const STEPS=[['smarthome','Smart Home'],['unterlagen','Unterlagen'],['hersteller','Schutzgeräte'],['gehaeuse','Gehäuse'],['zuleitung','Zuleitung'],['heizung','Heizsystem'],['stromkreise','Stromkreise'],['extras','Extras'],['legende','Sicherungslegende'],['matliste','Materialliste']];
 const HERSTELLER=['Hager','ABB','Schneider Electric','Siemens','Eaton','Legrand'];
 /* Stromkreise: Zeilen in Eingabereihenfolge, im Schema 4- und 3-polige zuerst, dann 2- und 1-polige */
 const POL=[['1','1-polig'],['2','2-polig'],['3','3-polig'],['4','4-polig']];
@@ -2116,7 +2119,7 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],extras:['hs','hsA','hsE','siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],extras:['hs','hsA','hsE','siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -2210,7 +2213,7 @@ function missGo(t,smooth){document.querySelectorAll('.missHl').forEach(e=>e.clas
 const missBox=(items,st)=>`<div class="msg err" id="missBox">${items.some(t=>/^Fehler: /.test(t))?'<b>Gesperrt, zuerst beheben:</b>':''}${items.filter(t=>/^Fehler: /.test(t)).map(t=>`<div class="missRow"><span>${esc(t.slice(8))}</span><button type="button" class="btn small" data-goto="${esc(st+'|'+t)}">Hinführen</button></div>`).join('')}${items.some(t=>!/^Fehler: /.test(t))?'<b>Achtung, noch auswählen:</b>':''}${items.filter(t=>!/^Fehler: /.test(t)).map(t=>`<div class="missRow"><span>${esc(t)}</span><button type="button" class="btn small" data-goto="${esc(st+'|'+t)}">Hinführen</button></div>`).join('')}</div>`;
 /* Tobi 26.11.: bei Weiter/Zurück nicht ganz nach oben springen, sondern auf den Kopf des Schritts (Titel, Unterpunkte, Animation sichtbar) */
 function toStepTop(){const e=document.getElementById('stepTop');if(!e){window.scrollTo(0,0);return}const y=e.getBoundingClientRect().top+window.scrollY-8;window.scrollTo(0,Math.max(0,y))}
-function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:(pl.zs==='ja'&&(!pl.isEFH||!!pl.zOrt))||(pl.zs==='nein'&&!!String(pl.hvArt||'').trim()),zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
+function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,legende:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:(pl.zs==='ja'&&(!pl.isEFH||!!pl.zOrt))||(pl.zs==='nein'&&!!String(pl.hvArt||'').trim()),zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
 /* Heizsystem (Tobi 23.11.): Fragen; Sicherungen der Wärmepumpe kommen automatisch ins Schema (Schütz-Steuerung folgt) */
 /* Tobi 28.11.: zuerst das Heizsystem wählen. Alte Werte wp-fbh/wp-hk bleiben gültig (= Wärmepumpe) */
 const HZ_ART=[['wp','Wärmepumpe','Ausseneinheit und Inneneinheit'],['fw','Fernwärme','Station absichern'],['gas','Gasheizung','Brenner absichern'],['andere','Anderes','folgt']];
@@ -3094,6 +3097,8 @@ function vPlan(){
     body=vtBody(p,pl,dis);
   }else if(k==='schienen'){
     body=busBody(p,pl,dis);
+  }else if(k==='legende'){
+    body=legBody(p,pl,dis);
   }else if(k==='matliste'){
     body=matBody(p,pl,dis);
   }else{
@@ -3353,6 +3358,112 @@ async function makePDF(s){
   try{const pgs=pagesOf(s);for(let i=0;i<pgs.length;i++){if(i)doc.addPage('a3','landscape');if(pgs[i].kind==='wpdoc'){const I=await keyLoad(pgs[i].key),im=I&&I[pgs[i].k];if(im){const sc=Math.min(pw/im.w,ph/im.h)*0.97,w=im.w*sc,h=im.h*sc;doc.addImage(im.u,'JPEG',(pw-w)/2,(ph-h)/2,w,h)}continue}host.innerHTML=schemaSVG(s,pgs[i],{print:true});const el=host.querySelector('svg');el.setAttribute('width','1190');el.setAttribute('height','842');await doc.svg(el,{x:0,y:0,width:pw,height:ph})}}
   finally{host.remove()}
   const name='Verteilerplanung '+((s.kom||'')+' '+(s.ort||'')).trim()+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
+  return {blob:doc.output('blob'),name}}
+/* ---------- Sicherungslegende (Tobi 29.11.): eigener Schritt zwischen Extras und Materialliste ----------
+   Eine Layout-Funktion (mm) für Vorschau (SVG) und PDF (jsPDF), damit beides genau gleich aussieht. Text wird umgebrochen, nie abgeschnitten. */
+const LEG_FMT=[{k:'a4p',t:'A4 hochkant',w:210,h:297},{k:'a4l',t:'A4 quer',w:297,h:210},{k:'a5p',t:'A5 hochkant',w:148,h:210},{k:'a5l',t:'A5 quer',w:210,h:148},{k:'a6l',t:'A6 quer',w:148,h:105},{k:'a3l',t:'A3 quer',w:420,h:297}];
+const LEG_FF='LegSans';let legFontRe=false,legFontOk=false,legFontP=null,legCv=null;const LEG_W=new Map(),LEG_LOGO={a:4.5,ok:false};
+function legFont(){if(legFontP)return legFontP;
+  legFontP=Promise.all([['DejaVuSans.ttf','400'],['DejaVuSans-Bold.ttf','700']].map(([f,w])=>new FontFace(LEG_FF,'url(lib/'+f+')',{weight:w}).load().then(x=>document.fonts.add(x)))).then(()=>{legFontOk=true;LEG_W.clear()}).catch(()=>{});
+  const im=new Image();im.onload=()=>{if(im.naturalWidth&&im.naturalHeight){LEG_LOGO.a=im.naturalWidth/im.naturalHeight;LEG_LOGO.ok=true}};im.src='logo.png';
+  return legFontP}
+function legTW(t,sz,b){const k=(b?'b':'n')+t;let w=LEG_W.get(k);if(w==null){legCv=legCv||document.createElement('canvas').getContext('2d');legCv.font=(b?'bold ':'')+'100px '+LEG_FF+(legFontOk?'':',Verdana,sans-serif');w=legCv.measureText(t).width/100;LEG_W.set(k,w)}return w*sz}
+/* Umbruch nach Wörtern, zu lange Wörter werden geteilt (nie «…») */
+function legWrap(t,w,sz,b){const out=[];String(t==null?'':t).split(/\s+/).filter(Boolean).forEach(word=>{const n=out.length;if(n&&legTW(out[n-1]+' '+word,sz,b)<=w){out[n-1]+=' '+word;return}
+  while(word.length>1&&legTW(word,sz,b)>w){let i=word.length-1;while(i>1&&legTW(word.slice(0,i),sz,b)>w)i--;out.push(word.slice(0,i));word=word.slice(i)}out.push(word)});return out.length?out:['']}
+function legOpt(s){const pl=planOf(s),o=canEdit(s)?(pl.leg||{}):Object.assign({},pl.leg||{},S.legLoc||{});return {fmt:o.fmt||'',kab:!!o.kab,leer:o.leer!==false,big:!!o.big}}
+/* Daten: Gruppen (HV pro Zähler) mit Zeilen Nr / Stromkreis / Schutzgerät / Pole / Kabel */
+function legData(s){const pl=planOf(s),hv=s.art==='HV',L=skLayout(s),act=zlAct(s),lox=loxOn(pl);
+  const dev=r=>[r.typ==='LS'?'LS':r.typ==='FILS'?'FI/LS':'',(r.char||'')+(r.amp?r.amp+' A':''),r.typ==='FILS'?'30 mA':''].filter(Boolean).join(' ')||'offen';
+  const row=r=>({f:r.f||'',n:String(r.name||'').trim()||'ohne Bezeichnung',d:dev(r),p:r.pol?String(r.pol):'',k:r.adern&&r.qs?r.adern+'×'+qsTxt(r.qs):''});
+  const zs=hv&&pl.zs==='ja'&&!zExt(pl)&&act.length,G=(zs?act:[null]).map(z=>{const k=z?pl.zl.indexOf(z):-1;
+    return {t:z?'-P'+(k+1)+' '+(zlNm(z)||zlLbl(s,k))+(zStkTxt(z)?' · '+zStkTxt(z):''):'',sub:z&&z.bez?'Bezügersicherung -F0'+(k+1)+' · '+bezL1(z):'',rows:L.list.filter(r=>!z||String(r.zid)===String(z.id)).map(row)}});
+  if(lox){const fmax=Math.max(0,...L.list.map(r=>+String(r.f||'').replace(/\D/g,'')||0)),ps=loxPs(pl),R=[];
+    if(ps)R.push({f:'-F'+(fmax+1),n:'Smart Home Netzteil -G1 ('+ps.o.art+')',d:'LS '+ps.vs+' A',p:'2',k:''});
+    loxPsx(pl).forEach(X=>R.push({f:'-F'+(fmax+1+X.g),n:'Smart Home Netzteil -G'+X.g+' ('+X.o.art+')',d:'LS '+((LOX_PS[X.o.id]||{}).vs||'')+' A',p:'2',k:''}));
+    G[0].rows.push(...R)}
+  return {G:G.filter(g=>g.rows.length||g.t),n:G.reduce((a,g)=>a+g.rows.length,0)}}
+/* Layout: gibt Seiten mit Zeichenbefehlen in mm zurück */
+function legLayout(s,fk,D){const F=LEG_FMT.find(x=>x.k===fk)||LEG_FMT[0],W=F.w,H=F.h,o=legOpt(s),pl=planOf(s),hv=s.art==='HV';D=D||legData(s);
+  const base=Math.min(W,H),sz=(base<=105?2.45:base<=148?2.8:base<=210?3.2:3.85)*(o.big?1.18:1),m=base<=105?6:base<=148?8:base<=210?12:14;
+  const cols=W>H?(W>=400?3:W>=200?2:1):1,gap=sz*2.4,cw=(W-2*m-(cols-1)*gap)/cols,pad=sz*.6,vp=sz*.45,lh=sz*1.3,hs=sz*.78;
+  const INK='#1d1d1b',MUT='#6b6b66',LN='#dcdcd6',YEL='#ffed00';
+  /* Kopf */
+  const art=hv?(pl.zs==='nein'&&String(pl.hvArt||'').trim()?String(pl.hvArt).trim():'Hauptverteilung'):'Unterverteilung';
+  const lH=sz*3.4,lW=Math.min(lH*LEG_LOGO.a,(W-2*m)*.42),lHe=lW/LEG_LOGO.a,tS=sz*2.05,r2=[art,s.kom?'Kommission '+s.kom:''].filter(Boolean).join(' · ');
+  const tRW=W-2*m-lW-sz*3,r2L=legWrap(r2,tRW,sz*.95,0),info=[s.bauherr,[s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(x=>x&&String(x).trim()).join(' · '),infL=info?legWrap(info,W-2*m,sz*.9,0):[];
+  const hH=Math.max(lHe,tS*1.05+r2L.length*sz*1.25),yBar=m+hH+sz*.9,yBody=yBar+sz*.45+(infL.length?sz*1.1+infL.length*sz*1.2:0)+sz*1.6;
+  const abbr='Abkürzungen: FI/LS = Fehlerstrom-/Leitungsschutzschalter (30 mA), LS = Leitungsschutzschalter, Pole = Anzahl Pole'+(o.kab?', Kabel = Adern × Querschnitt in mm²':'')+'.',abL=legWrap(abbr,W-2*m,sz*.72,0);
+  const yFoot=H-m-sz*1.2-abL.length*sz*.95,yE0=yFoot-sz*1.4;
+  const head=(P,pi,pn)=>{P.push(['i',m,m+(hH-lHe)/2,lW,lHe]);P.push(['t',W-m,m+tS*.85,'Sicherungslegende',tS,1,INK,'end']);r2L.forEach((l,i)=>P.push(['t',W-m,m+tS*1.05+sz*1.05+i*sz*1.25,l,sz*.95,0,MUT,'end']));
+    P.push(['r',m,yBar,W-2*m,sz*.45,YEL]);infL.forEach((l,i)=>P.push(['t',m,yBar+sz*.45+sz*1.45+i*sz*1.2,l,sz*.9,0,INK,'start']));
+    P.push(['l',m,yFoot,W-m,yFoot,'#b9b9b2',.2]);abL.forEach((l,i)=>P.push(['t',m,yFoot+sz*1.05+i*sz*.95,l,sz*.72,0,MUT,'start']));
+    const fy=H-m+sz*.1;P.push(['t',m,fy,'Erstellt am '+fmtDate(now()).slice(0,10)+(S.user?' von '+S.user.name:''),sz*.78,0,MUT,'start']);P.push(['t',W-m,fy,'Seite '+pi+' / '+pn,sz*.78,0,MUT,'end'])};
+  /* Spalten */
+  const all=D.G.flatMap(g=>g.rows),hd=['Nr.','Stromkreis','Schutzgerät','Pole'].concat(o.kab?['Kabel']:[]);
+  const mx=(k,i,b)=>Math.max(legTW(hd[i].toUpperCase(),hs,1),...all.map(r=>legTW(r[k],sz,b)),0)+2*pad;
+  let wN=Math.max(mx('f',0,1),legTW('-F00',sz,1)+2*pad),wD=mx('d',2,0),wP=mx('p',3,0),wK=o.kab?mx('k',4,0):0,wS=cw-wN-wD-wP-wK;
+  if(wS<cw*.36){const need=cw*.36-wS,lo=Math.max(...['FI/LS','30 mA','SCHUTZ-'].map(t=>legTW(t,sz,0)))+2*pad;const cut=Math.min(need,Math.max(0,wD-lo));wD-=cut;wS+=cut;if(wS<cw*.3&&wK){const c2=Math.min(cw*.3-wS,Math.max(0,wK-cw*.12));wK-=c2;wS+=c2}}
+  const CW=[wN,wS,wD,wP].concat(o.kab?[wK]:[]),CX=CW.map((_,i)=>CW.slice(0,i).reduce((a,b)=>a+b,0));
+  const thH=hs*1.25+vp*1.6;
+  /* Fluss (yEnd = unterster Rand der Spalten) */
+  const flow=yEnd=>{const pages=[];let P=null,c=0,y=0,zb=0;
+  const x0=()=>m+c*(cw+gap);
+  const tHead=()=>{const x=x0();P.push(['r',x,y,cw,thH,INK]);hd.forEach((h,i)=>{const hl=legWrap(h.toUpperCase(),CW[i]-2*pad+.01,hs,1);P.push(['t',x+CX[i]+pad,y+vp*.8+hs*.98,hl[0],hs,1,'#ffffff','start'])});P.push(['r',x,y+thH-sz*.18,sz*1.1,sz*.18,YEL]);y+=thH;zb=0};
+  const newPage=()=>{P=[];pages.push(P);c=0;y=yBody;tHead()};
+  const newCol=()=>{if(c<cols-1){c++;y=yBody;tHead()}else newPage()};
+  const gH=g=>{const tl=legWrap(g.t,cw-2*pad,sz*1.0,1),one=g.sub&&legTW(g.t,sz,1)+legTW(g.sub,sz*.85,0)+pad*3<=cw,sl=g.sub&&!one?legWrap(g.sub,cw-2*pad,sz*.85,0):[];return {tl,one,sl,h:vp*2+tl.length*lh+sl.length*sz*1.15}};
+  const rowL=r=>{const C=[r.f,r.n,r.d,r.p].concat(o.kab?[r.k]:[]),Ls=C.map((t,i)=>legWrap(t,CW[i]-2*pad+.01,sz,i===0));return {Ls,h:vp*2+Math.max(...Ls.map(x=>x.length))*lh}};
+  const drawG=(g,G,cont)=>{const x=x0();P.push(['r',x,y,cw,G.h,'#efeee8']);P.push(['r',x,y,sz*.5,G.h,YEL]);G.tl.forEach((l,i)=>P.push(['t',x+pad+sz*.3,y+vp+sz*.95+i*lh,l+(cont&&i===G.tl.length-1?' (Fortsetzung)':''),sz,1,INK,'start']));
+    if(g.sub){if(G.one)P.push(['t',x+cw-pad,y+vp+sz*.95,g.sub,sz*.85,0,MUT,'end']);else G.sl.forEach((l,i)=>P.push(['t',x+pad+sz*.3,y+vp+G.tl.length*lh+sz*.9+i*sz*1.15,l,sz*.85,0,MUT,'start']))}y+=G.h;zb=0};
+  const drawR=(R,empty)=>{const x=x0();if(zb%2)P.push(['r',x,y,cw,R.h,'#f6f6f2']);
+    R.Ls.forEach((ls,i)=>ls.forEach((l,j)=>l&&P.push(['t',x+CX[i]+pad,y+vp+sz*.95+j*lh,l,sz,i===0?1:0,i===0?INK:i>=2?'#33332f':INK,'start'])));
+    P.push(['l',x,y+R.h,x+cw,y+R.h,empty?'#c9c9c2':LN,empty?.15:.18]);y+=R.h;zb++};
+  newPage();
+  D.G.forEach(g=>{const G=g.t?gH(g):null,r0=g.rows[0]?rowL(g.rows[0]):{h:0};
+    if(G){if(y+G.h+r0.h>yEnd&&y>yBody+thH+.01)newCol();drawG(g,G,false)}
+    g.rows.forEach(r=>{const R=rowL(r);if(y+R.h>yEnd){newCol();if(G)drawG(g,gH(g),true)}drawR(R)})});
+  if(o.leer){const R={Ls:CW.map(()=>['']),h:vp*2+lh*1.25};let k=0;while(k<10&&y+R.h<=yEnd){drawR(R,true);k++}}
+  return pages};
+  let pages=flow(yE0);
+  /* Tobi 29.11.: bei einer Seite mit mehreren Spalten die Spalten ausgleichen (gleich lang statt eine volle, eine fast leere) */
+  if(cols>1&&pages.length===1){let lo=yBody+thH,hi=yE0;for(let it=0;it<18;it++){const md=(lo+hi)/2;if(flow(md).length===1)hi=md;else lo=md}pages=flow(hi+.01)}
+  pages.forEach((p,i)=>head(p,i+1,pages.length));
+  return {W,H,F,pages,n:D.n}}
+function legSVG(Lo,pi,cls){const P=Lo.pages[pi]||[],q=v=>+v.toFixed(2),o=[`<rect width="${Lo.W}" height="${Lo.H}" fill="#fff"/>`];
+  P.forEach(c=>{if(c[0]==='r')o.push(`<rect x="${q(c[1])}" y="${q(c[2])}" width="${q(c[3])}" height="${q(c[4])}" fill="${c[5]}"/>`);
+    else if(c[0]==='l')o.push(`<line x1="${q(c[1])}" y1="${q(c[2])}" x2="${q(c[3])}" y2="${q(c[4])}" stroke="${c[5]}" stroke-width="${c[6]}"/>`);
+    else if(c[0]==='i')o.push(`<image href="logo.png" x="${q(c[1])}" y="${q(c[2])}" width="${q(c[3])}" height="${q(c[4])}" preserveAspectRatio="xMinYMid meet"/>`);
+    else o.push(`<text x="${q(c[1])}" y="${q(c[2])}" style="font-family:${LEG_FF},'DejaVu Sans',Verdana,sans-serif;font-size:${q(c[4])}px;font-weight:${c[5]?700:400};fill:${c[6]}"${c[7]!=='start'?' text-anchor="'+c[7]+'"':''}>${esc(c[3])}</text>`)});
+  return `<svg class="${cls||'lgsv'}" viewBox="0 0 ${Lo.W} ${Lo.H}" xmlns="http://www.w3.org/2000/svg" font-family="${LEG_FF},'DejaVu Sans',Verdana,sans-serif" role="img" aria-label="Sicherungslegende ${Lo.F.t} Seite ${pi+1}">${o.join('')}</svg>`}
+/* Empfehlung: kleinstes Format, auf das alles auf 1 Seite passt */
+function legRec(L){const one=k=>L[k]&&L[k].pages.length===1;return ['a5p','a4p','a4l','a3l'].find(one)||'a3l'}
+function legBody(p,pl,dis){legFont().then(()=>{if(!legFontRe&&S.site&&planOf(S.site).step==='legende'){legFontRe=true;render()}});
+  const D=legData(p),o=legOpt(p);
+  let h=`<h2>Sicherungslegende</h2><p class="sub">Die Legende entsteht automatisch aus allen Sicherungen der Planung${p.art==='HV'?', bei Zählern nach Zähler gruppiert':''}. Format wählen, Vorschau prüfen und als PDF öffnen oder drucken.</p>`;
+  if(!D.n)return h+'<div class="msg info">Noch keine Sicherungen erfasst. Sobald im Schritt «Stromkreise» Sicherungen eingetragen sind, erscheint hier die Legende.</div>';
+  const L={};LEG_FMT.forEach(f=>L[f.k]=legLayout(p,f.k,D));const rec=legRec(L),fk=L[o.fmt]?o.fmt:rec,cur=L[fk],np=n=>n+(n===1?' Seite':' Seiten');
+  h+=`<div class="legend">Druckvariante wählen <span class="hint">${D.n} ${D.n===1?'Sicherung':'Sicherungen'}</span></div><div class="lgf">${LEG_FMT.map(f=>`<button type="button" class="lgt" data-leg="fmt" data-v="${f.k}" aria-pressed="${f.k===fk}"><div class="lgth">${legSVG(L[f.k],0,'lgts')}</div><b>${f.t}</b><span>${f.w} × ${f.h} mm · ${np(L[f.k].pages.length)}</span>${f.k===rec?'<span class="tag y">Empfohlen</span>':''}</button>`).join('')}</div>
+  <div class="legend">Inhalt</div>
+  <label class="chk"><input type="checkbox" data-legc="kab" ${o.kab?'checked':''}> Spalte «Kabel» (Adern × Querschnitt)</label>
+  <label class="chk"><input type="checkbox" data-legc="leer" ${o.leer?'checked':''}> Leere Zeilen zum Nachtragen von Hand</label>
+  <label class="chk"><input type="checkbox" data-legc="big" ${o.big?'checked':''}> Grössere Schrift</label>
+  <div class="legend">Vorschau · ${cur.F.t} · ${np(cur.pages.length)}</div>
+  <div class="lgpv lg-${cur.W>cur.H?'q':'h'}">${cur.pages.map((_,i)=>legSVG(cur,i)).join('')}</div>
+  <div class="row" style="margin-top:10px"><button type="button" class="btn primary" data-act="legPdf" style="white-space:normal">Als PDF öffnen · ${cur.F.t}</button></div>
+  <p class="sub">Beim Drucken «Tatsächliche Grösse» bzw. 100 % wählen und das passende Papier (${cur.F.t.split(' ')[0]}) einlegen.</p>`;
+  return h}
+async function makeLegPDF(s){await loadJS('lib/jspdf.umd.min.js');await legFont();
+  const o=legOpt(s),D=legData(s),L={};LEG_FMT.forEach(f=>L[f.k]=legLayout(s,f.k,D));const fk=L[o.fmt]?o.fmt:legRec(L),Lo=L[fk];
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:Lo.W>Lo.H?'landscape':'portrait',unit:'mm',format:[Math.min(Lo.W,Lo.H),Math.max(Lo.W,Lo.H)],compress:true});
+  for(const [f,st] of [['DejaVuSans.ttf','normal'],['DejaVuSans-Bold.ttf','bold']]){const r=await fetch('lib/'+f);doc.addFileToVFS(f,b64(await r.arrayBuffer()));doc.addFont(f,'DejaVu Sans',st)}
+  let logo=null;try{logo=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok(c.toDataURL('image/png'))};im.onerror=ko;im.src='logo.png'})}catch(e){}
+  Lo.pages.forEach((P,i)=>{if(i)doc.addPage([Math.min(Lo.W,Lo.H),Math.max(Lo.W,Lo.H)],Lo.W>Lo.H?'landscape':'portrait');
+    P.forEach(c=>{if(c[0]==='r'){doc.setFillColor(c[5]);doc.rect(c[1],c[2],c[3],c[4],'F')}
+      else if(c[0]==='l'){doc.setDrawColor(c[5]);doc.setLineWidth(c[6]);doc.line(c[1],c[2],c[3],c[4])}
+      else if(c[0]==='i'){if(logo)doc.addImage(logo,'PNG',c[1],c[2],c[3],c[4],'logo','FAST')}
+      else{doc.setFont('DejaVu Sans',c[5]?'bold':'normal');doc.setFontSize(c[4]/0.3528);doc.setTextColor(c[6]);doc.text(String(c[3]),c[1],c[2],c[7]==='end'?{align:'right'}:c[7]==='middle'?{align:'center'}:undefined)}})});
+  const name='Sicherungslegende '+((s.kom||'')+' '+(s.ort||'')).trim()+' '+Lo.F.t+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
   return {blob:doc.output('blob'),name}}
 /* Materialliste als echtes PDF (Tobi 29.11.): A4 hoch, Bezeichnung umbrechen statt abschneiden, Drucken entfällt */
 async function makeMatPDF(s){
@@ -4372,6 +4483,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.loximg&&S.user&&S.user.admin){const id=t.dataset.loximg,f=t.files&&t.files[0];if(f)(id==='logo'?imgPng(f):imgSmall(f)).then(u=>{LOXIMG[id]=u;wpPut('lox-'+id,[u]).catch(()=>{});cloudWpPut('lox-'+id,[u]);render()});return}
   if(t.dataset.pedit&&S.user&&S.user.admin){const x=partsAll().find(q=>q.id===t.dataset.pedit);if(!x)return;const v=t.value.trim();x[t.dataset.pk]=v===''?null:Math.max(0,+v.replace(',','.')||0);partSave(x);return}
   if(t.dataset.preis&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.preis;pl.preise=pl.preise||{};const o=pl.preise[k]=pl.preise[k]||{},v=t.value.trim();if(v==='')delete o[t.dataset.pk];else o[t.dataset.pk]=Math.max(0,+v.replace(',','.')||0);if(o.net==null&&o.bru==null)delete pl.preise[k];touchPlan('Preis von Hand: '+manTxt(k));render();return}
+  if(t.dataset.legc&&S.site){const k=t.dataset.legc,v=t.checked;if(canEdit(S.site)){const pl=planOf(S.site);pl.leg=Object.assign({},pl.leg,{[k]:v});touchPlan('Sicherungslegende angepasst');persistSite()}else S.legLoc=Object.assign({},S.legLoc,{[k]:v});render();return}
   if(t.dataset.ex==='litzeMag'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.litzeMag=t.checked;touchPlan('Litze '+(t.checked?'aus dem Magazin':'auf Kommission'));render();return}
   if((t.dataset.ex==='res'||t.dataset.ex==='resPct'||t.dataset.ex==='relSame')&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.ex;
     if(k==='res')pl.resOff=!t.checked;if(k==='relSame')pl.relSame=t.checked;if(k==='resPct')pl.resPct=Math.max(10,Math.round(+t.value||10));
@@ -4705,6 +4817,12 @@ document.addEventListener('click',e=>{
   if(t.dataset.vtsel!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.partSel=pl.partSel||{};const VK=vtKind(S.site);if(t.dataset.vtsel)pl.partSel[VK]=t.dataset.vtsel;else delete pl.partSel[VK];touchPlan('Verteiler gewählt');render();return}
   if(t.dataset.copy!=null){const v=t.dataset.copy,done=()=>{const o=t.textContent;t.textContent='Kopiert ✓';setTimeout(()=>{t.textContent=o},1200)};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,()=>{prompt('Kopieren:',v)});else{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}return}
+  if(t.dataset.leg==='fmt'&&S.site){const v=t.dataset.v;if(canEdit(S.site)){const pl=planOf(S.site);pl.leg=Object.assign({},pl.leg,{fmt:v});touchPlan('Sicherungslegende '+((LEG_FMT.find(x=>x.k===v)||{}).t||''));persistSite()}else S.legLoc=Object.assign({},S.legLoc,{fmt:v});render();return}
+  if(act==='legPdf'&&S.site){const w=window.open('','_blank');if(w)try{w.document.write('<p style="font:16px sans-serif;padding:20px">PDF wird erstellt …</p>')}catch(e){}
+    t.disabled=true;const lab=t.textContent;t.textContent='PDF wird erstellt …';
+    makeLegPDF(S.site).then(({blob,name})=>{const url=URL.createObjectURL(blob);if(w&&!w.closed){w.location.href=url}else{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}})
+      .catch(e=>{console.error(e);if(w&&!w.closed)w.close();alert('PDF konnte nicht erstellt werden: '+(e&&e.message||e))})
+      .finally(()=>{t.disabled=false;t.textContent=lab});return}
   if(act==='matPdf'&&S.site){const w=window.open('','_blank');if(w)try{w.document.write('<p style="font:16px sans-serif;padding:20px">PDF wird erstellt …</p>')}catch(e){}
     t.disabled=true;const lab=t.textContent;t.textContent='PDF wird erstellt …';
     makeMatPDF(S.site).then(({blob,name})=>{const url=URL.createObjectURL(blob);if(w&&!w.closed){w.location.href=url}else{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}})

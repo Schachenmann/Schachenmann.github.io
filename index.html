@@ -295,7 +295,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.0855';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.0901';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2179,8 +2179,8 @@ function hzSk(s){const pl=planOf(s),h=pl.hz||{};if(!hzWP(pl))return [];const out
   if(um){}else if(sy==='wp'){if(hzJa(h,'au'))out.push(fz('au','Wärmepumpe Ausseneinheit',[kw,'Hinweis: geht auf Anlagenschalter'].filter(Boolean).join(' · ')));
   if(hzJa(h,'in'))out.push(fz('in','Wärmepumpe Inneneinheit',hzJa(h,'au')?'':kw))}
   else out.push(fz('st',sy==='fw'?'Fernwärme-Station':'Gasbrenner',''));
-  if(!um&&h.puf==='ja'&&h.pufHs==='ja')out.push(fz('puf','Heizstab Pufferspeicher',h.pufKw?String(h.pufKw).replace('.',',')+' kW':''));
-  if(!um&&h.boiHs==='ja')out.push(fz('boi','Heizstab Boiler',h.boiKw?String(h.boiKw).replace('.',',')+' kW':''));
+  if(!um&&h.puf==='ja'&&h.pufHs==='ja'&&h.pufSrc!=='abg')out.push(fz('puf','Heizstab Pufferspeicher',h.pufKw?String(h.pufKw).replace('.',',')+' kW':''));
+  if(!um&&h.boiHs==='ja'&&h.boiSrc!=='abg')out.push(fz('boi','Heizstab Boiler',h.boiKw?String(h.boiKw).replace('.',',')+' kW':''));
   (um?[]:Array.isArray(h.ex)?h.ex:[]).filter(x=>(x.name||'').trim()).forEach(x=>{const r={name:x.name.trim(),pol:x.pol||'2',char:x.char||'C',amp:x.amp||'13',typ:x.typ||'FILS',note:'',kabAuto:true,relais:[],hz:'ex'+x.id};autoKab(r);out.push(r)});
   if(hzFbh(pl)&&!hkvLox(pl)){const n=hkvN(h),f=hkvF(h),per=Math.ceil(n/f);
     for(let q=0;q<f;q++){const ids=[];for(let k=q*per;k<Math.min(n,(q+1)*per);k++)ids.push(k);if(!ids.length)continue;
@@ -2670,6 +2670,8 @@ function hzBody(p,pl,dis){const h=hzOf(pl);const fb=hzShFbh(pl)&&hzFbhOk(pl);if(
   const sel=(key,list,def,label)=>`<label class="m"><span>${label}</span><select data-hz="${key}"${dis}>${opt(list,key in h?h[key]:def)}</select></label>`;
   const fuse=pre=>{const d=HZ_DEF[pre],op=HZ_OPEN.includes(pre);return `<div class="sk2">${sel(pre+'Pol',op?[['','offen'],...POL]:POL,d[0],'Polzahl')}${sel(pre+'Char',op?[['','offen'],...CHAR]:CHAR,d[1],'Char.')}${sel(pre+'Amp',op?[['','offen'],...AMP]:AMP,d[2],'Strom')}${sel(pre+'Typ',op?[['','offen'],...TYP]:TYP,d[3],'Typ')}${op?sel(pre+'Adern',[['','offen'],...SK_ADERN],'','Adern')+sel(pre+'Qs',[['','offen'],...SK_QS],'','mm²'):''}</div>${op&&(!h[pre+'Amp']||!h[pre+'Adern']||!h[pre+'Qs'])?'<div class="msg err">Sicherung und Kabel bitte selbst eintragen. Bis dahin steht es rot im Schema und das PDF ist gesperrt (quittieren in den Extras).</div>':''}`};
   const inp=(key,label,ph,w)=>`<label class="f" style="max-width:${w||260}px">${label}<input data-hz="${key}" value="${esc(h[key]||'')}" placeholder="${ph}" autocomplete="off"${dis}></label>`;
+  /* Tobi 29.11.: Heizstab kann von der Station/Inneneinheit abgegriffen werden -> keine Sicherung, nichts im Schema */
+  const src=pre=>{const sy0=hzSys(h),von=sy0==='wp'?'Von der Inneneinheit':sy0==='fw'?'Von der Station':'Vom Gasbrenner';if(h[pre+'Src']==null&&!dis)h[pre+'Src']='eigen';return `<div class="legend">Wie wird der Heizstab versorgt?</div><div class="tiles two-col">${tl(pre+'Src','eigen','Eigene Sicherung','im Verteiler, kommt ins Schema')}${tl(pre+'Src','abg',von+' abgegriffen','keine Sicherung, nichts im Schema')}</div>`};
   let b=`<h2>Heizsystem</h2><p class="sub">Gibt es ein Heizsystem, das über diesen Verteiler läuft? Die Sicherungen der Heizung kommen automatisch ins Schema.</p>`+jn('vorh','Heizsystem vorhanden?');
   const um=hzUvMfh(pl),sy=hzSys(h);
   if(um)b=`<h2>Heizsystem</h2><p class="sub">Unterverteilung einer Wohnung im Mehrfamilienhaus: Die Heizung selbst (Wärmepumpe, Fernwärme oder Gas) ist in der Hauptverteilung abgesichert. Hier braucht es nur die Sicherungen für die Heizkreisverteiler der Fussbodenheizung.</p>`;
@@ -2683,8 +2685,8 @@ function hzBody(p,pl,dis){const h=hzOf(pl);const fb=hzShFbh(pl)&&hzFbhOk(pl);if(
   b+=jn('in','Eigene Sicherung für die Inneneinheit?');if(hzJa(h,'in'))b+=fuse('in');}
   else b+=`<div class="legend">${sy==='fw'?'Welche Sicherung braucht die Fernwärme-Station?':'Welche Sicherung braucht der Gasbrenner?'}</div>`+fuse('st');
   b+=jn('puf','Gibt es einen Pufferspeicher?');
-  if(h.puf==='ja'){b+=jn('pufHs','Hat der Pufferspeicher einen Heizstab?');if(h.pufHs==='ja')b+=inp('pufKw','Leistung Heizstab Puffer (kW)','z. B. 6')+fuse('puf')}
-  b+=jn('boiHs','Hat der Boiler einen Heizstab?');if(h.boiHs==='ja')b+=inp('boiKw','Leistung Heizstab Boiler (kW)','z. B. 3')+fuse('boi');
+  if(h.puf==='ja'){b+=jn('pufHs','Hat der Pufferspeicher einen Heizstab?');if(h.pufHs==='ja')b+=src('puf')+(h.pufSrc==='abg'?'':inp('pufKw','Leistung Heizstab Puffer (kW)','z. B. 6')+fuse('puf'))}
+  b+=jn('boiHs','Hat der Boiler einen Heizstab?');if(h.boiHs==='ja')b+=src('boi')+(h.boiSrc==='abg'?'':inp('boiKw','Leistung Heizstab Boiler (kW)','z. B. 3')+fuse('boi'));
   {const X=Array.isArray(h.ex)?h.ex:[];b+=`<div class="legend">Weitere Sicherungen für die Heizung <span class="hint">freiwillig · z. B. Umwälzpumpe, Steuerung</span></div>${X.map((x,i)=>`<div class="pform" style="margin:6px 0"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label class="f" style="flex:1;min-width:180px;margin:0">Bezeichnung<input data-hzx="${i}:name" value="${esc(x.name||'')}" placeholder="z. B. Umwälzpumpe" autocomplete="off"${dis}></label><button type="button" class="btn small danger" data-hzxdel="${i}"${dis}>Entfernen</button></div><div class="sk2">${[['pol',POL,'2','Polzahl'],['char',CHAR,'C','Char.'],['amp',AMP,'13','Strom'],['typ',TYP,'FILS','Typ']].map(([k,l,d,lb])=>`<label class="m"><span>${lb}</span><select data-hzx="${i}:${k}"${dis}>${opt(l,x[k]||d)}</select></label>`).join('')}</div></div>`).join('')}<button type="button" class="btn small" data-hzxadd="1"${dis}>+ Sicherung hinzufügen</button>`}}
   if(hzFbhOk(pl)){b+=`<div class="legend">${um?'Wird eine Fussbodenheizung installiert?':'Gibt es eine Fussbodenheizung mit Heizkreisverteilern?'}</div><div class="tiles two-col">${tl('fbh','ja','Ja','',0)}${tl('fbh','nein','Nein','',fb?1:0)}</div>${fb?'<div class="msg info">Im Smart Home (Punkt «Heizkreisverteiler») ist schon eine <b>Fussbodenheizung</b> eingegeben. Ändern im Smart Home.</div>':''}`}
   if(hzFbh(pl)){const n=hkvN(h),d=Math.ceil(n/2),f=hkvF(h);

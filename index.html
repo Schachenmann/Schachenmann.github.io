@@ -310,7 +310,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.1953';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.1957';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1749,7 +1749,7 @@ function matList(s,lf,opt2){const MAT_KL={};const pl=planOf(s),hst=pl.hersteller
   /* Klemmen Zuleitung -X0 und Abgangsklemmen (Tobi 29.11.: gehören zum Kleinmaterial, standen bisher nur bei Extras) */
   if(lf==='Sonepar'){const z=klZul(s),a=klAbg(s),kk=x=>Object.keys(KL).find(k=>KL[k].nr===x.nr&&KL[k].art===x.art);[...(z?z.it:[]),...(a?a.it:[])].forEach(x=>{if(x.miss||!x.nr){for(let i=0;i<x.n;i++)put(null,'Klemme '+x.art);return}const k=kk(x),o=k?MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'}):(MAT_KL['Z'+x.nr]||(MAT_KL['Z'+x.nr]={...x,lf,hst:'Phoenix',k:'KL'}));for(let i=0;i<x.n;i++)put(o,'')})}
   /* Extras ohne hinterlegtes Produkt */
-  if(s.art!=='HV'&&pl.spd)put(null,'Überspannungsschutz');if(s.art!=='HV'&&pl.hs){const H=hsProd(pl);if(H&&lf==='Sonepar'){put({lf,hst:'',k:'HS',nr:H.nr,art:H.art,net:H.net,bru:H.bru},'');if(/^HAB/.test(H.t))put({lf,hst:'',k:'HSKA',...HS_KA},'');else put(null,'Klemmenabdeckung für '+H.t+' (noch nicht hinterlegt)')}else put(null,'Hauptschalter'+(hsA2(pl)?' '+hsA2(pl)+' A':''))}
+  if(pl.spd)put(null,'Überspannungsschutz');if(s.art!=='HV'&&pl.hs){const H=hsProd(pl);if(H&&lf==='Sonepar'){put({lf,hst:'',k:'HS',nr:H.nr,art:H.art,net:H.net,bru:H.bru},'');if(/^HAB/.test(H.t))put({lf,hst:'',k:'HSKA',...HS_KA},'');else put(null,'Klemmenabdeckung für '+H.t+' (noch nicht hinterlegt)')}else put(null,'Hauptschalter'+(hsA2(pl)?' '+hsA2(pl)+' A':''))}
   /* Litze pauschal 30 cm pro Pol jeder Sicherung (2-polig 60 cm, 4-polig 120 cm), 13 A -> 1,5 mm², 16 A -> 2,5 mm² */
   const lzm={};L.list.forEach(r=>{const n=r.cond.filter(c=>c!=='PE').length,q=+r.amp<=13?'1.5':+r.amp<=16?'2.5':'';if(q)lzm[q]=(lzm[q]||0)+n*0.3;else miss.set('Litze für '+r.char+r.amp+' (Querschnitt offen)',(miss.get('Litze für '+r.char+r.amp+' (Querschnitt offen)')||0)+1)});
   const mag=!!pl.litzeMag&&pl.gehaeuse!=='alu'&&/hager/i.test(pl.hersteller||'');Object.keys(lzm).forEach(q=>{const pr=LITZE[q];if(lf==='Sonepar'&&pr)m.set('LZ'+q,{...pr,lf,hst:'',k:'LZ',n:Math.round(lzm[q]*10)/10,u:'m',mag})});
@@ -3072,13 +3072,13 @@ function vPlan(){
       ${pl.siemOk?`<div class="ackd">Quittiert von ${esc(pl.siemOk.gez)} am ${esc(pl.siemOk.date)}. Die Sicherungen sind im Plan und in allen Unterlagen eingepflegt.</div>`:`<div><button type="button" class="btn danger" data-act="siemAck"${dis}>Hinweis quittieren</button></div><div>Erst nach dem Quittieren werden die Sicherungen in den Plan und alle Unterlagen übernommen.</div>`}</div>
     <p class="sub">Betrifft ${n1} ${n1===1?'Stromkreis':'Stromkreise'} mit FI/LS (1- und 2-polig).</p>`:''}
     <div class="legend">Einspeisung</div>
-    <label class="chk${hv?' off':''}"><input type="checkbox" data-ex="spd" ${pl.spd&&!hv?'checked':''}${hv?' disabled':dis}> Überspannungsschutz (SPD) direkt nach der Einspeisung</label>
-    <label class="chk${hv?' off':''}"><input type="checkbox" data-ex="hs" ${pl.hs&&!hv?'checked':''}${hv?' disabled':dis}> Hauptschalter</label>
+    <label class="chk"><input type="checkbox" data-ex="spd" ${pl.spd?'checked':''}${dis}> Überspannungsschutz (SPD) direkt nach der Einspeisung</label>
+    ${hv?'':`<label class="chk"><input type="checkbox" data-ex="hs" ${pl.hs?'checked':''}${dis}> Hauptschalter</label>`}
     ${pl.hs&&!hv?`<label class="f" style="max-width:320px">Hauptschalter
       <select data-ex="hsA"${dis}><option value="">wählen …</option>${opt(hsHager(pl)?HS_A.map(a=>[a,hsLbl(a)]).concat([['eigen','Eigenen Hauptschalter benutzen']]):HS_A.map(a=>[a,a+' A']),pl.hsA||'')}</select></label>
       ${pl.hsA==='eigen'&&hsHager(pl)?`<label class="f" style="max-width:260px">Bemessungsstrom eigener Hauptschalter<select data-ex="hsE"${dis}><option value="">wählen …</option>${opt(HS_A.map(a=>[a,a+' A']),pl.hsE||'')}</select></label><p class="sub">Preis und Produkt unten bei «Material und Preise» eintragen.</p>`:''}
       ${hsA2(pl)&&(hsHager(pl)?pl.hsA==='eigen'||HS_PROD[pl.hsA]:HS_A.includes(pl.hsA))?'':'<div class="msg err">Bitte den Hauptschalter (Bemessungsstrom) wählen. Er wird für Material und Preis gebraucht.</div>'}`:''}
-    ${hv?'<p class="sub">Bei Hauptverteilungen ist das komplizierter, Überspannungsschutz und Hauptschalter folgen später.</p>':pl.spd&&pl.hs?'<div class="msg info">Der Überspannungsschutz sitzt vor dem Hauptschalter.</div>':''}
+    ${hv?'<p class="sub">Der Hauptschalter folgt bei Hauptverteilungen später.</p>':pl.spd&&pl.hs?'<div class="msg info">Der Überspannungsschutz sitzt vor dem Hauptschalter.</div>':''}
     ${teBox(p,pl,dis)}`;
   }
   const ST=stepsOf(p),last=i===ST.length-1,pk2=stepPrev(p,k);
@@ -3222,7 +3222,7 @@ function bauData(s){const pl=planOf(s),hv=s.art==='HV',five=(pl.adern||'5')==='5
   const W=[];if(lox){const ps=loxPs(pl);if(ps&&ps.big)W.push('Loxone Power Supply & Backup: 18 TE breit. Einbau unten im Verteiler, oben und unten 50 mm frei, Verteiler mind. 100 l.');loxPsx(pl).forEach(X=>W.push('Weiteres Netzteil -G'+X.g+': '+X.o.art+', '+X.o.te+' TE.'));if(fkPtrvN(pl))W.push('Fensterkontakte '+LX(pl).fk+': '+fkPtrvN(pl)+'× Rangierverbinder PTRV 8, sehr gross (86 mm hoch, 100 mm quer zur Hutschiene).')}
   if(hv&&pl.hvBau)W.push('Hauptverteilung als '+(pl.hvBau==='stand'?'Standverteiler':'Wandverteiler hängend')+(hvMaxTxt(pl)?', maximale Masse (Höchstwerte, nicht Endmasse): '+hvMaxTxt(pl):'')+(hvPos(pl)?'. Standort: '+hvPos(pl):'')+'.');
   if(hv&&pl.zs==='ja'&&!zExt(pl)&&(pl.zl||[]).some(z=>wandlerNoetig(s,z.bezA,z.qs)))W.push('Achtung: '+WANDLER_TXT);
-  W.push('Einspeiseblock -X0: '+(klPos(pl,'-X0')==='unten'?'unten':'oben')+' '+(x0Side(pl)==='r'?'rechts':'links')+' im Verteiler.');if(pl.hs)W.push('Hauptschalter'+(hsTxt(pl)?' '+hsTxt(pl):'')+' mit Klemmenabdeckung.');if(pl.spd)W.push('Überspannungsschutz direkt nach der Einspeisung.');
+  W.push('Einspeiseblock -X0: '+(klPos(pl,'-X0')==='unten'?'unten':'oben')+' '+(x0Side(pl)==='r'?'rechts':'links')+' im Verteiler.');if(pl.hs&&!hv)W.push('Hauptschalter'+(hsTxt(pl)?' '+hsTxt(pl):'')+' mit Klemmenabdeckung.');if(pl.spd)W.push('Überspannungsschutz direkt nach der Einspeisung.');
   /* Tobi 29.11.: Netzform, N und PE nach der Auftrennung nie mehr verbinden (NIN 5.4.3.4.3) */
   if(hv&&erdOn(pl)&&pl.netz)W.push((pl.netz==='TNC'?'Netzform TN-C, PEN wird im '+(pl.zlHerk==='saeule'?'Energiesäule':'HAK')+' aufgetrennt.':'Netzform TN-S, PE und N kommen getrennt an.')+' In der Hauptverteilung N und PE nie miteinander verbinden (NIN 5.4.3.4.3).');
   if(W.length)SEC.push({h:'Wichtig für den Einbau',hl:1,list:W});
@@ -3258,7 +3258,7 @@ function pagesOf(s){
   if(d.deck)a.push({kind:'deck',title:'Deckblatt',sub:'Planmappe'});
   if(d.toc)a.push({kind:'toc',title:'Inhaltsverzeichnis',sub:'Übersicht der Blätter'});
   if(d.bau!==false){const B=bauPages(s);B.forEach((cols,k)=>a.push({kind:'bau',k,cols,title:'Info Verteilerbauer',sub:B.length>1?'Teil '+(k+1)+' von '+B.length:'Klemmen, TE, Platz, Hinweise'}))}
-  a.push({kind:'einspeisung',title:'Einspeisung',sub:hv?[pl.qs?'5×'+qsTxt(pl.qs)+' mm²':'',zlEv(pl)?(String(pl.evName||'').trim()?'von '+zlSrc(pl):''):pl.zlHerk==='saeule'?'Energiesäule':pl.zlHerk?'Hausanschlusskasten':''].filter(Boolean).join(', '):(five?'5×':'3×')+qs+(String(pl.evName||'').trim()?', von '+zlSrc(pl):'')+((pl.spd?', SPD':'')+(pl.hs?', -Q1':'')+(pl.spd||pl.hs?'':', ohne Zähler'))});
+  a.push({kind:'einspeisung',title:'Einspeisung',sub:hv?[pl.qs?'5×'+qsTxt(pl.qs)+' mm²':'',zlEv(pl)?(String(pl.evName||'').trim()?'von '+zlSrc(pl):''):pl.zlHerk==='saeule'?'Energiesäule':pl.zlHerk?'Hausanschlusskasten':'',pl.spd?'SPD':''].filter(Boolean).join(', '):(five?'5×':'3×')+qs+(String(pl.evName||'').trim()?', von '+zlSrc(pl):'')+((pl.spd?', SPD':'')+(pl.hs?', -Q1':'')+(pl.spd||pl.hs?'':', ohne Zähler'))});
   if(hv&&erdPage(pl)){const e=pl.erd;a.push({kind:'erd',title:'Erdung',sub:[(ERD_T.find(x=>x[0]===e.typ)||['',''])[1],(()=>{const n=erdPts(erdOf(pl)).length;return n+(n===1?' Erdungspunkt':' Erdungspunkte')})(),e.sch.length+(e.sch.length===1?' PA-Schiene':' PA-Schienen')].join(', ')});
     /* Tobi 28.11.: weitere geerdete Teile auf eigenem Blatt */
     const n=erdTl(pl).length;if(n)a.push({kind:'erdt',title:'Potentialausgleich',sub:n+(n===1?' geerdetes Teil':' geerdete Teile')})}
@@ -4083,8 +4083,22 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     if(z.dir){const b=EZsym(X,y0,y1,true);o.push(`<path d="M${b.xl} ${y0+28.7} H120 M${b.xl} ${y0+31.3} H120" fill="none" stroke="#3fa34d" stroke-width="1"/><circle cx="120" cy="${y0+30}" r="2.4" fill="#3fa34d"/>`);o.push(`<text class="tgn" x="96" y="${y0+24}" style="font-size:${Math.max(5.5,Math.min(9,(b.xl-100)/((('Tree → '+ref).length)*0.62)))}px">${esc('Tree → '+ref)}</text>`);T(96,y0+42,'Tree-Kabel inkl. 24 V / GND','tk5')}
     else{lv.forEach((c,i)=>{if(c[0]!=='N')CTsym(xs[i],y0+26)});const mx0=112,mx1=172;o.push(`<rect x="${mx0}" y="${y0}" width="${mx1-mx0}" height="${y1-y0}" rx="3" fill="#fff" stroke="#111" stroke-width="1.4"/><rect x="${mx0+4}" y="${y0+6}" width="${mx1-mx0-8}" height="14" rx="1.5" fill="#eaf5e7" stroke="#111" stroke-width=".7"/><rect x="${mx0+4}" y="${y1-8}" width="${mx1-mx0-8}" height="3.5" rx="1" fill="#3fa34d"/>`);T((mx0+mx1)/2,y0+16.5,'kWh','tb','middle');o.push(`<line x1="${mx1}" y1="${y0+26}" x2="${xs[0]-6}" y2="${y0+26}" class="cp"/>`);o.push(`<path d="M${(mx0+mx1)/2-1.3} ${y1} V${y1+20} M${(mx0+mx1)/2+1.3} ${y1} V${y1+20}" fill="none" stroke="#3fa34d" stroke-width="1"/>`);T(mx0-6,y1+16,'Tree → '+ref,'tgn','end')}
     /* Tobi 24.11.: Beschriftung nie auf Leitungen → rechts unter der PE-Leitung */const tx=xs[xs.length-1]+24;T(tx,y0+31,z.P,'tb');T(tx,y0+42,'Energiezähler '+ezLbl(s)+' · '+((LOX.find(o=>o.id===z.id)||{}).art||''),'tm');T(tx,y0+52,z.id+(z.w?' + Stromwandler '+z.w:'')+' · '+(z.dir?'Direktanschluss':'Messwandler')+' · vor Hauptschalter','tm')}}
+  /* Überspannungsschutz -F0: direkt nach der Einspeisung (UV vor dem Hauptschalter). Tobi 29.11.: auch bei HV, gleiches SPD wie UV */
+  const drawSPD=(live,G)=>{const bX=G.bX,bY=G.bY,bH=G.bH,px=live.map((_,i)=>bX+22+i*24),bW=px[px.length-1]-bX+36,tapY=live.map((_,i)=>G.tap0+i*G.tapD),dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="#111"/>`);
+      live.forEach((c,i)=>{dot(xs[i],tapY[i]);L(xs[i],tapY[i],px[i],tapY[i],c[1]);L(px[i],tapY[i],px[i],bY+bH,c[1]);T(px[i]+3,bY+bH-4,c[0],'tk')});
+      Rc(bX,bY,bW,bH,'bxw');
+      const nX=px[px.length-1],cY=bY+72;
+      live.slice(0,-1).forEach((c,i)=>{L(px[i],bY+bH,px[i],cY+40,'w');o.push(`<rect x="${px[i]-5}" y="${cY+12}" width="10" height="28" fill="#fff" stroke="#111" stroke-width=".9"/>`);L(px[i]-5,cY+40,px[i]+5,cY+12,'w');L(px[i],cY+12,px[i],cY,'w')});
+      L(px[0],cY,nX,cY,'w');L(nX,bY+bH,nX,cY,'wn');dot(nX,cY);
+      o.push(`<rect x="${nX-5}" y="${cY-46}" width="10" height="28" fill="#fff" stroke="#111" stroke-width=".9"/>`);L(nX-5,cY-18,nX+5,cY-46,'w');L(nX,cY,nX,cY-18,'w');T(nX+8,cY-28,'N-PE','tk');
+      L(nX,cY-46,nX,bY+14,'wpe');L(nX,bY+14,bX+bW+22,bY+14,'wpe');L(bX+bW+22,bY+14,bX+bW+22,peY,'wpe');dot(bX+bW+22,peY);T(bX+bW+4,bY+11,'PE','tk');
+      const lt=['Überspannungsschutz (SPD)','Kombi-Ableiter Typ 1+2+3','Schaltung '+(live.length===4?'3+1':'1+1'),'direkt nach der Einspeisung'+(G.hs?', vor -Q1':'')];
+      if(G.left){const tx=bX-12;T(tx,bY+24,'-F0','tb','end');lt.forEach((t,k)=>T(tx,bY+38+k*12,t,k?'tm':'t','end'))}
+      else{const tx=bX+bW+34;T(tx,bY+30,'-F0','tb');T(tx,bY+44,lt[0],'t');lt.slice(1).forEach((t,k)=>T(tx,bY+57+k*12,t,'tm'))}
+  };
   // Zähler nur HV
   if(hv){if(pl.zs)T(xs[0]+90,250,(zExt(pl)?'Zähler extern '+zOrtTxt(pl)+' (Netzbetreiber), Stromkreise folgen ab Seite ':pl.zs==='nein'?(String(pl.hvArt||'').trim()||'Hauptverteilung')+': ohne Zähler, Stromkreise folgen ab Seite ':'Hauptverteilung: Zähler folgen ab Seite ')+nx,'tm');
+    if(pl.spd)drawSPD(cond.filter(c=>c[0]!=='PE'),{bX:580,bY:160,bH:130,tap0:340,tapD:8,left:true});
   }else{
     const spdOn=!!pl.spd,hsOn=!!pl.hs,live=cond.filter(c=>c[0]!=='PE');
     if(!spdOn&&!hsOn)T(xs[0]+90,330,'Unterverteilung ohne Zähler','tm');
@@ -4093,17 +4107,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       if(live.length>1)L(xs[0]-4.5,367,xs[live.length-1]-4.5,367,'cp');
       T(xs[0]-14,358,'-Q1','tb','end');T(xs[0]-14,371,'Hauptschalter','t','end');T(xs[0]-14,383,(hsTxt(pl)?hsTxt(pl)+' · ':'Strom offen · ')+(live.length===4?'4-polig':'2-polig'),'tm','end');
     }
-    if(spdOn){ /* Überspannungsschutz -F0: direkt nach der Einspeisung, immer vor dem Hauptschalter */
-      const bX=430,bY=258,bH=162,px=live.map((_,i)=>bX+22+i*24),bW=px[px.length-1]-bX+36,tapY=live.map((_,i)=>440+i*10),dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="#111"/>`);
-      live.forEach((c,i)=>{dot(xs[i],tapY[i]);L(xs[i],tapY[i],px[i],tapY[i],c[1]);L(px[i],tapY[i],px[i],bY+bH,c[1]);T(px[i]+3,bY+bH-4,c[0],'tk')});
-      Rc(bX,bY,bW,bH,'bxw');
-      const nX=px[px.length-1],cY=330;
-      live.slice(0,-1).forEach((c,i)=>{L(px[i],bY+bH,px[i],cY+40,'w');o.push(`<rect x="${px[i]-5}" y="${cY+12}" width="10" height="28" fill="#fff" stroke="#111" stroke-width=".9"/>`);L(px[i]-5,cY+40,px[i]+5,cY+12,'w');L(px[i],cY+12,px[i],cY,'w')});
-      L(px[0],cY,nX,cY,'w');L(nX,bY+bH,nX,cY,'wn');dot(nX,cY);
-      o.push(`<rect x="${nX-5}" y="${cY-46}" width="10" height="28" fill="#fff" stroke="#111" stroke-width=".9"/>`);L(nX-5,cY-18,nX+5,cY-46,'w');L(nX,cY,nX,cY-18,'w');T(nX+8,cY-28,'N-PE','tk');
-      L(nX,cY-46,nX,bY+14,'wpe');L(nX,bY+14,bX+bW+22,bY+14,'wpe');L(bX+bW+22,bY+14,bX+bW+22,peY,'wpe');dot(bX+bW+22,peY);T(bX+bW+4,bY+11,'PE','tk');
-      const tx=bX+bW+34;T(tx,bY+30,'-F0','tb');T(tx,bY+44,'Überspannungsschutz (SPD)','t');T(tx,bY+57,'Kombi-Ableiter Typ 1+2+3','tm');T(tx,bY+69,'Schaltung '+(live.length===4?'3+1':'1+1'),'tm');T(tx,bY+81,'direkt nach der Einspeisung'+(hsOn?', vor -Q1':''),'tm');
-    }
+    if(spdOn)drawSPD(live,{bX:430,bY:258,bH:162,tap0:440,tapD:10,hs:hsOn});
   }
   // Hinweisbox
   const bxX=820,ny=iy0+150;Rc(bxX,ny,280,92,'note');
@@ -4333,7 +4337,7 @@ document.addEventListener('change',e=>{
     if(k==='res')pl.resOff=!t.checked;if(k==='relSame')pl.relSame=t.checked;if(k==='resPct')pl.resPct=Math.max(10,Math.round(+t.value||10));
     touchPlan(k==='relSame'?'Relais '+(t.checked?'auf Sicherungsschienen':'auf eigene Schiene'):'Reserve '+(pl.resOff?'abgewählt':(pl.resPct||10)+' %'));render();return}
   if((t.dataset.ex==='hsA'||t.dataset.ex==='hsE')&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl[t.dataset.ex]=t.value;touchPlan('Hauptschalter '+hsTxt(pl));render();return}
-  if((t.dataset.ex==='spd'||t.dataset.ex==='hs')&&S.site&&canEdit(S.site)&&S.site.art!=='HV'){const pl=planOf(S.site);pl[t.dataset.ex]=t.checked;S.prevSel={step:pl.step,idx:pagesOf(S.site).findIndex(q=>q.kind==='einspeisung')};touchPlan((t.dataset.ex==='spd'?'Überspannungsschutz':'Hauptschalter')+(t.checked?' ergänzt':' entfernt'));render();return}
+  if((t.dataset.ex==='spd'||t.dataset.ex==='hs')&&S.site&&canEdit(S.site)&&(t.dataset.ex==='spd'||S.site.art!=='HV')){const pl=planOf(S.site);pl[t.dataset.ex]=t.checked;S.prevSel={step:pl.step,idx:pagesOf(S.site).findIndex(q=>q.kind==='einspeisung')};touchPlan((t.dataset.ex==='spd'?'Überspannungsschutz':'Hauptschalter')+(t.checked?' ergänzt':' entfernt'));render();return}
   if(t.dataset.wpfile&&t.files&&t.files[0]&&S.site&&canEdit(S.site)){const st=$('#wpStat'),site=S.site;if(st)st.innerHTML='<div class="msg info">PDF wird eingelesen …</div>';
     wpUpload(t.files[0]).then(m=>{hzOf(planOf(site)).wpPdf=m;touchPlan('Wärmepumpen-Schema eingefügt');persistSite();render()}).catch(err=>{const st2=$('#wpStat');if(st2)st2.innerHTML='<div class="msg err">Das PDF konnte nicht gelesen werden ('+esc(err.message||String(err))+').</div>'});return}
   if(t.dataset.lrit&&S.site&&canEdit(S.site)){const pl=planOf(S.site),r=lrOf(pl),k=t.dataset.lrit;r.it[k]=r.it[k]||{};r.it[k].on=t.checked;pl.changed=now();persistSite();render();return}

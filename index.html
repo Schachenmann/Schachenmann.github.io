@@ -295,7 +295,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.0853';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.0855';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1283,8 +1283,9 @@ const erdTQ=(pl,t)=>{const Q=erdQs(pl),k=erdTT(t)[3],ep=String(t.con||'')[0]==='
   else if(k==='bl'){rec=Math.max(16,pa);min=16;why='Blitzschutz-Potentialausgleich mindestens Cu 16 mm² (SN EN 62305-3)'}
   else if(k==='an'){rec=4;min=4;why='Koax-Schirm mindestens Cu 4 mm² (SN EN 60728-11)'}
   else if(k==='pv'){rec=6;min=6;why='PV-Gestell mindestens Cu 6 mm², mit Blitzschutz 16 mm² (NIN 7.12)'}
-  else if(k==='z'){rec=pa;min=4;why='zusätzlicher Schutzpotentialausgleich mindestens Cu 4 mm² ohne mechanischen Schutz, 2,5 mm² mit Schutz (NIN 5.4.4.2.3); Vorschlag gleich wie Schutzpotentialausgleich'}
-  else{rec=pa;min=pa;why='Schutzpotentialausgleich: halber grösster PE ('+pe+' mm² / 2), mindestens 6, höchstens 25 mm² Cu (NIN 5.4.4.1.1)'}
+  /* Tobi 29.11.: Teile ab einer PA-Schiene brauchen NICHT den Querschnitt der Hauptleitung. Schutzpotentialausgleichsleiter mind. Cu 6 mm² (NIN 5.4.4.1.1), zusätzlicher PA mind. Cu 4 mm² (NIN 5.4.4.2) */
+  else if(k==='z'){rec=6;min=4;why='zusätzlicher Schutzpotentialausgleich: mindestens Cu 4 mm² ohne mechanischen Schutz (NIN 5.4.4.2), Vorschlag Cu 6 mm²'}
+  else{rec=6;min=6;why='Schutzpotentialausgleichsleiter ab der PA-Schiene: mindestens Cu 6 mm² (NIN 5.4.4.1.1)'}
   return {rec,min,cur:+t.qs||rec,why}};
 const erdTOk=(e,t)=>{const c=String(t.con||''),nP=erdPts(e).length;if(t.typ==='andere'&&!String(t.name||'').trim())return false;if(c[0]==='S')return e.sch.some(x=>x.id===+c.slice(1));if(c[0]==='P'&&t.typ==='lift'){const k=+c.slice(1);return k>=1&&k<=nP}return false};
 const erdWarnOpen=pl=>erdWarn(pl).filter(w=>((pl.erdAck||{})[w.k])!==w.sig);
@@ -3777,7 +3778,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       [[erdTNm(t),'tb',-8],[String(t.ort||'').trim(),'tk',3],['Cu '+qsTxt(String(R.cur))+' mm²','tk',14]].forEach(([s2,c,dx])=>s2&&o.push(`<text class="${c}" text-anchor="end" transform="translate(${xd+dx} ${yb+58}) rotate(-90)">${esc(s2)}</text>`))});
     i+=n;x+=w+30;if(x>XM-80){r++;x=X0}}});
   if(r>=ROWS.length)T(ix0+12,iy1-42,'Zu viele Teile für ein Blatt, bitte reduzieren.','tb');
-  T(ix0+12,iy1-30,'Schutzpotentialausgleich: halber grösster PE, mind. Cu 6 mm², höchstens Cu 25 mm² nötig (NIN 5.4.4.1.1) · zusätzlicher PA mind. Cu 4 mm² (NIN 5.4.4.2) · Blitzschutz mind. Cu 16 mm²','tk');
+  T(ix0+12,iy1-30,'Teile ab PA-Schiene: Schutzpotentialausgleich mind. Cu 6 mm² (NIN 5.4.4.1.1) · zusätzlicher PA mind. Cu 4 mm² (NIN 5.4.4.2) · Blitzschutz mind. Cu 16 mm² · direkt am Erdungspunkt mind. Cu 16 mm²','tk');
   0;
   }else if(pg.kind==='zm'||pg.kind==='za'){
   /* Messungen nach Tobis Vorlage: L1 L2 L3 N laufen oben durch, PE unten. Bezügersicherung und Zähler hängen an den Leitern oben */

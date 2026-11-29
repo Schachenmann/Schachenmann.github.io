@@ -185,6 +185,7 @@ input:disabled,select:disabled{opacity:1;background:var(--bg);color:var(--ink);-
 .plangrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:900px){.plangrid{grid-template-columns:minmax(0,1fr)}}
 .sk{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sk.sknew{background:#fff9c4;transition:background .6s}
 .erdh{margin-top:18px;font-size:20px;font-weight:800}.erdc{border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:flex;flex-direction:column;gap:4px;background:var(--surface)}.erdc>b,.erdc .row>b{font:700 16px var(--f-display)}.erdc input{width:100%;max-width:420px}
 .erdlb{font-size:13px;font-weight:700;margin-top:8px}.erdch button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}.erdch button:disabled{cursor:default}.erdn{min-width:36px;text-align:center;font-size:18px}
 .erdq ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}.erdq .sub{font-size:12px}
@@ -240,7 +241,7 @@ label.missHl,select.missHl,input.missHl{outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.trdot,.trb.on .trdot,.trp.warn,.trr.pop,.trl.pop{animation:none}}
 .pform{border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:6px;background:var(--bg)}
 .skro .sk{opacity:.6;background:var(--bg);padding:10px 8px}.skro .sk input,.skro .sk select{cursor:not-allowed}
-.sk1{display:flex;gap:8px;align-items:center}.sk1 input{flex:1;padding:9px 10px}
+.sk1{display:flex;gap:8px;align-items:center}.skname{font-weight:700;font-size:16px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;padding:2px 2px 0}.skro .sk1{flex-wrap:wrap}.sk1 input{flex:1;padding:9px 10px}
 .sk2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .sk .m{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:600;color:var(--muted);min-width:0}
 .sk select{padding:8px 2px 8px 6px;font-size:14px;color:var(--ink)}
@@ -309,7 +310,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.1956';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.1957';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3030,13 +3031,13 @@ function vPlan(){
     const sel=(key,list,r,label)=>`<label class="m"><span>${label}</span><select data-sk="${key}"${dis}>${opt(list,r[key]||'')}</select></label>`;
     body=`<div class="row between"><h2>${stepsOf(p).some(x=>x[0]==='zaehler')?'Stromkreise pro Zähler':'Stromkreise'}</h2>${p.art==='HV'&&zlA.length>1?`<span class="tag y">Zähler ${zlA.findIndex(z=>z.id===zsel)+1} von ${zlA.length}</span>`:''}</div>${zlA.length>1?`<p class="sub">Zähler für Zähler: Unten den Zähler wählen und seine Sicherungen eintragen. «Weiter» führt zum nächsten Zähler. Zähler ohne eigene Sicherungen (zum Beispiel eine Wohnung) einfach leer lassen.</p><label class="f" style="max-width:460px">Zähler<select data-zsel="1">${zlA.map(z=>`<option value="${z.id}"${z.id===zsel?' selected':''}>-P${pl.zl.indexOf(z)+1} ${esc(z.name||zlLbl(p,pl.zl.indexOf(z)))} · ${(n=>n+' Sich.')(pl.sk.filter(r=>(r.name||'').trim()&&rowZid(p,r)===z.id).length+(z===zlA[0]?hzSk(p).length+liSk(p).length:0))}</option>`).join('')}</select></label>
     <div class="msg info">${zMain?'Stromkreise hinter dem '+zlLbl(p,0)+', zum Beispiel Lift oder Technikraum. Sie kommen auf eigene Seiten im Plan.':'Sicherungen direkt beim Zähler -P'+(pl.zl.indexOf(zO)+1)+' '+esc(zO.name||'')+', zum Beispiel für den Keller. Jede bekommt einen eigenen Klemmenabgang neben dem Abgang zur Wohnung.'}</div>
-    ${!zMain&&nExt>ZM_EXT_MAX?`<div class="msg err">Pro Zähler passen höchstens ${ZM_EXT_MAX} Sicherungen auf das Zählerblatt.</div>`:''}`:''}${(()=>{const A=skLayout(p).list.filter(x=>x.hz==='li'||x.hz==='wb'||x.hz==='ez'||x.hz==='ka'||x.hz==='tb');if(!A.length||(p.art==='HV'&&!zMain))return '';const ro=(v,list,label)=>`<label class="m"><span>${label}</span><select disabled>${opt([['','?'],...list],v||'')}</select></label>`;
+    ${!zMain&&nExt>ZM_EXT_MAX?`<div class="msg err">Pro Zähler passen höchstens ${ZM_EXT_MAX} Sicherungen auf das Zählerblatt.</div>`:''}`:''}${ed?'<div class="skadd" style="margin:12px 0"><button type="button" class="btn" data-act="skAdd">+ Stromkreis</button></div>':''}${(()=>{const A=skLayout(p).list.filter(x=>x.hz==='li'||x.hz==='wb'||x.hz==='ez'||x.hz==='ka'||x.hz==='tb');if(!A.length||(p.art==='HV'&&!zMain))return '';const ro=(v,list,label)=>`<label class="m"><span>${label}</span><select disabled>${opt([['','?'],...list],v||'')}</select></label>`;
       return '<div class="msg info" style="margin-bottom:0"><b>Aus Schritt Smart Home: Raum-Sicherungen'+(A.some(x=>x.hz==='wb')?', Wallbox':'')+(A.some(x=>x.hz==='ez')?', Stromkreise mit Energiezähler':'')+(A.some(x=>x.hz==='ka')?', Klimaanlage':'')+(A.some(x=>x.hz==='tb')?', Türschloss':'')+'</b> (ausgegraut, ändern nur im <button type="button" class="btn link" data-step="smarthome">Schritt Smart Home</button>). Diese Räume (Licht und Steckdosen) hier nicht nochmals eintragen.'+(p.art==='HV'&&p.geb==='MFH'?' Beim Mehrfamilienhaus immer hinter dem Allgemeinzähler -P1.':'')+'</div><div class="skrows skro">'+A.map(x=>`<div class="sk">
-        <div class="sk1"><input value="${esc(x.name)}" disabled aria-label="${esc(x.name)}"><span class="tag">${x.f} · ${x.te} TE · Schiene ${x.rail}</span>${fSel(p,x,dis)}</div>
+        <div class="skname">${esc(x.name)}</div><div class="sk1"><span class="tag">${x.f} · ${x.te} TE · Schiene ${x.rail}</span>${fSel(p,x,dis)}</div>
         <div class="sk2">${ro(x.pol,POL,'Polzahl')}${ro(x.char,CHAR,'Char.')}${ro(x.amp,AMP,'Strom')}${ro(x.typ,TYP,'Typ')}${ro(x.adern,SK_ADERN,'Adern')}${ro(x.qs,SK_QS,'mm²')}</div>${!noKl(p)&&(p.art!=='HV'||zMain)?`<div class="sk3">${kpSw(x.hz==='li'?'N:'+x.liN:'F:'+x.fKey,x.kp,dis)}</div>`:''}
         ${x.note?`<input class="note" value="${esc(x.note)}" disabled>`:''}</div>`).join('')+'</div>'})()}${(()=>{if(!hzWP(pl)||(p.art==='HV'&&!zMain))return '';const A=skLayout(p).list.filter(x=>x.hz&&x.hz!=='li'),n6=stepIdx('heizung')+1,ro=(v,list,label)=>`<label class="m"><span>${label}</span><select disabled>${opt([['','?'],...list],v||'')}</select></label>`;
       return '<div class="msg info" style="margin-bottom:0"><b>Aus Schritt '+n6+' Heizsystem</b> (ausgegraut, ändern nur im <button type="button" class="btn link" data-step="heizung">Schritt '+n6+' Heizsystem</button>). Wärmepumpe, Boiler und Puffer nicht hier eintragen.'+(p.art==='HV'&&zlA.length?' Bei der Hauptverteilung immer hinter dem '+(p.geb==='MFH'?'Allgemeinzähler ':'ersten Zähler ')+'-P1.':'')+'</div><div class="skrows skro">'+A.map(x=>`<div class="sk">
-        <div class="sk1"><input value="${esc(x.name)}" disabled aria-label="${esc(x.name)}"><span class="tag">${x.f} · ${x.te} TE · Schiene ${x.rail}</span>${fSel(p,x,dis)}</div>
+        <div class="skname">${esc(x.name)}</div><div class="sk1"><span class="tag">${x.f} · ${x.te} TE · Schiene ${x.rail}</span>${fSel(p,x,dis)}</div>
         <div class="sk2">${ro(x.polMiss?'':x.pol,POL,'Polzahl')}${ro(x.char,CHAR,'Char.')}${ro(x.amp,AMP,'Strom')}${ro(x.typ,TYP,'Typ')}${ro(x.adern,SK_ADERN,'Adern')}${ro(x.qs,SK_QS,'mm²')}</div>${!noKl(p)&&(p.art!=='HV'||zMain)?`<div class="sk3">${kpSw(x.hz==='li'?'N:'+x.liN:'F:'+x.fKey,x.kp,dis)}</div>`:''}
         ${x.note?`<input class="note" value="${esc(x.note)}" disabled>`:''}${x.hzOpen?`<div class="skn"><span class="warn">${esc(x.hzTxt)} (im Schritt ${n6})</span></div>`:''}</div>`).join('')+'</div>'})()}<p class="sub">Zeile für Zeile eintragen, zum Beispiel «Backofen». Die Reihenfolge ist egal: Im Schema stehen 4- und 3-polige Sicherungen immer zuerst, danach 2- und 1-polige. Pro Hutschiene gibt es 12 TE.</p>
     <div class="skrows" id="skRows">${pl.sk.map((r,j)=>!vis(r)?'':`<div class="sk" data-i="${j}">
@@ -3055,7 +3056,6 @@ function vPlan(){
       <input class="note" data-sk="note" value="${esc(r.note||'')}" placeholder="Notiz zur Sicherung (erscheint im Schema)" aria-label="Notiz Stromkreis ${j+1}" autocomplete="off"${dis}>
       <div class="skn" id="skn-${j}"></div>
     </div>`).join('')}</div>
-    ${ed?'<div><button type="button" class="btn" data-act="skAdd">+ Stromkreis</button></div>':''}
     ${five?'':'<p class="sub">Bei 3-adriger Zuleitung gibt es nur 1- und 2-polige Sicherungen.</p>'}
     <p class="sub" id="skInfo">${skInfo(p)}</p><div id="blockMsg">${blockHTML(p)}</div>${(()=>{const M=matList(p,'Sonepar');return M.miss.length?`<div class="msg err">Noch nicht hinterlegt: ${M.miss.map(([t,n])=>n+'× '+esc(t)).join(', ')}. Erscheint in der Materialliste ohne Artikelnummer.</div>`:''})()}`;
   }else if(k==='verteiler'){
@@ -4694,7 +4694,7 @@ function skSet(t){const pl=planOf(S.site),row=t.closest('.sk'),r=pl.sk[+row.data
   if(k==='adern'||k==='qs')r.kabAuto=false;
   if((k==='pol'||k==='amp')&&r.kabAuto!==false){autoKab(r);const a=row.querySelector('[data-sk=adern]'),q=row.querySelector('[data-sk=qs]');if(a)a.value=r.adern;if(q)q.value=r.qs}
   pl.changed=now();refreshPreview()}
-function skAddRow(){const pl=planOf(S.site);pl.sk.push(skNew(S.site));persistSite();render();const ins=document.querySelectorAll('#skRows input[data-sk="name"]');const l=ins[ins.length-1];if(l){l.focus();l.scrollIntoView({block:'nearest'})}}
+function skAddRow(){const pl=planOf(S.site);let ins=[...document.querySelectorAll('#skRows input[data-sk="name"]')],l=ins[ins.length-1];if(!l||l.value.trim()){pl.sk.push(skNew(S.site));persistSite();render();ins=[...document.querySelectorAll('#skRows input[data-sk="name"]')];l=ins[ins.length-1]}if(l){const c=l.closest('.sk');l.focus({preventScroll:true});(c||l).scrollIntoView({block:'center',behavior:'smooth'});if(c){c.classList.add('sknew');setTimeout(()=>c.classList.remove('sknew'),1600)}}}
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset&&t.dataset.rmname){e.preventDefault();const fid=t.dataset.rmname.split(':')[0];t.dispatchEvent(new Event('change',{bubbles:true}));const b=document.querySelector('[data-rmadd="'+fid+'"]');if(b)b.click();return}if(e.key==='Enter'&&t.dataset&&t.dataset.sk&&S.site&&canEdit(S.site)){e.preventDefault();const pl=planOf(S.site),i=+t.closest('.sk').dataset.i,ins=[...document.querySelectorAll('#skRows input[data-sk="name"]')],pos=ins.findIndex(x=>+x.closest('.sk').dataset.i===i);if(pos===ins.length-1){if(!(pl.sk[i].name||'').trim())return;touchPlan('Stromkreis '+pl.sk[i].name);skAddRow()}else if(ins[pos+1])ins[pos+1].focus()}});
 drawPattern();
 $('#main').innerHTML='<section class="card narrow"><p class="sub">Verbinde mit der Cloud …</p></section>';

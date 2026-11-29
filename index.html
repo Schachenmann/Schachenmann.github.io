@@ -301,7 +301,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.0943';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.0951';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1242,7 +1242,7 @@ const erdOn=pl=>(pl.zs==='ja')&&!zlEv(pl)&&['hak_in','hak_ext','saeule'].include
 /* Tobi 27.11.: UV ebenfalls Schritt für Schritt, Herkunft/Standort/Sicherung freiwillig, Leitung Pflicht */
 const ZLP_UV=[['herk','Herkunft'],['vt','Standort UV'],['sich','Sicherung'],['kab','Leitung']];
 /* Tobi 28.11.: Erdung in drei Unterpunkte: Erder (mit Erdungspunkten), PA-Schienen, Teile erden (freiwillig) */
-const zlpL=pl=>pl.isUV?ZLP_UV:erdOn(pl)?[...ZLP0.slice(0,-1),['erd','Erder'],['pas','PA-Schienen'],['pat','Teile erden'],ZLP0[ZLP0.length-1]]:ZLP0;
+const zlpL=pl=>pl.isUV?ZLP_UV:erdOn(pl)?[...ZLP0.slice(0,-1),['netz','Netzform'],['erd','Erder'],['pas','PA-Schienen'],['pat','Teile erden'],ZLP0[ZLP0.length-1]]:ZLP0;
 const ERD_T=[['fund','Fundamenterder','im Betonfundament'],['ring','Ringerder','ums Gebäude im Erdreich'],['tief','Tiefenerder','Staberder senkrecht'],['wasser','Wasserleitung','metallene Wasserleitung']];
 const ERD_WASSER_TXT='Achtung: Die Wasserleitung ist nach NIN bei Neubauten als Erder nicht zulässig, nur in bestehenden Anlagen (Bestand). Bitte prüfen (zur Prüfung).';
 const ERD_MAX=6;
@@ -1256,7 +1256,7 @@ const erdConTxt=(e,c)=>{c=String(c||'');if(c[0]==='P')return 'Erdungspunkt '+c.s
 const erdNm=(e,id)=>{const j=e.sch.findIndex(x=>x.id===id);return j<0?'':'PA-Schiene '+(j+1)};
 const erdSch=(e,id)=>e.sch.find(x=>x.id===id);
 /* Querschnitte nach NIN 5.4 (zur Prüfung): PE der Zuleitung (≤16: gleich; ≤35: 16; sonst halb), Schutzpotentialausgleich = halber grösster PE, mind. 6, höchstens 25 mm² Cu; Erdungsleiter Cu mind. 16 mm² */
-/* Tobi 27.11.: Querschnittsregeln fest hinterlegt (NIN 5.4.3 / 5.4.4.1.1 / 5.4.2.3, von Tobi bestätigt 29.11.): PE = Polleiter bis 16 mm², 16 mm² bei 25–35 mm², halber Polleiter ab 50 mm².
+/* Tobi 27.11.: Querschnittsregeln fest hinterlegt (NIN 5.4.3 / 5.4.4.1.1 / 5.4.2.3): PE = Polleiter bis 16 mm², 16 mm² bei 25–35 mm², halber Polleiter ab 50 mm².
    Schutzpotentialausgleichsleiter mind. halber grösster PE, mind. 6 mm², höchstens 25 mm² Cu nötig. Erdungsleiter mind. 16 mm² Cu. Eigene Werte möglich (erd.qPa/qEr), laufende Prüfung mit quittierbarer Warnung */
 const ERD_QS=['6','10','16','25','35','50'],ERD_TQS=['2.5','4','6','10','16','25','35','50'];
 const erdQs=pl=>{const q=qsNum(pl.qs)||0,pe=!q?0:q<=16?q:q<=35?16:(QS.map(qsNum).find(v=>v>=q/2)||q/2),paMin=[6,10,16,25].find(v=>v>=pe/2)||25,erMin=Math.max(16,paMin),e=pl.erd||{},pa=+e.qPa||paMin,er=+e.qEr||erMin;return {pe,pa,er,paMin,erMin}};
@@ -1279,6 +1279,9 @@ const ERD_TT=[['wasser','Wasserleitung','metallisch, beim Hauseintritt','h','Nac
   ['pv','PV-Anlage','Gestell, Unterkonstruktion','pv','Gestell der PV-Anlage mindestens Cu 6 mm², mit Blitzschutz mindestens Cu 16 mm² (NIN 7.12).'],
   ['andere','Anderes Teil','Name selber eingeben','z','']];
 const ERD_TMAX=30;
+/* Tobi 29.11.: Netzform von HAK/Energiesäule vor der Erdung. TN-C: PEN kommt an und wird im HAK aufgetrennt -> PEN-Anschluss an PA-Schiene. TN-S: PEN schon vorher aufgetrennt (z. B. in der Energiesäule), PE kommt getrennt an -> kein PEN-Anschluss */
+const NETZ_T=[['TNC','TN-C','PEN kommt an (L1 L2 L3 PEN), Auftrennung im HAK'],['TNS','TN-S','PE und N kommen getrennt an, PEN schon aufgetrennt']];
+const penOn=pl=>pl.netz==='TNC';
 const erdTl=pl=>{const e=erdOf(pl);return e.tl.filter(t=>erdTOk(e,t))};
 const erdTT=t=>ERD_TT.find(x=>x[0]===t.typ)||ERD_TT[ERD_TT.length-1];
 /* Tobi 29.11.: Name nur bei «Anderes Teil», sonst Name der Kachel */
@@ -1299,7 +1302,7 @@ const erdWarnHTML=(pl,dis,fk)=>erdWarn(pl).filter(w=>!fk||fk(w.k)).map(w=>{const
 const erdOkE=pl=>{const e=pl.erd;if(!e||!e.typ||!Array.isArray(e.pts)||!e.pts.length)return false;const nP=erdPts(e).length;return !!nP&&nP<=ERD_PMAX&&e.pts.every(g=>!!g.stock&&!!String(g.raum||'').trim()&&+g.n>=1)};
 const erdOkT=pl=>{const e=pl.erd;return !!e&&(e.tl||[]).every(t=>erdTOk(e,t))};
 const erdOk=pl=>erdOkE(pl)&&erdOkS(pl)&&erdOkT(pl);
-const erdOkS=pl=>{const e=pl.erd;if(!e||!e.typ||!Array.isArray(e.sch)||!e.sch.length||!Array.isArray(e.pts)||!e.pts.length)return false;const ids=e.sch.map(x=>x.id),nP=erdPts(e).length;if(!nP||nP>ERD_PMAX)return false;const cOk=(c,j)=>{c=String(c||'');if(c[0]==='P'){const k=+c.slice(1);return k>=1&&k<=nP}if(c[0]==='S'&&j){const q=ids.indexOf(+c.slice(1));return q>-1&&q<j}return false};return e.sch.every((x,j)=>!!x.stock&&!!String(x.raum||'').trim()&&cOk(x.con,j))&&ids.includes(+e.hak)&&ids.includes(+e.hv)};
+const erdOkS=pl=>{const e=pl.erd;if(!e||!e.typ||!Array.isArray(e.sch)||!e.sch.length||!Array.isArray(e.pts)||!e.pts.length)return false;const ids=e.sch.map(x=>x.id),nP=erdPts(e).length;if(!nP||nP>ERD_PMAX)return false;const cOk=(c,j)=>{c=String(c||'');if(c[0]==='P'){const k=+c.slice(1);return k>=1&&k<=nP}if(c[0]==='S'&&j){const q=ids.indexOf(+c.slice(1));return q>-1&&q<j}return false};return e.sch.every((x,j)=>!!x.stock&&!!String(x.raum||'').trim()&&cOk(x.con,j))&&(!penOn(pl)||ids.includes(+e.hak))&&ids.includes(+e.hv)};
 const erdPage=pl=>erdOn(pl)&&!!(pl.erd&&pl.erd.typ);
 /* Tobi 26.11.: Sicherungsart im HAK / in der Säule, danach Bemessungsstrom (übliche Grössen, zur Prüfung) */
 /* Tobi 27.11.: alle NH-Grössen mit vollem Nennstrombereich gG (IEC 60269-2 / Herstellerkataloge, zur Prüfung). Schlüssel NH01..NH04 bleiben für gespeicherte Pläne, Anzeige NH1..NH4 */
@@ -1310,10 +1313,10 @@ const LS_CH=[['B','B'],['C','C'],['D','D']];/* Tobi 27.11.: LS mit Charakteristi
 const hakSichTxt=pl=>pl.hakTyp?hakTypTxt(pl.hakTyp)+(pl.hakTyp==='LS'&&pl.hakChar?' '+pl.hakChar:'')+(pl.hakA?' '+pl.hakA+' A'+(pl.hakTyp==='DZ'&&DZ_COL[pl.hakA]?' ('+DZ_COL[pl.hakA][0]+')':''):''):'Sicherung offen';
 const KAB_T=['GKN','TT','FE0','FE05C (halogenfrei)','XKT','anderer Typ'];
 const kabTypTxt=pl=>pl.kabTyp==='anderer Typ'?(pl.kabTypTxt||'').trim():(pl.kabTyp||'');
-const zlpOk=(pl,k)=>pl.isUV?({herk:true,vt:true,sich:!pl.hakTyp||!!pl.hakA,kab:!!pl.qs&&qsNum(pl.qs)<=QS_MAX})[k]:({herk:hakOk(pl),vt:!!pl.hvStock&&!!(pl.hvRaum||'').trim(),sich:!!pl.hakTyp&&!!pl.hakA&&(pl.hakTyp!=='LS'||!!pl.hakChar),kab:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&!!kabTypTxt(pl),erd:erdOkE(pl),pas:erdOkS(pl),pat:erdOkT(pl),ok:!!pl.zlConf&&pl.zlConf===zlSig(pl)})[k];
+const zlpOk=(pl,k)=>pl.isUV?({herk:true,vt:true,sich:!pl.hakTyp||!!pl.hakA,kab:!!pl.qs&&qsNum(pl.qs)<=QS_MAX})[k]:({herk:hakOk(pl),vt:!!pl.hvStock&&!!(pl.hvRaum||'').trim(),sich:!!pl.hakTyp&&!!pl.hakA&&(pl.hakTyp!=='LS'||!!pl.hakChar),kab:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&!!kabTypTxt(pl),netz:!!pl.netz,erd:erdOkE(pl),pas:erdOkS(pl),pat:erdOkT(pl),ok:!!pl.zlConf&&pl.zlConf===zlSig(pl)})[k];
 /* Tobi 26.11.: Einspeisung am Schluss bestätigen; ändert sich danach etwas, muss neu bestätigt werden */
-const zlSig=pl=>[pl.zs,pl.zOrt,pl.evName,pl.evNr,pl.evStock,pl.evRaum,pl.zlHerk,pl.hakStock,pl.hakRaum,pl.hakSeite,pl.hvStock,pl.hvRaum,pl.hakTyp,pl.hakA,pl.qs,pl.adern,pl.kabTyp,pl.kabTypTxt].map(x=>x||'').join('|')+(erdOn(pl)?'|'+JSON.stringify(pl.erd||{}):'')+(pl.hvWhg?'|w'+pl.hvWhg:'');
-const zlpMsg={herk:'Bitte zuerst angeben, woher die Zuleitung kommt, und wo diese Einspeisung steht.',vt:'Bitte Stockwerk und Raum des Verteilers angeben.',sich:'Bitte Sicherungsart und Bemessungsstrom wählen.',kab:'Bitte Querschnitt und Leitungstyp wählen.',erd:'Bitte den Erder wählen und bei jedem Standort der Erdungspunkte Stockwerk und Raum angeben.',pas:'Bitte bei jeder PA-Schiene Stockwerk, Raum und «hängt an» angeben und festlegen, an welcher Schiene HAK und Hauptverteilung hängen.',pat:'Bitte bei jedem Teil angeben, woran es angeschlossen wird (und bei «Anderes Teil» den Namen).',ok:'Bitte die Einspeisung bestätigen.'};
+const zlSig=pl=>[pl.zs,pl.zOrt,pl.evName,pl.evNr,pl.evStock,pl.evRaum,pl.zlHerk,pl.hakStock,pl.hakRaum,pl.hakSeite,pl.hvStock,pl.hvRaum,pl.hakTyp,pl.hakA,pl.qs,pl.adern,pl.kabTyp,pl.kabTypTxt].map(x=>x||'').join('|')+(erdOn(pl)?'|'+(pl.netz||'')+JSON.stringify(pl.erd||{}):'')+(pl.hvWhg?'|w'+pl.hvWhg:'');
+const zlpMsg={herk:'Bitte zuerst angeben, woher die Zuleitung kommt, und wo diese Einspeisung steht.',vt:'Bitte Stockwerk und Raum des Verteilers angeben.',sich:'Bitte Sicherungsart und Bemessungsstrom wählen.',kab:'Bitte Querschnitt und Leitungstyp wählen.',erd:'Bitte den Erder wählen und bei jedem Standort der Erdungspunkte Stockwerk und Raum angeben.',pas:'Bitte bei jeder PA-Schiene Stockwerk, Raum und «hängt an» angeben und festlegen, an welcher Schiene HAK und Hauptverteilung hängen.',netz:'Bitte die Netzform wählen.',pat:'Bitte bei jedem Teil angeben, woran es angeschlossen wird (und bei «Anderes Teil» den Namen).',ok:'Bitte die Einspeisung bestätigen.'};
 const zlpCur=pl=>{let z=S.zlp==null?0:S.zlp;z=Math.max(0,Math.min(zlpL(pl).length-1,z));for(let j=0;j<z;j++)if(!zlpOk(pl,zlpL(pl)[j][0]))return j;return z};
 /* Tobi 28.11.: Zähler kann über mehrere Stockwerke gehen (z. B. Laden UG + EG); z.stock = erstes, z.stks = alle */
 const zStks=z=>Array.isArray(z.stks)&&z.stks.length?z.stks:(z.stock?[z.stock]:[]);
@@ -2058,7 +2061,7 @@ function skLayout(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],extras:['spd','hs','hsA','hsE','siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],extras:['spd','hs','hsA','hsE','siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -2129,11 +2132,12 @@ function zlPgMiss(pl,pg){const q=x=>document.querySelector('#main '+x),bx=x=>{co
   if(pg==='vt'){add(!!pl.hvStock,'Stockwerk',()=>q('[data-pl=hvStock]'));add(v(pl.hvRaum),'Raum',()=>q('[data-pl=hvRaum]'))}
   if(pg==='sich'){add(!!pl.hakTyp,'Sicherungsart',()=>bx('[data-plv=hakTyp]'));if(pl.hakTyp==='LS')add(!!pl.hakChar,'Charakteristik',()=>q('[data-pl=hakChar]'));if(pl.hakTyp)add(!!pl.hakA,'Bemessungsstrom',()=>q('[data-pl=hakA]'))}
   if(pg==='kab'){add(!!pl.qs&&qsNum(pl.qs)<=QS_MAX,'Querschnitt',()=>q('#p-qs'));add(!!pl.kabTyp,'Leitungstyp',()=>q('[data-pl=kabTyp]'));if(pl.kabTyp==='anderer Typ')add(v(pl.kabTypTxt),'Leitungstyp',()=>q('[data-pl=kabTypTxt]'))}
+  if(pg==='netz')add(!!pl.netz,'Netzform',()=>bx('[data-plv=netz]'));
   if(pg==='erd'){const e=erdOf(pl);add(!!e.typ,'Erder',()=>bx('[data-erdv=typ]'));
     e.pts.forEach(g=>{add(!!g.stock,'Stockwerk',()=>q('[data-erdpv="'+g.id+'"][data-f=stock]'));add(v(g.raum),'Raum',()=>q('[data-erdp="'+g.id+'"][data-f=raum]'))})}
   if(pg==='pas'){const e=erdOf(pl),nP=erdPts(e).length,ids=e.sch.map(x=>x.id);
     e.sch.forEach((x,j)=>{const c=String(x.con||''),cOk=c[0]==='P'?+c.slice(1)>=1&&+c.slice(1)<=nP:c[0]==='S'&&j>0&&ids.indexOf(+c.slice(1))>-1&&ids.indexOf(+c.slice(1))<j;add(!!x.stock,'Stockwerk',()=>q('[data-erdsv="'+x.id+'"][data-f=stock]'));add(v(x.raum),'Raum',()=>q('[data-erds="'+x.id+'"][data-f=raum]'));add(cOk,'Hängt an',()=>q('[data-erdsv="'+x.id+'"][data-f=con]'))});
-    add(ids.includes(+e.hak),'HAK hängt an',()=>q('[data-erdkv=hak]'));add(ids.includes(+e.hv),'Hauptverteilung hängt an',()=>q('[data-erdkv=hv]'))}
+    if(penOn(pl))add(ids.includes(+e.hak),'HAK hängt an',()=>q('[data-erdkv=hak]'));add(ids.includes(+e.hv),'Hauptverteilung hängt an',()=>q('[data-erdkv=hv]'))}
   if(pg==='pat'){const e=erdOf(pl);e.tl.forEach(t=>{if(t.typ==='andere')add(v(t.name),'Name',()=>q('[data-erdt="'+t.id+'"][data-f=name]'));add(erdTOk(e,t)||(t.typ==='andere'&&!v(t.name)),'Angeschlossen an',()=>q('[data-erdtv="'+t.id+'"][data-f=con]'))})}
   if(pg==='ok')add(zlpOk(pl,'ok'),'Einspeisung bestätigen',()=>q('[data-act=zlConf]'));
   return M}
@@ -2823,7 +2827,7 @@ function vPlan(){
       else if(pg==='kab'){inner=`${zlAnim(p,pl)}<div class="legend">Leitung ${esc(zlSrcVon(pl))} in den Verteiler</div>
       <div class="grid">${qsF}<label class="f c3">Leitungstyp<select data-pl="kabTyp"${dis}><option value="">wählen …</option>${opt(KAB_T.map(x=>[x,x]),pl.kabTyp||'')}</select></label>
       ${pl.kabTyp==='anderer Typ'?`<label class="f c3">Welcher Typ?<input data-pl="kabTypTxt" value="${esc(pl.kabTypTxt||'')}" maxlength="30" autocomplete="off"${dis}></label>`:''}${izWarn(pl,'hak',pl.hakA,pl.qs,'Sicherung '+zlSrc(pl),dis)}</div>${lrHTML(p,pl,dis,ed)}`}
-      else if(pg==='erd'||pg==='pas'||pg==='pat'){const e=erdOf(pl),Q=erdQs(pl),PN=ERD_PT[e.typ]||'Erdungspunkt',P=erdPts(e).slice(0,ERD_PMAX);
+      else if(pg==='netz'||pg==='erd'||pg==='pas'||pg==='pat'){const e=erdOf(pl),Q=erdQs(pl),PN=ERD_PT[e.typ]||'Erdungspunkt',P=erdPts(e).slice(0,ERD_PMAX);
       /* Tobi 28.11.: Erdung aufgeräumt, Kacheln und Knöpfe statt Auswahllisten, in drei Unterpunkte aufgeteilt */
       const chp=(attr,id,f,vals,cur)=>`<div class="sugg erdch">${vals.map(([v,t])=>`<button type="button" ${attr}="${id}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur||'')===String(v)}"${dis}>${esc(t)}</button>`).join('')}</div>`;
       const hd=(t,sub)=>`<div class="legend erdh">${t}</div>${sub?`<p class="sub" style="margin:0 0 8px">${sub}</p>`:''}`;
@@ -2831,7 +2835,12 @@ function vPlan(){
       const ptNm=q=>PN+' '+q.no+(q.g.raum?' · '+q.g.raum:'');
       const schNm=(x,j)=>'PA-Schiene '+(j+1)+(x.raum?' · '+x.raum:'');
       const qsChips=(attr,id,f,cur,rec,list)=>`<div class="sugg erdch">${[['','Vorschlag · Cu '+qsTxt(String(rec))+' mm²'],...list.filter(v=>+v!==+rec).map(v=>[v,'Cu '+qsTxt(v)+' mm²'])].map(([v,t])=>`<button type="button" ${attr}="${id}" data-f="${f}" data-v="${v}" aria-pressed="${String(cur||'')===String(v)}"${dis}>${t}</button>`).join('')}</div>`;
-      if(pg==='erd'){let k=0;
+      if(pg==='netz'){const sae=pl.zlHerk==='saeule';
+      inner=`${hd('Welche Netzform hat '+(sae?'die Energiesäule':'der HAK')+'?','Davon hängt ab, ob der PEN aufgetrennt werden muss und ob vom '+(sae?'Energiesäule':'HAK')+' eine Leitung zur PA-Schiene geht.')}
+      <div class="tiles two-col">${NETZ_T.map(([v,t,su])=>`<button type="button" class="tile" data-plv="netz" data-v="${v}" aria-pressed="${pl.netz===v}"${dis}><b>${t}</b><span>${su}</span></button>`).join('')}<button type="button" class="tile" disabled style="opacity:.45"><b>TT</b><span>folgt</span></button></div>
+      ${sae?'<div class="msg info" style="margin-top:8px">Energiesäule: Der PEN ist meist schon in der Säule aufgetrennt, dann ist es TN-S.</div>':''}
+      ${pl.netz==='TNC'?'<p class="sub" style="margin-top:8px">TN-C: Der PEN wird im '+(sae?'Energiesäule':'HAK')+' in PE und N aufgetrennt. Der PE muss dort mit der PA-Schiene verbunden werden (Schutzpotentialausgleich).</p>':pl.netz==='TNS'?'<p class="sub" style="margin-top:8px">TN-S: PE und N kommen getrennt an. Keine PEN-Auftrennung, kein PEN-Anschluss an die PA-Schiene. Der PE der Hauptverteilung wird mit der PA-Schiene verbunden.</p>':''}`}
+      else if(pg==='erd'){let k=0;
       inner=`${hd('Welcher Erder ist vorhanden?')}
       <div class="tiles two-col">${ERD_T.map(([v,t,su])=>`<button type="button" class="tile" data-erdv="typ" data-v="${v}" aria-pressed="${e.typ===v}"${dis}><b>${t}</b><span>${su}</span></button>`).join('')}</div>
       ${e.typ==='wasser'?`<div class="msg warn" style="margin-top:8px">${esc(ERD_WASSER_TXT)}</div>`:''}
@@ -2851,9 +2860,9 @@ function vPlan(){
         ${lb('Hängt an')}${chp('data-erdsv',x.id,'con',[...P.map(q=>['P'+q.no,ptNm(q)]),...e.sch.slice(0,j).map((y,q)=>['S'+y.id,schNm(y,q)])],x.con)}
         ${cq(x.con)?`<p class="sub" style="margin:2px 0 0">Leitung: ${cq(x.con)}</p>`:''}</div>`).join('')}
       ${ed&&e.sch.length<ERD_MAX?`<div><button type="button" class="btn" data-act="erdAdd">+ PA-Schiene</button></div>`:''}
-      <div class="erdc">${lb(esc(pl.zlHerk==='saeule'?'Energiesäule':'HAK')+' (PEN-Auftrennung) hängt an')}${chp('data-erdkv','1','hak',e.sch.map((x,j)=>[x.id,schNm(x,j)]),e.hak)}
+      <div class="erdc">${penOn(pl)?`${lb(esc(pl.zlHerk==='saeule'?'Energiesäule':'HAK')+' (PEN-Auftrennung) hängt an')}${chp('data-erdkv','1','hak',e.sch.map((x,j)=>[x.id,schNm(x,j)]),e.hak)}`:`<p class="sub" style="margin:0">Netzform TN-S: Der PEN ist schon aufgetrennt, darum braucht es keinen PEN-Anschluss an die PA-Schiene.</p>`}
         ${lb('Hauptverteilung (PE-Schiene) hängt an')}${chp('data-erdkv','1','hv',e.sch.map((x,j)=>[x.id,schNm(x,j)]),e.hv)}</div>
-      ${pl.qs?`${hd('Querschnitte nach NIN','So rechnet die App (von Tobi bestätigt 29.11.):')}
+      ${pl.qs?`${hd('Querschnitte nach NIN','So rechnet die App:')}
       <div class="erdc erdq"><ol>
         <li><b>PE der Zuleitung:</b> Zuleitung Cu ${qsTxt(pl.qs)} mm² → PE Cu ${qsTxt(String(Q.pe))} mm². <span class="sub">Regel NIN 5.4.3.1.2: bis 16 mm² gleich wie Polleiter, 25 und 35 mm² → 16 mm², ab 50 mm² halber Polleiter.</span></li>
         <li><b>Schutzpotentialausgleich</b> (HAK, Hauptverteilung, Schiene zu Schiene): halber PE ${qsTxt(String(Q.pe))} / 2 = ${qsTxt(String(Q.pe/2))} mm² → nächster Normquerschnitt <b>Cu ${Q.paMin} mm²</b>. <span class="sub">NIN 5.4.4.1.1: mindestens 6 mm², mehr als 25 mm² nie nötig.</span></li>
@@ -2877,7 +2886,7 @@ function vPlan(){
       ${e.tl.length?erdWarnHTML(pl,dis,k=>k[0]==='t'):''}`}}
       else{const conf=zlpOk(pl,'ok'),R=(l,v)=>`<tr><th>${l}</th><td>${esc(v||'offen')}</td></tr>`,nm=zlSrc(pl);
       inner=`${zlAnim(p,pl)}<div class="legend">Einspeisung bestätigen</div>
-      <table class="zlsum">${R('Einspeisung',zlEv(pl)?zlSrc(pl)+(hakPos(pl)?' · '+hakPos(pl):''):pl.zlHerk?ZL_HERK[pl.zlHerk][0]+(hakPos(pl)?' · '+hakPos(pl):''):'')}${R('Verteiler steht',hvPos(pl))}${R('Sicherung '+nm,pl.hakTyp?hakSichTxt(pl):'')}${R('Leitung '+nm+' → Verteiler',pl.qs?((pl.adern||'5')==='5'?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu'+(kabTypTxt(pl)?' · '+kabTypTxt(pl):''):'')}${erdOn(pl)?R('Erdung',pl.erd&&pl.erd.typ?(ERD_T.find(x=>x[0]===pl.erd.typ)||['',''])[1]+' · '+pl.erd.sch.length+(pl.erd.sch.length===1?' PA-Schiene':' PA-Schienen'):''):''}</table>
+      <table class="zlsum">${R('Einspeisung',zlEv(pl)?zlSrc(pl)+(hakPos(pl)?' · '+hakPos(pl):''):pl.zlHerk?ZL_HERK[pl.zlHerk][0]+(hakPos(pl)?' · '+hakPos(pl):''):'')}${R('Verteiler steht',hvPos(pl))}${R('Sicherung '+nm,pl.hakTyp?hakSichTxt(pl):'')}${R('Leitung '+nm+' → Verteiler',pl.qs?((pl.adern||'5')==='5'?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu'+(kabTypTxt(pl)?' · '+kabTypTxt(pl):''):'')}${erdOn(pl)?R('Netzform',(NETZ_T.find(x=>x[0]===pl.netz)||['',''])[1]):''}${erdOn(pl)?R('Erdung',pl.erd&&pl.erd.typ?(ERD_T.find(x=>x[0]===pl.erd.typ)||['',''])[1]+' · '+pl.erd.sch.length+(pl.erd.sch.length===1?' PA-Schiene':' PA-Schienen'):''):''}</table>
       <div class="grid" style="margin-top:10px"><label class="f c6">Netzbetreiber <span class="hint">${pl.nbAuto&&g?'automatisch: '+esc(g.src):'wird für diese PLZ gemerkt'}</span>
         <select id="p-nbsel" data-pl="nbSel"${dis}><option value="">wählen …</option>${opt([...NB_SEL.map(x=>[x,{'IWB Industrielle Werke Basel':'IWB (Basel)','Primeo Netz AG':'Primeo Netz','EBL Genossenschaft Elektra Baselland':'EBL (Elektra Baselland)'}[x]||x]),['__andere','Anderer Netzbetreiber …']],pl.nbOwn||(pl.nb&&!NB_SEL.includes(pl.nb))?'__andere':(pl.nb||''))}</select></label>
         ${pl.nbOwn||(pl.nb&&!NB_SEL.includes(pl.nb))?`<label class="f c6">Name des Netzbetreibers<input id="p-nb" data-pl="nb" value="${esc(pl.nb)}" placeholder="Name des Netzbetreibers" autocomplete="off"${dis}></label>`:''}</div>
@@ -3786,7 +3795,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   const Y=erdLay(pl),e=Y.e,Q=erdQs(pl),ein=PG0.find(q=>q.kind==='einspeisung'),eNo=ein?ein.no:'?',dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="#111"/>`),cq=v=>pl.qs?'Cu '+qsTxt(String(v))+' mm²':'Querschnitt offen',src=pl.zlHerk==='saeule'?'Energiesäule':'HAK';
   T(ix0+12,80,'Erdung und Schutzpotentialausgleich','tb');T(ix0+12,93,'Querschnitte nach NIN 5.4','tk');
   const inc=(id,y,dx,ref,t1,t2)=>{const S2=Y.S.find(q=>q.x.id===+id);if(!S2)return;const x=S2[dx];L(ix0+8,y,x,y,'wpe');L(x,y,x,Y.yB-4,'wpe');dot(x,Y.yB-4);T(ix0+10,y-3,ref,'tr');T(ix0+12,y+14,t1,'tb');T(ix0+12,y+26,t2,'tk')};
-  inc(e.hak,Y.yHak,'xHak',eNo+'.9 PEN '+src,'PEN-Leiter '+zlSrcVon(pl),cq(Q.pa)+' · PEN-Auftrennung');
+  if(penOn(pl))inc(e.hak,Y.yHak,'xHak',eNo+'.9 PEN '+src,'PEN-Leiter '+zlSrcVon(pl),cq(Q.pa)+' · PEN-Auftrennung');
   inc(e.hv,Y.yHv,'xHv',eNo+'.9 PE Hauptverteilung','PE-Schiene Hauptverteilung',cq(Q.pa));
   Y.S.forEach(q=>{const {x,j,x0,x1,cx}=q;o.push(`<rect x="${x0}" y="${Y.yB-4}" width="${x1-x0}" height="9" fill="#e8d3a8" stroke="#111" stroke-width="1.4"/>`);
     let y=Y.yB+26;const mx=Math.max(8,Math.floor((x1-x0)/5.6)),ln=(t,c)=>wrapTxt(t,mx).forEach(w=>{T(x0,y,w,c);y+=11});
@@ -3933,7 +3942,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   if(ev){if(iN>=0)L(xs[iN],yH0+30,xs[iN],yH1,'wn');if(iP>=0)L(xs[iP],yH0+30,xs[iP],yH1,'wpe')}
   else if(iN>=0&&iP>=0){const xn=xs[iN],xp=xs[iP],yj=yH0+40;L(xn,yH0+30,xn,yj,'wn');L(xp,yH0+30,xp,yj,'wpe');L(xn,yj,xp,yj,'w');o.push(`<circle cx="${xp}" cy="${yH0+30}" r="2" fill="#111"/>`);L((xn+xp)/2,yj,(xn+xp)/2,yH1,'w');T(xp+4,yj+10,'PEN','tk');
     /* Tobi 27.11.: PEN vom HAK sichtbar zum Blatt Erdung (nur wenn eingegeben) */
-    const EP=PG0.find(q=>q.kind==='erd'),ER=EP&&erdLay(pl),EQ=ER&&ER.S.find(q=>q.x.id===+ER.e.hak);
+    const EP=penOn(pl)&&PG0.find(q=>q.kind==='erd'),ER=EP&&erdLay(pl),EQ=ER&&ER.S.find(q=>q.x.id===+ER.e.hak);
     if(EQ){const ye=yH0+30;L(xp,ye,ix1-8,ye,'wpe');T(ix1-10,ye-3,EP.no+'.'+pgCol(EQ.xHak)+' PEN → PA-Schiene '+(EQ.j+1),'tr','end');T(ix1-10,ye+11,(pl.qs?'Cu '+qsTxt(String(erdQs(pl).pa))+' mm²':'Querschnitt offen')+' · Erdung','tk','end')}}
   /* Beschriftung links im Kasten */
   /* Tobi 27.11.: Zähler extern: Zähler zwischen HAK/Säule und -W1, gestrichelte Linie ums externe Gehäuse */

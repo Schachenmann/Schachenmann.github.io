@@ -27,6 +27,9 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{touch-action:manipulation}
+/* Tempo (29.11.): Dauer-Animationen beim Scrollen kurz anhalten, damit das Handy nur scrollt */
+html.scr .zlflow,html.scr .zlpulse,html.scr .zlhot,html.scr .ntsvg *,html.scr .ntled,html.scr .trdot::after,html.scr .trp.warn::after{animation-play-state:paused!important}
 body{background:#ffffff;color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;min-height:100vh;-webkit-text-size-adjust:100%}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 button,input,select{font:inherit;color:inherit}
@@ -129,7 +132,7 @@ input:disabled,select:disabled{opacity:1;background:var(--bg);color:var(--ink);-
 .zlnav button.done b{background:#111;color:#ffed00}.zlnav button.on{border-color:#111;box-shadow:inset 0 0 0 1px #111}.zlnav button:disabled{opacity:.45;cursor:default}
 @keyframes zlpop{0%{opacity:0;transform:translateY(-18px) scale(.7)}70%{opacity:1;transform:translateY(2px) scale(1.04)}100%{opacity:1;transform:none}}
 .zlpulse{animation:zlpulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
-@keyframes zlpulse{0%,100%{transform:scale(1);filter:none}50%{transform:scale(1.14);filter:drop-shadow(0 0 3px #f2c200)}}
+@keyframes zlpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
 .zlhot{stroke:#e5484d;stroke-width:7;fill:none;stroke-linecap:round;stroke-linejoin:round;animation:zlhot 1.8s ease-in-out infinite}
 @keyframes zlhot{0%,100%{opacity:.12}50%{opacity:.8}}
 .zlani svg.zin{animation:zlzin 1s ease-in-out both}.zlani svg.zon{transform:translate(var(--tx),var(--ty)) scale(var(--zs))}.zlani svg.zout{animation:zlzout .9s ease-in-out both}
@@ -231,14 +234,14 @@ label.missHl,select.missHl,input.missHl{outline-offset:2px}
   .ml td:nth-child(1){grid-column:1;grid-row:1}.ml td:nth-child(2){grid-column:2;grid-row:1;white-space:normal!important}.ml td:nth-child(4){grid-column:3;grid-row:1}
   .ml td:nth-child(3){grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere}
   .ml tr.sum{grid-template-columns:1fr auto}.ml tr.sum td:nth-child(1){grid-column:1;grid-row:1}.ml tr.sum td:nth-child(2){grid-column:2;grid-row:1}}
-.trsum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.trp{border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff}.trp.ok{background:#e3f5e8;color:#067647;border-color:#8fd19e}.trp.warn{background:#fdecea;color:#b42318;border-color:#f3a59c;animation:trwarn 1.6s ease-in-out infinite}.trp.v{color:#9a4a00;border-color:#f5c27a;background:#fff4e5}@keyframes trwarn{50%{box-shadow:0 0 0 4px rgba(217,45,32,.18)}}
-.trdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e07b00;margin-right:6px;vertical-align:middle;animation:trdot 1.6s ease-in-out infinite}@keyframes trdot{0%,100%{box-shadow:0 0 0 0 rgba(224,123,0,.55)}50%{box-shadow:0 0 0 5px rgba(224,123,0,0)}}
+.trsum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.trp{border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff}.trp.ok{background:#e3f5e8;color:#067647;border-color:#8fd19e}.trp.warn{background:#fdecea;color:#b42318;border-color:#f3a59c;position:relative}.trp.warn::after{content:'';position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 4px rgba(217,45,32,.18);opacity:0;pointer-events:none;animation:trwarn 1.6s ease-in-out infinite}.trp.v{color:#9a4a00;border-color:#f5c27a;background:#fff4e5}@keyframes trwarn{50%{opacity:1}}
+.trdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e07b00;margin-right:6px;vertical-align:middle;position:relative}.trdot::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(224,123,0,.55);pointer-events:none;animation:trdot 1.6s ease-in-out infinite}@keyframes trdot{0%{transform:scale(1);opacity:1}50%,100%{transform:scale(2.25);opacity:0}}
 .trhow{background:#fff6c7;border:2px solid #f2d200;color:#3d3200;border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.45;margin:0 0 8px}
 .trfl{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fff;display:grid;gap:10px}.trfh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.trfh b{font-size:18px}
-.trbs{display:flex;flex-wrap:wrap;gap:6px}.trb{font:inherit;font-weight:700;font-size:15px;color:var(--c,#555);background:#fff;border:2px solid var(--c,#999);border-radius:10px;padding:6px 12px;min-height:40px;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;transition:transform .15s}.trb small{font-size:11px;font-weight:600;opacity:.85}.trb.on{background:var(--c);color:#fff;transform:scale(1.06);box-shadow:0 3px 10px rgba(0,0,0,.18)}.trb.on .trdot{background:#fff;animation:trdotw 1.4s ease-in-out infinite}@keyframes trdotw{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}.trb.nw{border-style:dashed}.trbs.sm{align-items:center;margin-top:-4px}.trbs.sm .trb{font-size:13px;min-height:32px;padding:3px 9px;border-width:1.5px}.trbs.sm .trb.on{transform:scale(1.03)}.trb.add{--c:#666;border-style:dashed;font-weight:600}
+.trbs{display:flex;flex-wrap:wrap;gap:6px}.trb{font:inherit;font-weight:700;font-size:15px;color:var(--c,#555);background:#fff;border:2px solid var(--c,#999);border-radius:10px;padding:6px 12px;min-height:40px;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;transition:transform .15s}.trb small{font-size:11px;font-weight:600;opacity:.85}.trb.on{background:var(--c);color:#fff;transform:scale(1.06);box-shadow:0 3px 10px rgba(0,0,0,.18)}.trb.on .trdot{background:#fff}.trb.on .trdot::after{background:rgba(255,255,255,.8);animation-duration:1.4s}.trb.nw{border-style:dashed}.trbs.sm{align-items:center;margin-top:-4px}.trbs.sm .trb{font-size:13px;min-height:32px;padding:3px 9px;border-width:1.5px}.trbs.sm .trb.on{transform:scale(1.03)}.trb.add{--c:#666;border-style:dashed;font-weight:600}
 .trrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.trr{font:inherit;text-align:left;color:inherit;background:#fff;border:2px solid var(--c);border-left-width:8px;border-radius:10px;padding:8px 10px;min-height:56px;cursor:pointer;display:flex;flex-direction:column;gap:2px;transition:background .25s}.trr b{font-size:15px;overflow-wrap:anywhere}.trr small{font-size:12px;font-weight:700;color:var(--c)}.trr em{font-style:normal;font-size:12px;color:#2e7d32;font-weight:600}.rnt{margin:6px 0;padding:6px 0;border-top:1px solid var(--line);color:#9a9a9a;display:flex;flex-direction:column;gap:2px}.rnt small{font-size:12px;color:#9a9a9a}.rnt .msg{color:inherit}.rntg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}.rntg .rnt{border:2px dashed #c8c8c8;border-radius:10px;padding:8px 10px;background:#f6f6f6;margin:0}.trr.none{border-style:dashed;--c:#9a9a9a;background:#f6f6f6}.trr.ms{--c:#555;border-color:#bbb;background:#f6f6f6;cursor:default}.trr:active{transform:scale(.97)}.trr.pop{animation:trpop .9s ease-out}@keyframes trpop{0%{transform:scale(.9);box-shadow:0 0 0 0 var(--c)}40%{transform:scale(1.06)}100%{transform:none;box-shadow:0 0 0 12px transparent}}
 .trls{display:grid;gap:4px}.trl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;border-top:1px dashed var(--line);padding-top:6px}.trl .v{color:#9a4a00;font-weight:700;display:flex;flex-direction:column;align-items:flex-end}.trl .v small{font-weight:500;color:#666;font-size:12px}.trl.pop{animation:trfade 1.2s ease-out}@keyframes trfade{0%{background:#fff4e5}100%{background:transparent}}.trsw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
-@media (prefers-reduced-motion:reduce){.trdot,.trb.on .trdot,.trp.warn,.trr.pop,.trl.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){.trdot::after,.trp.warn::after,.trr.pop,.trl.pop{animation:none}}
 .pform{border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:6px;background:var(--bg)}
 .skro .sk{opacity:.6;background:var(--bg);padding:10px 8px}.skro .sk input,.skro .sk select{cursor:not-allowed}
 .sk1{display:flex;gap:8px;align-items:center}.skname{font-weight:700;font-size:16px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;padding:2px 2px 0}.skro .sk1{flex-wrap:wrap}.sk1 input{flex:1;padding:9px 10px}
@@ -327,7 +330,10 @@ D.sites=D.sites||[];
 if(D.projects){Object.entries(D.projects).forEach(([uid,p])=>{if(p&&(p.kom||p.adr)){D.sites.push({id:nid(),owner:uid,kom:p.kom||'',bauherr:'',adr:p.adr||'',plz:p.plz||'',ort:p.ort||'',kanton:'',land:p.land||'CH',norm:p.norm||'NIN',art:p.art||'UV',created:now(),updated:now()})}});delete D.projects}
 delete D.branding;
 D.sites.forEach(s=>{if(!Array.isArray(s.editors))s.editors=[]});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){return false}}
+function save(){clearTimeout(saveT);saveT=null;try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){return false}}
+/* Tempo (29.11.): bei jeder Eingabe nicht sofort den ganzen Gerätespeicher neu schreiben, sondern gesammelt kurz danach (beim Verlassen/Wegwechseln sofort) */
+let saveT=null;function saveSoon(){if(!saveT)saveT=setTimeout(()=>{saveT=null;if(!save()){const el=document.querySelector('#savedInfo');if(el)el.textContent='Speichern fehlgeschlagen, der Gerätespeicher ist voll oder gesperrt'}},250);return true}
+function saveFlush(){if(saveT)save()}
 save();
 /* ---------- Cloud (Supabase): gemeinsame Namen, Anmeldung und Baustellen. Lokaler Speicher bleibt als Zwischenspeicher (offline) ---------- */
 const SB={url:'https://wqsqlskvrdalaepqpfki.supabase.co',key:'sb_publishable_xaFHE7KvBSCr5DCz-YlesQ_i857fcXQ',dom:'schachenmann-vp.ch',on:false,err:'',sess:null,state:'',localUsers:null};
@@ -556,7 +562,7 @@ const rfDaSrc=pl=>{const h=(pl&&pl.sh)||{};if(h.daliArt==='knx')return 'KNX-DALI
 const rfPolOf=(h,n)=>{return 2; /* Tobi 26.11.: Raum-Sicherungen immer 2-polig, keine Auswahl mehr */const v=+((h.rfPol||{})[n]);return v===4?4:2};/* Loxone-Raum-Sicherungen nur 2- oder 4-polig (Tobi 24.11.) */
 const rfFuseTxt=P=>P===4?'FI/LS 4P C13':P===3?'LS 3P C13 + N-Trenner':'FI/LS 2P C13';
 const rfColB=(ad,j,B)=>B===3?rfCol(ad,j):j<5?[['braun','br'],['schwarz','sw'],['grau','gr'],['blau','bl'],['grün-gelb','gn-ge']][j]:['Ader Nr. '+(j+1),'Nr.'+(j+1)];
-const rfList=pl=>{const h=(pl&&pl.sh)||{},M=h.rf||{},R=rfRooms(pl),N=[...new Set(R.map(r=>+M[r.rid]).filter(Boolean))].sort((a,b)=>a-b),RG=relGrp(pl),RD=loxDev(pl).filter(v=>v.t==='rel');
+function rfList(pl){return rmemo('rfList',rfList0,pl)}const rfList0=pl=>{const h=(pl&&pl.sh)||{},M=h.rf||{},R=rfRooms(pl),N=[...new Set(R.map(r=>+M[r.rid]).filter(Boolean))].sort((a,b)=>a-b),RG=relGrp(pl),RD=loxDev(pl).filter(v=>v.t==='rel');
   return N.map(n=>{const rs=R.filter(r=>+M[r.rid]===n),G=rs.flatMap(r=>r.g),man=((h.rfCab||{})[n]||[]).map(Number).filter(a=>FE0_AD.includes(a)),DR=rfDaliRooms(pl,rs),da=DR.length>0,P=rfPolOf(h,n),B=P>2?5:3,ads=man.length?man:rfAuto(B+(da?2:0)+G.length),cabs=ads.map(ad=>({ad,S:[],da:false,B})),miss=[];
     /* Tobi 26.11.: mehrere Kabel an einer Sicherung = raumweise. Jeder Raum bleibt komplett in einem Kabel (nie vertauscht),
        der Raum mit den meisten Adern kommt aufs dickste Kabel, jedes Kabel wächst automatisch auf die nötige Aderzahl (gewählte Grösse = Minimum). */
@@ -616,7 +622,7 @@ const rmNoTree=(pl,f,r)=>!r.msTree&&rtOf((pl.sh&&pl.sh.fl)||[],f,r).none;
 const rntBox=(nm,x)=>`<div class="rnt"><b style="font-weight:600">${esc(nm)}</b><small>Kein Tree angeschlossen</small>${x||''}</div>`;
 const swItems=(pl,rid)=>{const c=((((pl.sh||{}).sw)||{})[rid])||{};return c.items||(c.n?[{typ:c.typ||'',n:c.n}]:[])};
 const roomSw=(pl,rid)=>swItems(pl,rid).reduce((a,it)=>{const t=LOX.find(o=>o.id===it.typ);return a+(t&&t.tree===false?0:+it.n||0)},0);
-const treeUse=pl=>{const T=flTrees(pl),M=new Map();T.forEach(t=>{let r=t,g=0;while(r.src&&g++<10){const nx=T.find(u=>u.f.id+':'+u.n===r.src);if(!nx)break;r=nx}const k=r.f.id+':'+r.n;if(!M.has(k))M.set(k,{key:k,root:r,trees:[],sp:0,sw:0});const e=M.get(k);e.trees.push(t);if(t.hzv)e.st=(e.st||0)+stSum(pl.sh||{});{const tk=t.ez?'_ez:1':t.f.id+':'+t.n;e.sw+=devList(pl).filter(d=>devTreeKey(pl,d)===tk).length}if(t.ez)e.sw+=t.ezN;else if(!t.hzv){const kk=t.f.id+':'+t.n;e.sw+=ezMeters(pl).filter(z=>ezTrOf(pl,z.key)===kk).length}t.rooms.forEach(rm=>{e.sp+=roomSpots(pl,rm._fid||t.f.id,rm.id);e.sw+=roomSw(pl,rm.id)+(rm.autoWb?1:0);e.st=(e.st||0)+roomSt(pl,rm.id)})});return [...M.values()]};
+function treeUse(pl){return rmemo('treeUse',treeUse0,pl)}const treeUse0=pl=>{const T=flTrees(pl),M=new Map();T.forEach(t=>{let r=t,g=0;while(r.src&&g++<10){const nx=T.find(u=>u.f.id+':'+u.n===r.src);if(!nx)break;r=nx}const k=r.f.id+':'+r.n;if(!M.has(k))M.set(k,{key:k,root:r,trees:[],sp:0,sw:0});const e=M.get(k);e.trees.push(t);if(t.hzv)e.st=(e.st||0)+stSum(pl.sh||{});{const tk=t.ez?'_ez:1':t.f.id+':'+t.n;e.sw+=devList(pl).filter(d=>devTreeKey(pl,d)===tk).length}if(t.ez)e.sw+=t.ezN;else if(!t.hzv){const kk=t.f.id+':'+t.n;e.sw+=ezMeters(pl).filter(z=>ezTrOf(pl,z.key)===kk).length}t.rooms.forEach(rm=>{e.sp+=roomSpots(pl,rm._fid||t.f.id,rm.id);e.sw+=roomSw(pl,rm.id)+(rm.autoWb?1:0);e.st=(e.st||0)+roomSt(pl,rm.id)})});return [...M.values()]};
 const treeOfRoom=(pl,fid,rid)=>treeUse(pl).find(e=>e.trees.some(t=>t.rooms.some(r=>r.id===rid&&(r._fid||t.f.id)===fid)));
 /* Heizkreisverteiler mit Loxone-Stellantrieben (Tobi 23.11.): pro HZV Geschoss, Zimmer, Anzahl Stellantriebe (wie Heizungsplan) */
 const stHZV=h=>{const n=Math.max(1,Math.min(12,+h.stHN||1)),V=Array.isArray(h.stV)?h.stV:[];return Array.from({length:n},(_,i)=>V[i]||{})};
@@ -649,7 +655,7 @@ function treeBox(pl){const U=treeUse(pl);if(!U.length)return '';const bad=U.some
 const loxVW=(pl,v)=>v.t==='ezi'?treeW(pl,treeUse(pl).find(e=>e.key===v.ek)):v.t==='fk'?0.5:v.t==='tk'?treeW(pl,treeUse(pl).find(e=>e.key===v.tk)):v.t==='wd'?13*(v.n||1):v.t==='fl'?treeW(pl,treeUse(pl).find(e=>e.key===v.tk)):v.t==='dali'?LOX_W[v.id]||0:(LOX_WT[v.t]?LOX_W[LOX_WT[v.t](pl)]||0:0);
 /* Link-Kette ab Miniserver: Tree Extensions, DALI Extensions, dann KNX Extension */
 const loxLink=pl=>loxDev(pl).filter(v=>v.t==='te'||v.t==='dali'||v.t==='knx'||v.t==='rel'||v.t==='diex'||v.t==='mbex').map(v=>v.name);
-const loxTreeMap=pl=>{const own=flTrees(pl).filter(t=>!t.src),nA=loxAs(pl),M=[{dev:'-A1',port:'Tree',res:1}];for(let i=0;i<loxTeN(pl);i++){M.push({dev:'-A'+(2+nA+i),port:'links',te:i,t:own[2*i]});M.push({dev:'-A'+(2+nA+i),port:'rechts',te:i,t:own[2*i+1]})}return M};
+function loxTreeMap(pl){return rmemo('loxTreeMap',loxTreeMap0,pl)}const loxTreeMap0=pl=>{const own=flTrees(pl).filter(t=>!t.src),nA=loxAs(pl),M=[{dev:'-A1',port:'Tree',res:1}];for(let i=0;i<loxTeN(pl);i++){M.push({dev:'-A'+(2+nA+i),port:'links',te:i,t:own[2*i]});M.push({dev:'-A'+(2+nA+i),port:'rechts',te:i,t:own[2*i+1]})}return M};
 const loxFl=pl=>{const ps=loxPs(pl);return ps&&ps.big&&pl.sh.sp==='tree'?Math.min(7,spFloors(pl).length):0}; /* Stockwerke mit Tree-Spots: je eigener Abgang */
 /* Netzteil-Abgänge laufend zählen (Tobi 23.11.): Miniserver, Audioserver, Tree-Spots-Stockwerke, weitere Abgänge */
 /* Tree Turbo (max. 10 Geräte je Audioserver bzw. Compact): zuerst Master-Lautsprecher, dann Wall Displays; was keinen Platz hat, läuft über PoE/LAN */
@@ -679,7 +685,7 @@ const loxOuts=pl=>loxPsAll(pl).flatMap(P=>Array.from({length:P.big?7:1},(_,i)=>(
 const tkSpot=(pl,e)=>{const SF=spFloors(pl).map(f=>f.id);return e.trees.some(t=>t.f&&SF.includes(t.f.id))};
 const tkName=e=>e.trees.map(t=>t.name).join(' + ');
 /* Tobi 26.11.: EIN Klemmblock für alle Feld-Abgänge: pro Abgang +24 V / GND (links) und direkt daneben der Bus (Tree). Fehlt etwas: Reserve. Kein -X für Netzteil-Ausgänge oder Tree-Äste mehr. */
-const busGrp=pl=>{if(!loxOn(pl))return [];const h=pl.sh||{},ms=loxMs(pl),G=[],TK=tkList(pl),used=new Set();
+function busGrp(pl){return rmemo('busGrp',busGrp0,pl)}const busGrp0=pl=>{if(!loxOn(pl))return [];const h=pl.sh||{},ms=loxMs(pl),G=[],TK=tkList(pl),used=new Set();
   if(ms){const ws=h.ws==='ja';G.push({id:'ms',name:ws?'Wetterstation':'Reserve',tree:'-A1 Miniserver Tree',dev:'-A1',port:'Tree',out:ws?'ws':'',res:!ws})}
   loxTreeMap(pl).filter(m=>m.te!=null).forEach(m=>{const tk=m.t?m.t.f.id+':'+m.t.n:'',e=tk?TK.find(e=>e.key===tk):null;if(tk&&!e)return;const src=m.dev+' Tree Ext. Tree '+m.port;
     if(e){used.add(e.key);G.push({id:'tk'+e.key,e,name:tkName(e),tree:src,dev:m.dev,port:m.port,out:tkSpot(pl,e)?'tr'+e.key:'tk'+e.key})}else G.push({id:'res'+m.dev+m.port,name:'Reserve',tree:src,dev:m.dev,port:m.port,out:'',res:1})});
@@ -697,7 +703,7 @@ const tkWhat=(pl,e)=>{if(!e)return '';const RL=roomList(pl.sh||{}),M=new Map();e
 /* Tree-Klemmblöcke -X11 (übernommene Vorschläge), Reihenfolge wie treeUse */
 /* Tobi 24.11.: jeder Tree bekommt automatisch seine Gruppe auf -X11 (2 Klemmen: +24 V/0 V und Tree) */
 const ezIntOn=pl=>{const h=(pl&&pl.sh)||{};return !!h.ezInt&&loxOn(pl)&&treeUse(pl).some(e=>e.key==='_ez:1')};
-const tkList=pl=>{const T=treeUse(pl);return ezIntOn(pl)?T.filter(e=>e.key!=='_ez:1'):T};
+function tkList(pl){return rmemo('tkList',tkList0,pl)}const tkList0=pl=>{const T=treeUse(pl);return ezIntOn(pl)?T.filter(e=>e.key!=='_ez:1'):T};
 const tkSrc=(pl,e)=>{try{const r=e.root,m=loxTreeMap(pl).find(x=>x.t&&r&&x.t.f&&r.f&&x.t.f.id===r.f.id&&x.t.n===r.n);return m?m.dev+' Tree '+m.port:'-A1 Miniserver Tree'}catch(_){return '-A1 Miniserver Tree'}};
 const loxAsg0=(pl,g1)=>{const O=loxOuts(pl);if(!O.length)return null;const h=pl.sh,o=h.out||{},D=loxCons(pl),open=[];O.forEach(x=>x.list=[]);const big1=O[0].P.big;{const RS=h.psRes||{};loxPsAll(pl).forEach(P=>{const n=+RS[P.g]||0;if(!n)return;const os=O.filter(x=>x.P.g===P.g);os.slice(Math.max(P.g===1?1:0,os.length-n)).forEach(x=>x.res=1)})}if(g1)O.forEach(x=>{if(x.P.g>1&&!x.res){x.res=1;x.tmpR=1}});
   const put=(v,id)=>{const x=O.find(y=>y.id===id);if(x)x.list.push(v);else open.push(v)};if(O.length===1){D.forEach(v=>put(v,O[0].id));return {O,D,open}}
@@ -785,7 +791,7 @@ const flAuto=pl=>{const h=(pl&&pl.sh)||{},F=h.fl||[];F.forEach(f=>f.rooms.forEac
 const rtOf=(F,f,r,dp)=>{const v=(f.rt||{})[r.id];if(v==null&&r._via&&(dp||0)<4){for(const g of F||[]){const vr=g.ok&&g.rooms.find(x=>x.id===r._via);if(vr){const t=rtOf(F,g,vr,(dp||0)+1);if(!t.none)return {f:t.f,n:t.n,ext:t.f!==f,auto:true,viaR:vr.name}}}}if(v==='none')return {f,n:0,ext:false,none:true};if(typeof v==='string'&&v.includes(':')){const [fid,n]=v.split(':'),g=(F||[]).find(x=>x.id===fid);if(g&&g!==f&&g.ok&&+n>=1&&+n<=(g.nt||1))return {f:g,n:+n,ext:true}}const n=+v||1;return {f,n:n<=(f.nt||1)?n:1,ext:false}};
 const flHasExt=(F,f)=>f.rooms.some(r=>rtOf(F,f,r).ext);
 const flOwnRooms=(F,f,n)=>f.rooms.filter(r=>{if(r.msTree)return false;const t=rtOf(F,f,r);return !t.ext&&t.n===n});
-function flTrees(pl){const F=(pl.sh&&pl.sh.fl)||[],out=[];flAuto(pl);flNum(F);F.forEach((f,fi)=>{if(!f.ok)return;for(let n=1;n<=(f.nt||1);n++){const src='',own=flOwnRooms(F,f,n),ext=F.filter(g=>g!==f&&g.ok).flatMap(g=>g.rooms.filter(r=>{const t=rtOf(F,g,r);return t.ext&&t.f===f&&t.n===n}).map(r=>({...r,_fid:g.id,name:r.name+' ('+(g.name||'')+')'}))),rooms=own.concat(ext);if(!rooms.length)continue;out.push({f,fi,n,name:flTreeName(f,n),rooms,src})}});const h=pl.sh||{};if(loxOn(pl)&&h.stA==='lox'&&h.stAst==='own'&&stSum(h)>0)out.push({f:{id:'_hzv',name:'Heizkreisverteiler',ok:true,rooms:[],nt:1},fi:F.length,n:1,name:'Heizkreisverteiler · eigener Tree',rooms:[],src:'',hzv:true});devList(pl).filter(d=>d.own&&!d.via).forEach(d=>out.push({f:{id:'_dev_'+d.key,name:d.label,ok:true,rooms:[],nt:1},fi:F.length+2,n:1,name:d.label+' · eigener Tree',rooms:[],src:'',dev:true}));{const n=ezMeters(pl).filter(z=>!ezTrOf(pl,z.key)).length;if(n)out.push({f:{id:'_ez',name:'Energiezähler',ok:true,rooms:[],nt:1},fi:F.length+1,n:1,name:'Energiezähler im Verteiler · eigener Tree',rooms:[],src:'',ez:true,ezN:n})}return out}
+function flTrees(pl){return rmemo('flTrees',flTrees0,pl)}function flTrees0(pl){const F=(pl.sh&&pl.sh.fl)||[],out=[];flAuto(pl);flNum(F);F.forEach((f,fi)=>{if(!f.ok)return;for(let n=1;n<=(f.nt||1);n++){const src='',own=flOwnRooms(F,f,n),ext=F.filter(g=>g!==f&&g.ok).flatMap(g=>g.rooms.filter(r=>{const t=rtOf(F,g,r);return t.ext&&t.f===f&&t.n===n}).map(r=>({...r,_fid:g.id,name:r.name+' ('+(g.name||'')+')'}))),rooms=own.concat(ext);if(!rooms.length)continue;out.push({f,fi,n,name:flTreeName(f,n),rooms,src})}});const h=pl.sh||{};if(loxOn(pl)&&h.stA==='lox'&&h.stAst==='own'&&stSum(h)>0)out.push({f:{id:'_hzv',name:'Heizkreisverteiler',ok:true,rooms:[],nt:1},fi:F.length,n:1,name:'Heizkreisverteiler · eigener Tree',rooms:[],src:'',hzv:true});devList(pl).filter(d=>d.own&&!d.via).forEach(d=>out.push({f:{id:'_dev_'+d.key,name:d.label,ok:true,rooms:[],nt:1},fi:F.length+2,n:1,name:d.label+' · eigener Tree',rooms:[],src:'',dev:true}));{const n=ezMeters(pl).filter(z=>!ezTrOf(pl,z.key)).length;if(n)out.push({f:{id:'_ez',name:'Energiezähler',ok:true,rooms:[],nt:1},fi:F.length+1,n:1,name:'Energiezähler im Verteiler · eigener Tree',rooms:[],src:'',ez:true,ezN:n})}return out}
 function flProblems(pl){const F=(pl.sh&&pl.sh.fl)||[],E=[],hh=pl.sh||{};if(hh.spzwb==='ja'&&hh.wbLoc==='frei'&&(hh.wbRoom||'').trim()&&!F.some(f=>/^(eg|erdgeschoss)$/.test(fzN(f.name))))E.push('Wallbox-Raum «'+hh.wbRoom.trim()+'» kommt ins EG: bitte Stockwerk «EG» anlegen.');F.forEach(f=>{if(f.later&&!f.ok)return;if(!f.ok)E.push((f.name||'Ein Stockwerk')+': Räume noch nicht bestätigt.')});return E}
 const flDone=f=>!!f.ok;
 /* Beleuchtung erst, wenn mind. 1 Stockwerk fertig und alle anderen fertig oder «wird nachgereicht» */
@@ -975,8 +981,9 @@ function openScreen(st){
   S.msg=S.pendingMsg||null;S.pendingMsg=null;S.armed=null;S.pushDepth=LV[S.screen]||0;render();window.scrollTo(0,0);
 }
 window.addEventListener('popstate',e=>{if(SITE_SCR.includes(S.screen)&&S.site&&!S.isNew)persistSite();openScreen(e.state)});
-window.addEventListener('pagehide',()=>{if(persistT){clearTimeout(persistT);persistSite()}saveSession()});
-window.addEventListener('scroll',()=>{clearTimeout(saveSession.t);saveSession.t=setTimeout(saveSession,300)},{passive:true});
+window.addEventListener('pagehide',()=>{if(persistT){clearTimeout(persistT);persistSite()}saveFlush();saveSession()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(persistT){clearTimeout(persistT);persistSite()}saveFlush();saveSession()}});
+window.addEventListener('scroll',()=>{clearTimeout(saveSession.t);saveSession.t=setTimeout(saveSession,300);const h=document.documentElement;if(!h.classList.contains('scr'))h.classList.add('scr');clearTimeout(h._scr);h._scr=setTimeout(()=>h.classList.remove('scr'),200)},{passive:true});
 
 /* ---------- Logos: logo.png (Schachenmann), burkhalter.png/.svg (optional) ---------- */
 function loadImg(list,cb){const next=i=>{if(i>=list.length)return;const im=new Image();im.onload=()=>cb(list[i]);im.onerror=()=>next(i+1);im.src=list[i]};next(0)}
@@ -1002,7 +1009,10 @@ const TITLES={liste:'Baustellen',baustelle:'Baustelle',plan:'Planung',schema:'Sc
 const SITE_SCR=['baustelle','plan','schema'];
 function headTitle(){return SITE_SCR.includes(S.screen)&&S.site&&S.site.kom?(S.screen==='baustelle'?'':TITLES[S.screen]+' · ')+'Kommission '+S.site.kom:(TITLES[S.screen]||'')}
 /* Schutz: render nicht verschachteln (blur/change während render) */
-let RND=0,RNDQ=0;function render(){if(RND){RNDQ=1;return}RND=1;try{render0()}finally{RND=0}if(RNDQ){RNDQ=0;render()}}
+/* Tempo (29.11.): während eines Neuzeichnens werden dieselben Berechnungen (Trees, Stromkreis-Layout, Planmappe …) nur einmal gemacht statt bis zu 60-mal */
+let RM=null;function rmemo(n,f,a){if(!RM||!a||typeof a!=='object')return f(a);let m=RM.get(n);if(!m)RM.set(n,m=new WeakMap());if(m.has(a))return m.get(a);const v=f(a);m.set(a,v);return v}
+function memoRun(f){if(RM)return f();RM=new Map();try{return f()}finally{RM=null}}
+let RND=0,RNDQ=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map();try{render0()}finally{RND=0;RM=null}if(RNDQ){RNDQ=0;render()}}
 function render0(){LXC=new Map();
   document.body.classList.toggle('start',!S.user&&!S.admin);if(S.screen==='admin'&&!S.admin)S.screen=S.user?'liste':'start';
   $('#topbar').innerHTML=S.user
@@ -1012,14 +1022,15 @@ function render0(){LXC=new Map();
   $('#pagehead').innerHTML=t?`<h1>${esc(t)}</h1>`:'';
   const f={start:vStart,liste:vListe,baustelle:vBaustelle,plan:vPlan,schema:vSchema,adminLogin:vAdminLogin,admin:vAdmin}[S.screen]||vStart;
   $('#main').innerHTML=f();
-  {const sn=document.querySelector('#main .shnav .shc.on');if(sn){const n=sn.parentNode,a=n.getBoundingClientRect(),r=sn.getBoundingClientRect();n.scrollLeft+=(r.left-a.left)-(n.clientWidth-r.width)/2}}
   if(S.screen==='plan')skDecor();
   if(S.screen==='plan'&&S.site)missMarkAll();
   if(S.screen==='plan')fillDl('dlNB',[...new Set([...Object.values(D.nbMap||{}),...NB_LIST])]);
   if(S.screen==='baustelle'){fillDl('dlBereich',[...new Set([...BEREICHE,...D.sites.map(s=>s.bereich).filter(Boolean)])]);}
   if(S.screen==='baustelle')fillDl('dlKom',[...new Set(D.sites.filter(s=>s.id!==S.site.id&&s.kom).map(s=>s.kom))].sort());
   const af=$('#main [autofocus]');if(af&&window.innerWidth>700)af.focus({preventScroll:true});
-  saveSession();
+  /* Tempo (29.11.): Punkte-Leiste erst nach allen Änderungen ausrichten (sonst rechnet der Browser die Seite doppelt), Sitzung kurz danach merken */
+  {const sn=document.querySelector('#main .shnav .shc.on');if(sn){const n=sn.parentNode,a=n.getBoundingClientRect(),r=sn.getBoundingClientRect();n.scrollLeft+=(r.left-a.left)-(n.clientWidth-r.width)/2}}
+  clearTimeout(saveSession.t);saveSession.t=setTimeout(saveSession,300);
 }
 
 function vStart(){
@@ -1146,7 +1157,7 @@ function persistSite(){
   if(i<0)D.sites.push(JSON.parse(JSON.stringify(p)));else D.sites[i]=JSON.parse(JSON.stringify(p));
   S.isNew=false;saveSession();
   const el=$('#savedInfo');
-  if(save()){S.savedAt=new Date();if(el)el.textContent='Gespeichert um '+fmtTime(S.savedAt);cloudQueue(p);return true}
+  if(saveSoon()){S.savedAt=new Date();if(el)el.textContent='Gespeichert um '+fmtTime(S.savedAt);cloudQueue(p);return true}
   if(el)el.textContent='Speichern fehlgeschlagen, der Gerätespeicher ist voll oder gesperrt';return false;
 }
 let persistT=null;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(()=>{persistT=null;persistSite();costRefresh()},400)};
@@ -2039,7 +2050,7 @@ function busBody(p,pl,dis){if(canEdit(p))pl.busSeen=true;const B=busPlan(p),tile
   <div class="legend">Schienen-Material · Sonepar</div>${busList(B)}`}
 const chf=v=>v.toFixed(2).replace('.',',');
 const KL_SICH=6;
-function skLayout(s){
+function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
   const pl=planOf(s),five=(pl.adern||'5')==='5';
   const act=zlAct(s);
   (pl.sk||[]).forEach(r=>{if(!r.uid)r.uid=rid()});const list=(pl.sk||[]).map((r,i)=>({...r,i})).filter(r=>(r.name||'').trim()).concat(hzSk(s).map((r,k)=>({...r,i:10000+k}))).concat(liSk(s).map((r,k)=>({...r,i:20000+k}))).map(r=>{const z=act.find(z=>String(z.id)===String(r.zl))||act[0],zf=five&&(!z||(z.adern||'5')==='5');const ext=s.art==='HV'&&!!z&&z!==act[0];return {...r,zid:z?z.id:0,zi:z?act.indexOf(z):0,zf,ext,relais:ext?[]:r.relais,pol:!zf&&+r.pol>2?'2':r.pol}});
@@ -2288,7 +2299,7 @@ const ezMeters=(pl,s)=>{const h=pl.sh||{},L=[];if(!loxOn(pl)||h.spzez!=='ja')ret
   ezList(h).forEach(e=>{if(!e.t)return;const dir=e.t==='dir',[m,w]=dir?[ez3(e)?'100567':'100566',null]:ctRes(e.m,e.w,e.amp);L.push({key:e.id,P:'-P'+(++k),id:m,w,dir,name:e.name})});
   if(h.ezW!=='nein'&&h.ezKa==='ja'&&kaHasA(h)&&(h.ezKaO||{}).t){const o=h.ezKaO,f=h.kaA||KA_FA,dir=o.t==='dir',[m,w]=dir?[+(f.pol||'2')>=3?'100567':'100566',null]:ctRes(o.m,o.w,f.amp);L.push({key:'KA',P:'-P'+(++k),id:m,w,dir,name:'Klimaanlage Aussengerät'})}return L};
 /* Geräte mit Tree aus Spezialteile: eigener Tree oder durchgeschlauft (Raum-Tree, im Punkt Trees änderbar) */
-const devList=pl=>{const h=pl.sh||{},L=[];if(!loxOn(pl))return L;
+function devList(pl){return rmemo('devList',devList0,pl)}const devList0=pl=>{const h=pl.sh||{},L=[];if(!loxOn(pl))return L;
   if(h.spzwb==='ja'&&h.wbLoc==='rid'&&wbRoomOf(h))L.push({key:'wb',label:'Wallbox',rid:h.wbRid,own:h.wbTr==='own'});
   if(kaHasA(h)&&(h.kaAU||{}).rid)L.push({key:'kaA',label:'Klima Aussengerät',rid:h.kaAU.rid,own:h.kaTA==='own'});
   if(nfcN(h))nfcList(h).forEach((v,i)=>{if(!v.cmb&&alOk(h,v))L.push({key:'nfc'+i,label:'NFC Code Touch '+(i+1),rid:v.rid,own:h.zsNfcTr==='own'})});
@@ -3138,7 +3149,7 @@ function matPick(s){const M=matList(s,'Sonepar',{vt:true}),out=[];let sonTot=0;
 function costBox(s){let P;try{P=matPick(s)}catch(e){return ''}const g=COST_G.map(([c,t,d])=>{const L=P.out.filter(x=>x.c===c);return {t,d,net:L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru:L.reduce((a,x)=>a+(x.bru||0)*x.n,0),n:L.length,np:L.filter(x=>x.net==null).length}}),np=g.reduce((a,x)=>a+x.np,0);
   const amt=(n,b)=>`<span class="cbn">netto ${chf(n)}</span><span class="cbb">brutto ${chf(b)} CHF</span>`;
   return `<div class="costbox"><div class="cbh">Kosten <span class="sub">(live, günstigster Grosshändler wie in der Materialliste)</span></div>${g.map(x=>`<div class="cbr"><div class="cbl"><b>${x.t}</b><span class="sub">${x.n?x.n+(x.n===1?' Position':' Positionen')+(x.np?', '+x.np+' ohne Preis':''):'noch nichts'} · ${x.d}</span></div><div class="cba">${amt(x.net,x.bru)}</div></div>`).join('')}<div class="cbr cbs"><div class="cbl"><b>Gesamt</b>${np?`<span class="sub" style="color:#b42318">${np} ${np===1?'Position':'Positionen'} noch ohne Preis</span>`:''}</div><div class="cba">${amt(P.net,P.bru)}</div></div></div>`}
-function costRefresh(){const el=$('#costBox');if(el&&S.site)el.innerHTML=costBox(S.site)}
+function costRefresh(){const el=$('#costBox');if(el&&S.site)memoRun(()=>{el.innerHTML=costBox(S.site)})}
 const qtyTxt=x=>x.u?String(Math.round(x.n*10)/10).replace('.',',')+' m':x.n+'×';
 function matTables(P,print){return P.G.map(({g,L})=>{const net=L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru=L.reduce((a,x)=>a+(x.bru||0)*x.n,0),cp=L.filter(x=>x.enr).map(x=>x.enr.replace(/\s/g,'')+'\t'+(x.u?Math.round(x.n*10)/10:x.n)).join('\n');
   return `<div class="mlg"><div class="row between"><h3 style="margin:14px 0 6px">${esc(g)} <span class="sub">(${L.length} ${L.length===1?'Position':'Positionen'})</span></h3>${!print&&cp?`<button type="button" class="btn small" data-copy="${esc(cp)}">Alle E-Nummern mit Menge kopieren</button>`:''}</div>
@@ -3251,7 +3262,7 @@ function bauPages(s){const {SEC}=bauData(s),hOf=x=>36+(x.rows?x.rows.length*18:0
 const erdLay=pl=>{const e=erdOf(pl),n=e.sch.length,X0=310,X1=1100,cw=(X1-X0)/Math.max(n,3),bw=Math.min(170,cw-36),yB=340;
   const P0=erdPts(e).slice(0,ERD_PMAX),sp=Math.min(110,(1100-340)/Math.max(1,P0.length)),yP=yB+200;
   return {e,n,cw,bw,yB,yHak:132,yHv:192,sp,yP,P:P0.map((q,k)=>({...q,x:340+sp*(k+0.5)})),S:e.sch.map((x,j)=>{const cx=X0+cw*j+cw/2,x0=cx-bw/2,x1=cx+bw/2;return {x,j,cx,x0,x1,xHak:x0+10,xHv:x0+22,xCon:x1-26}})}};
-function pagesOf(s){
+function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   const pl=planOf(s),d=pl.docs||{},five=(pl.adern||'5')==='5',hv=s.art==='HV';
   const qs=pl.qs?qsTxt(pl.qs)+' mm²':'Querschnitt offen';
   const a=[];
@@ -3293,7 +3304,8 @@ function schemaPreview(){
     ${(()=>{const d=xDup(S.site);return d.length?`<div class="msg err"><b>Fehler: Klemmblock doppelt (${esc(d.join(', '))}).</b> Jeder Klemmblock darf nur einmal vorkommen. Bitte melden.</div>`:''})()}
     <p class="sub">Wird bei jeder Eingabe mitgezeichnet. Planmappe: ${n} ${n===1?'Blatt':'Blätter'}.</p></aside>`;
 }
-function refreshPreview(){const a=$('aside.prev');if(a)a.outerHTML=schemaPreview();costRefresh();const bm=$('#blockMsg');if(bm)bm.innerHTML=blockHTML(S.site);skDecor()}
+let rpT=null;function refreshPreview(){clearTimeout(rpT);if(IN_INPUT){rpT=setTimeout(refreshPreview0,150);return}refreshPreview0()}
+function refreshPreview0(){rpT=null;if(!S.site)return;memoRun(()=>{const a=$('aside.prev');if(a)a.outerHTML=schemaPreview();costRefresh();const bm=$('#blockMsg');if(bm)bm.innerHTML=blockHTML(S.site);skDecor()})}
 function vSchema(){
   const pl=planOf(S.site),pages=pagesOf(S.site);
   if(S.pageIdx==null||S.pageIdx>=pages.length)S.pageIdx=pages.findIndex(p=>p.kind==='einspeisung');
@@ -4223,7 +4235,9 @@ function vAdmin(){if(SB.on)return vAdminCloud();
 }
 
 /* ---------- Ereignisse ---------- */
-document.addEventListener('input',e=>{
+/* Tempo (29.11.): beim Tippen das Schema nicht bei jedem Buchstaben neu zeichnen, sondern kurz nach dem letzten */
+let IN_INPUT=false;document.addEventListener('input',e=>{IN_INPUT=true;try{onInput(e)}finally{IN_INPUT=false}});
+function onInput(e){
   const t=e.target;
   if(t.dataset.b&&t.tagName==='INPUT'&&S.site&&canEdit(S.site)){
     S.site[t.dataset.b]=t.value;
@@ -4243,7 +4257,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.lr&&t.tagName==='INPUT'&&S.site&&canEdit(S.site)){lrSet(planOf(S.site),t.dataset.lr,t.value);const c=lrCalc(S.site,planOf(S.site)),e2=$('#lrLive');if(e2)e2.innerHTML=(S.lrSt||0)===3?lrLenTxt(c):lrLastTxt(c);planOf(S.site).changed=now();persistSoon()}
   if(t.id==='q'){S.q=t.value;$('#siteList').innerHTML=siteListHTML()}
   if(t.id==='fOrt'){S.fOrt=t.value;$('#siteList').innerHTML=siteListHTML()}
-});
+}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.det)return;S.det=S.det||new Set();d.open?S.det.add(d.dataset.det):S.det.delete(d.dataset.det)},true);
 document.addEventListener('change',e=>{
   const t=e.target;

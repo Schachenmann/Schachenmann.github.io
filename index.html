@@ -2107,17 +2107,20 @@ const missBox=(items,st)=>`<div class="msg err" id="missBox">${items.some(t=>/^F
 function toStepTop(){const e=document.getElementById('stepTop');if(!e){window.scrollTo(0,0);return}const y=e.getBoundingClientRect().top+window.scrollY-8;window.scrollTo(0,Math.max(0,y))}
 function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:(pl.zs==='ja'&&(!pl.isEFH||!!pl.zOrt))||(pl.zs==='nein'&&!!String(pl.hvArt||'').trim()),zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
 /* Heizsystem (Tobi 23.11.): Fragen; Sicherungen der Wärmepumpe kommen automatisch ins Schema (Schütz-Steuerung folgt) */
-const HZ_ART=[['wp-fbh','Wärmepumpe','über Fussbodenheizung'],['wp-hk','Wärmepumpe','über Heizkörper'],['gas','Gasheizung',''],['andere','Anderes','']];
+/* Tobi 28.11.: zuerst das Heizsystem wählen. Alte Werte wp-fbh/wp-hk bleiben gültig (= Wärmepumpe) */
+const HZ_ART=[['wp','Wärmepumpe','Ausseneinheit und Inneneinheit'],['fw','Fernwärme','Station absichern'],['gas','Gasheizung','Brenner absichern'],['andere','Anderes','folgt']];
+const hzSys=h=>/^wp/.test((h&&h.art)||'')?'wp':((h&&h.art)||'');
+/* Fussbodenheizung mit Heizkreisverteilern nur beim Einfamilienhaus (Tobi 28.11.) */
+const hzFbhOk=pl=>{const s=plSite(pl)||{};return !s.geb||s.geb==='EFH'};
+const hzFbh=pl=>{const h=pl.hz||{};return hzFbhOk(pl)&&(h.fbh?h.fbh==='ja':h.art==='wp-fbh')};
 const hzOf=pl=>pl.hz||(pl.hz={});
-const hzWP=pl=>{const h=pl.hz||{};return h.vorh==='ja'&&/^wp/.test(h.art||'')};
+const hzWP=pl=>{const h=pl.hz||{};return h.vorh==='ja'&&['wp','fw','gas'].includes(hzSys(h))};
 const HZ_RX=/w(ä|ae)rme ?pumpe|\bwp\b|boiler|puffer|innen ?(einheit|station|ger(ä|ae)t|teil)|au(ss|ß)en ?(einheit|ger(ä|ae)t|teil)|heizstab|warmwasserspeicher|heizkreis|hkv|hzv/i;
-const HZ_DEF={au:['4','C','16','FILS'],in:['2','C','13','FILS'],puf:['4','','','FILS'],boi:['2','','','FILS']};
+const HZ_DEF={au:['4','C','16','FILS'],in:['2','C','13','FILS'],st:['2','C','13','FILS'],puf:['4','','','FILS'],boi:['2','','','FILS']};
 /* Boiler und Puffer: Sicherung und Kabel trägt der Planer selbst ein (Tobi), bis dahin rot im Schema und PDF gesperrt (quittierbar in Extras) */
 const HZ_OPEN=['puf','boi'];
 const hzJa=(h,k)=>(h[k]||'ja')==='ja';
 const hkvLox=pl=>loxOn(pl)&&(pl.sh||{}).stA==='lox';
-/* Tobi 28.11.: MFH-HV: Fussbodenheizung läuft über die Wohnungs-UVs, in der HV nur die Heizanlage selbst absichern (keine HZV) */
-const hzMfh=pl=>!!(pl&&pl.isMFH&&!pl.isUV);
 const hkvN=h=>Math.max(1,Math.min(12,+h.hkvN||1)),hkvF=h=>{const n=hkvN(h),d=Math.ceil(n/2),f=+h.hkvF||d;return Math.max(1,Math.min(n,f))};
 /* Stromkreise aus dem Heizsystem, erscheinen automatisch im Schema */
 /* Licht-Sicherungen aus Smart Home -> Stromkreise (ausgegraut wie Heizsystem, Tobi 23.11.); Standard FI/LS 2-polig C13, Kabel aus Schaltdrähten */
@@ -2131,11 +2134,14 @@ function hzSk(s){const pl=planOf(s),h=pl.hz||{};if(!hzWP(pl))return [];const out
       const miss=[[!pol,'Polzahl'],[!r.typ,'Typ'],[!r.char,'Charakteristik'],[!r.amp,'Strom'],[!r.adern,'Aderanzahl'],[!r.qs,'Querschnitt']].filter(x=>x[0]).map(x=>x[1]);
       r.hzOpen=miss.length>0;r.hzTxt=miss.length===6?'Sämtliche Daten nachtragen':miss.length?'Fehlende Daten ('+miss.join(', ')+' nachtragen)':''}else autoKab(r);return r};
   const kw=h.kw?String(h.kw).replace('.',',')+' kW':'';
-  if(hzJa(h,'au'))out.push(fz('au','Wärmepumpe Ausseneinheit',[kw,'Hinweis: geht auf Anlagenschalter'].filter(Boolean).join(' · ')));
-  if(hzJa(h,'in'))out.push(fz('in','Wärmepumpe Inneneinheit',hzJa(h,'au')?'':kw));
+  const sy=hzSys(h);
+  if(sy==='wp'){if(hzJa(h,'au'))out.push(fz('au','Wärmepumpe Ausseneinheit',[kw,'Hinweis: geht auf Anlagenschalter'].filter(Boolean).join(' · ')));
+  if(hzJa(h,'in'))out.push(fz('in','Wärmepumpe Inneneinheit',hzJa(h,'au')?'':kw))}
+  else out.push(fz('st',sy==='fw'?'Fernwärme-Station':'Gasbrenner',''));
   if(h.puf==='ja'&&h.pufHs==='ja')out.push(fz('puf','Heizstab Pufferspeicher',h.pufKw?String(h.pufKw).replace('.',',')+' kW':''));
   if(h.boiHs==='ja')out.push(fz('boi','Heizstab Boiler',h.boiKw?String(h.boiKw).replace('.',',')+' kW':''));
-  if(h.art==='wp-fbh'&&!hkvLox(pl)&&!hzMfh(pl)){const n=hkvN(h),f=hkvF(h),per=Math.ceil(n/f);
+  (Array.isArray(h.ex)?h.ex:[]).filter(x=>(x.name||'').trim()).forEach(x=>{const r={name:x.name.trim(),pol:x.pol||'2',char:x.char||'C',amp:x.amp||'13',typ:x.typ||'FILS',note:'',kabAuto:true,relais:[],hz:'ex'+x.id};autoKab(r);out.push(r)});
+  if(hzFbh(pl)&&!hkvLox(pl)){const n=hkvN(h),f=hkvF(h),per=Math.ceil(n/f);
     for(let q=0;q<f;q++){const ids=[];for(let k=q*per;k<Math.min(n,(q+1)*per);k++)ids.push(k);if(!ids.length)continue;
       const loc=ids.map(k=>[h['hkvG'+k],h['hkvZ'+k]].filter(Boolean).join(' ')||'HZV '+(k+1)).join(', ');
       const r={name:'Heizkreisverteiler '+loc,pol:'2',char:'C',amp:'13',typ:'FILS',note:'automatisch (Fussbodenheizung)',kabAuto:true,relais:[],hz:'hkv'};autoKab(r);out.push(r)}}
@@ -2616,34 +2622,38 @@ function shBody(p,pl,dis){const h=shOf(pl);h.q=h.q||{};if(loxOn(pl)){shPtsSync(h
   return b}
 /* Tobi 24.11.: Fussbodenheizung im Smart Home (Heizkreisverteiler) → im Heizsystem nur Wärmepumpe über Fussbodenheizung */
 const hzShFbh=pl=>loxOn(pl)&&['lox','std'].includes((pl.sh||{}).stA);
-function hzBody(p,pl,dis){const h=hzOf(pl);const fb=hzShFbh(pl);if(fb&&!dis){if(!h.vorh)h.vorh='ja';if(h.vorh==='ja'&&h.art!=='wp-fbh')h.art='wp-fbh'}
+function hzBody(p,pl,dis){const h=hzOf(pl);const fb=hzShFbh(pl)&&hzFbhOk(pl);if(fb&&!dis){if(!h.vorh)h.vorh='ja';if(h.vorh==='ja'){if(!h.art)h.art='wp';h.fbh='ja'}}
+  if(!dis&&h.art&&/^wp-/.test(h.art)&&!h.fbh)h.fbh=h.art==='wp-fbh'?'ja':'nein';
   const tl=(key,val,label,sub,off)=>`<button type="button" class="tile" data-hz="${key}" data-v="${esc(val)}" aria-pressed="${h[key]===val}"${off?' disabled':dis}><b>${esc(label)}</b>${sub?`<span>${esc(sub)}</span>`:''}</button>`;
   const jn=(key,q,off)=>`<div class="legend">${q}</div><div class="tiles two-col">${tl(key,'ja','Ja','',off)}${tl(key,'nein','Nein','',off)}</div>`;
   const sel=(key,list,def,label)=>`<label class="m"><span>${label}</span><select data-hz="${key}"${dis}>${opt(list,key in h?h[key]:def)}</select></label>`;
   const fuse=pre=>{const d=HZ_DEF[pre],op=HZ_OPEN.includes(pre);return `<div class="sk2">${sel(pre+'Pol',op?[['','offen'],...POL]:POL,d[0],'Polzahl')}${sel(pre+'Char',op?[['','offen'],...CHAR]:CHAR,d[1],'Char.')}${sel(pre+'Amp',op?[['','offen'],...AMP]:AMP,d[2],'Strom')}${sel(pre+'Typ',op?[['','offen'],...TYP]:TYP,d[3],'Typ')}${op?sel(pre+'Adern',[['','offen'],...SK_ADERN],'','Adern')+sel(pre+'Qs',[['','offen'],...SK_QS],'','mm²'):''}</div>${op&&(!h[pre+'Amp']||!h[pre+'Adern']||!h[pre+'Qs'])?'<div class="msg err">Sicherung und Kabel bitte selbst eintragen. Bis dahin steht es rot im Schema und das PDF ist gesperrt (quittieren in den Extras).</div>':''}`};
   const inp=(key,label,ph,w)=>`<label class="f" style="max-width:${w||260}px">${label}<input data-hz="${key}" value="${esc(h[key]||'')}" placeholder="${ph}" autocomplete="off"${dis}></label>`;
-  let b=`<h2>Heizsystem</h2><p class="sub">Gibt es ein Heizsystem, das über diesen Verteiler läuft? Die Sicherungen der Wärmepumpe kommen automatisch ins Schema.</p>`+jn('vorh','Heizsystem vorhanden?');
+  let b=`<h2>Heizsystem</h2><p class="sub">Gibt es ein Heizsystem, das über diesen Verteiler läuft? Die Sicherungen der Heizung kommen automatisch ins Schema.</p>`+jn('vorh','Heizsystem vorhanden?');
   if(h.vorh!=='ja')return b;
-  b+=`<div class="legend">Welches Heizsystem?</div><div class="tiles">${HZ_ART.map(a=>fb&&a[0]!=='wp-fbh'?tl('art',a[0],a[1],(a[2]?a[2]+' · ':'')+'schon beim Smart Home eingegeben',1):/^wp/.test(a[0])?tl('art',a[0],a[1],a[2]):tl('art',a[0],a[1],'folgt',1)).join('')}</div>${fb?'<div class="msg info">Im Smart Home (Punkt «Heizkreisverteiler») ist schon eine <b>Fussbodenheizung</b> eingegeben. Darum ist hier nur «Wärmepumpe über Fussbodenheizung» möglich. Ändern im Smart Home.</div>':''}`;
-  if(h.art==='gas'||h.art==='andere')return b+`<div class="msg info">Gasheizung und andere Heizsysteme folgen. Bitte Wärmepumpe wählen oder «Nein».</div>`;
+  const sy=hzSys(h);
+  b+=`<div class="legend">Welches Heizsystem?</div><div class="tiles two-col">${HZ_ART.map(a=>{const on=sy===a[0],v=a[0]==='wp'&&/^wp/.test(h.art||'')?h.art:a[0];return a[0]==='andere'?tl('art',v,a[1],a[2],1):`<button type="button" class="tile" data-hz="art" data-v="${esc(v)}" aria-pressed="${on}"${dis}><b>${esc(a[1])}</b><span>${esc(a[2])}</span></button>`}).join('')}</div>`;
+  if(h.art==='andere')return b+`<div class="msg info">Andere Heizsysteme folgen. Bitte Wärmepumpe, Fernwärme oder Gasheizung wählen oder «Nein».</div>`;
   if(!hzWP(pl))return b;
-  if(h.au==null)h.au='ja';if(h.in==null)h.in='ja';
+  if(sy==='wp'){if(h.au==null)h.au='ja';if(h.in==null)h.in='ja';
   b+=`<div class="legend">Wärmepumpe</div>${inp('kw','Leistung Wärmepumpe (kW)','z. B. 8')}<p class="sub" style="margin-top:4px">Freiwillig. Steht im Schema neben der Sicherung. Leer lassen, wenn noch nicht bekannt.</p>`;
   b+=jn('au','Eigene Sicherung für die Ausseneinheit?');if(hzJa(h,'au'))b+=fuse('au')+'<div class="msg info"><b>Hinweis:</b> Ausseneinheit geht auf Anlagenschalter. Steht automatisch im Schema.</div>';
-  b+=jn('in','Eigene Sicherung für die Inneneinheit?');if(hzJa(h,'in'))b+=fuse('in');
+  b+=jn('in','Eigene Sicherung für die Inneneinheit?');if(hzJa(h,'in'))b+=fuse('in');}
+  else b+=`<div class="legend">${sy==='fw'?'Welche Sicherung braucht die Fernwärme-Station?':'Welche Sicherung braucht der Gasbrenner?'}</div>`+fuse('st');
   b+=jn('puf','Gibt es einen Pufferspeicher?');
   if(h.puf==='ja'){b+=jn('pufHs','Hat der Pufferspeicher einen Heizstab?');if(h.pufHs==='ja')b+=inp('pufKw','Leistung Heizstab Puffer (kW)','z. B. 6')+fuse('puf')}
   b+=jn('boiHs','Hat der Boiler einen Heizstab?');if(h.boiHs==='ja')b+=inp('boiKw','Leistung Heizstab Boiler (kW)','z. B. 3')+fuse('boi');
-  if(h.art==='wp-fbh'&&hzMfh(pl))b+=`<div class="legend">Heizkreisverteiler (Fussbodenheizung)</div><div class="msg info"><b>Mehrfamilienhaus:</b> Die Heizkreisverteiler der Fussbodenheizung werden in den Unterverteilungen der Wohnungen abgesichert. In dieser Hauptverteilung kommen nur die Sicherungen der Heizanlage selbst (oben).</div>`;
-  else if(h.art==='wp-fbh'){const n=hkvN(h),d=Math.ceil(n/2),f=hkvF(h);
+  {const X=Array.isArray(h.ex)?h.ex:[];b+=`<div class="legend">Weitere Sicherungen für die Heizung <span class="hint">freiwillig · z. B. Umwälzpumpe, Steuerung</span></div>${X.map((x,i)=>`<div class="pform" style="margin:6px 0"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label class="f" style="flex:1;min-width:180px;margin:0">Bezeichnung<input data-hzx="${i}:name" value="${esc(x.name||'')}" placeholder="z. B. Umwälzpumpe" autocomplete="off"${dis}></label><button type="button" class="btn small danger" data-hzxdel="${i}"${dis}>Entfernen</button></div><div class="sk2">${[['pol',POL,'2','Polzahl'],['char',CHAR,'C','Char.'],['amp',AMP,'13','Strom'],['typ',TYP,'FILS','Typ']].map(([k,l,d,lb])=>`<label class="m"><span>${lb}</span><select data-hzx="${i}:${k}"${dis}>${opt(l,x[k]||d)}</select></label>`).join('')}</div></div>`).join('')}<button type="button" class="btn small" data-hzxadd="1"${dis}>+ Sicherung hinzufügen</button>`}
+  if(hzFbhOk(pl)){b+=`<div class="legend">Gibt es eine Fussbodenheizung mit Heizkreisverteilern?</div><div class="tiles two-col">${tl('fbh','ja','Ja','',0)}${tl('fbh','nein','Nein','',fb?1:0)}</div>${fb?'<div class="msg info">Im Smart Home (Punkt «Heizkreisverteiler») ist schon eine <b>Fussbodenheizung</b> eingegeben. Ändern im Smart Home.</div>':''}`}
+  if(hzFbh(pl)){const n=hkvN(h),d=Math.ceil(n/2),f=hkvF(h);
     if(hkvLox(pl))b+=`<div class="legend">Heizkreisverteiler (Fussbodenheizung)</div><div class="msg info"><b>Heizkreisverteiler benötigt keine Sicherung</b>, da über Loxone-Stellantriebe (${stSum(pl.sh||{})} Stellantriebe, Schritt Smart Home).<br>${stHZV(pl.sh||{}).map((v,k)=>'HZV '+(k+1)+': '+esc([v.g,v.z].filter(Boolean).join(' ')||'–')+((v.mit||[]).length?' (versorgt auch '+esc(stFloors(pl.sh||{}).filter(f=>v.mit.includes(f.id)).map(f=>f.name).join(', '))+')':'')+' · '+(+v.n||0)+' Stellantriebe').join('<br>')}</div>`;else
     b+=`<div class="legend">Heizkreisverteiler (Fussbodenheizung)</div><div class="msg info">Pro 2 Heizkreisverteiler kommt automatisch eine Sicherung C13 FI/LS ins Schema.</div>
     <label class="f" style="max-width:260px">Wie viele Heizkreisverteiler?<select data-hz="hkvN"${dis}>${opt([...Array(12)].map((_,k)=>[String(k+1),String(k+1)]),String(n))}</select></label>
     ${[...Array(n)].map((_,k)=>`<div class="grid" style="align-items:end"><label class="f c3">HZV ${k+1} · Geschoss<input data-hz="hkvG${k}" value="${esc(h['hkvG'+k]||'')}" placeholder="z. B. EG" autocomplete="off"${dis}></label><label class="f c3">Zimmer<input data-hz="hkvZ${k}" value="${esc(h['hkvZ'+k]||'')}" placeholder="z. B. Technik" autocomplete="off"${dis}></label></div>`).join('')}
     <label class="f" style="max-width:360px">Anzahl Sicherungen für die Heizkreisverteiler<select data-hz="hkvF"${dis}>${opt([...Array(n)].map((_,k)=>[String(k+1),(k+1)+(k+1===d?' (Empfehlung)':'')]),String(f))}</select></label>`}
-  b+=`<div class="legend">Laufen die Heizstäbe über einen Schütz? <span class="hint">folgt</span></div><div class="tiles two-col">${tl('sch','ja','Ja','',1)}${tl('sch','nein','Nein','',1)}</div><p class="sub">Tag/Nacht- bzw. Schützsteuerung wird noch nicht im Plan umgesetzt. Kommt später.</p>`;
-  {const m=h.wpPdf;b+=`<div class="legend">Schema der Wärmepumpe (PDF)</div>${m?`<div class="msg info"><b>${esc(m.name)}</b> · ${m.n} ${m.n===1?'Seite':'Seiten'} in der Planmappe${m.tot>m.n?' (von '+m.tot+', höchstens 10)':''} ${canEdit(p)?'<button type="button" class="btn small danger" data-act="wpDel">Entfernen</button>':''}</div>`:''}
-    ${canEdit(p)?`<label class="f" style="max-width:460px">${m?'Anderes PDF wählen':'PDF auswählen'}<input type="file" accept="application/pdf,.pdf" data-wpfile="1"></label><div id="wpStat"></div>`:''}<p class="sub">Das Schema vom Wärmepumpen-Hersteller kommt als eigene Seite in die Planmappe und ins PDF.${SB.on?'':' Die Datei bleibt auf diesem Gerät gespeichert.'}</p>`}
+  if(!pl.isMFH)b+=`<div class="legend">Laufen die Heizstäbe über einen Schütz? <span class="hint">folgt</span></div><div class="tiles two-col">${tl('sch','ja','Ja','',1)}${tl('sch','nein','Nein','',1)}</div><p class="sub">Tag/Nacht- bzw. Schützsteuerung wird noch nicht im Plan umgesetzt. Kommt später.</p>`;
+  {const m=h.wpPdf;b+=`<div class="legend">Schema der ${sy==='wp'?'Wärmepumpe':sy==='fw'?'Fernwärme-Station':'Gasheizung'} (PDF)</div>${m?`<div class="msg info"><b>${esc(m.name)}</b> · ${m.n} ${m.n===1?'Seite':'Seiten'} in der Planmappe${m.tot>m.n?' (von '+m.tot+', höchstens 10)':''} ${canEdit(p)?'<button type="button" class="btn small danger" data-act="wpDel">Entfernen</button>':''}</div>`:''}
+    ${canEdit(p)?`<label class="f" style="max-width:460px">${m?'Anderes PDF wählen':'PDF auswählen'}<input type="file" accept="application/pdf,.pdf" data-wpfile="1"></label><div id="wpStat"></div>`:''}<p class="sub">Das Schema vom Hersteller kommt als eigene Seite in die Planmappe und ins PDF.${SB.on?'':' Die Datei bleibt auf diesem Gerät gespeichert.'}</p>`}
   const L=hzSk(p),zA=p.art==='HV'?zlAct(p):[];if(L.length)b+=`<div class="msg info"><b>Kommt automatisch ins Schema${zA.length?' hinter -P1 '+esc(zA[0].name||(p.geb==='MFH'?'Allgemein':'')):''}:</b><br>${L.map(r=>esc(r.name)+' · '+(r.polMiss?'?':r.pol)+'-polig '+(r.char||'?')+(r.amp||'?')+' '+(r.typ==='FILS'?'FI/LS':r.typ==='LS'?'LS':'?')+(r.hzOpen?' · <b style="color:#b42318">'+esc(r.hzTxt)+'</b>':'')+(r.note&&!/^automatisch/.test(r.note)?' · '+esc(r.note):'')).join('<br>')}</div>`;
   return b}
 function stepper(pl){
@@ -4091,6 +4101,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.izack&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.izAck=pl.izAck||{};pl.izAck[t.dataset.izack]=t.checked?t.dataset.izsig:'';touchPlan(t.checked?'Sicherung/Querschnitt quittiert':'Quittung Sicherung/Querschnitt aufgehoben');render();return}
   if(t.dataset.hzack&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.hzAck=t.checked?hzSig(S.site):'';touchPlan(t.checked?'Offene Heizsystem-Angaben quittiert':'Quittung Heizsystem aufgehoben');render();return}
   if(t.dataset.ex==='siem'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.siem=t.checked;pl.siemOk=null;touchPlan(t.checked?'Extras: Siemens FI/LS gewählt':'Extras: Siemens FI/LS entfernt');render();return}
+  if(t.dataset.hzx&&S.site&&canEdit(S.site)){const h=hzOf(planOf(S.site)),[i,k]=t.dataset.hzx.split(':'),x=(h.ex||[])[+i];if(x){x[k]=k==='name'?t.value.trim():t.value;touchPlan('Heizsystem: weitere Sicherung');persistSite();render()}return}
   if(t.dataset.hz&&t.dataset.v==null&&S.site&&canEdit(S.site)){const h=hzOf(planOf(S.site));h[t.dataset.hz]=t.value.trim();if(t.dataset.hz==='hkvN')delete h.hkvF;touchPlan('Heizsystem angepasst');persistSite();if(t.tagName==='SELECT')render();else refreshPreview();return}
   if(t.dataset.pl&&S.site&&canEdit(S.site)){
     const pl=planOf(S.site),k=t.dataset.pl;
@@ -4260,6 +4271,7 @@ document.addEventListener('click',e=>{
   if(act==='planPrev'&&planOf(S.site).step==='zaehler'&&S.site.art==='HV'&&zaCur(S.site)>0){S.zaI=zaCur(S.site)-1;S.zaMissPg=null;render();toStepTop();return}
   if(act==='planPrev'){const pl=planOf(S.site),pv=stepPrev(S.site,pl.step);if(!pv)return go('baustelle');pl.step=pv;if(pv==='zuleitung')S.zlp=zlpL(pl).length-1;if(pv==='zaehler')S.zaI=99;if(pv==='stromkreise'&&S.site.art==='HV'){const A=zlAct(S.site);if(A.length)S.zlSel=A[A.length-1].id}if(canEdit(S.site))persistSite();render();toStepTop();return}
   if(t.dataset.step){const pl=planOf(S.site);pl.step=t.dataset.step;S.zlp=0;if(canEdit(S.site))persistSite();render();toStepTop();return}
+  if((t.dataset.hzxadd||t.dataset.hzxdel!=null)&&S.site&&canEdit(S.site)){const h=hzOf(planOf(S.site));h.ex=Array.isArray(h.ex)?h.ex:[];if(t.dataset.hzxadd)h.ex.push({id:Date.now().toString(36),name:'',pol:'2',char:'C',amp:'13',typ:'FILS'});else h.ex.splice(+t.dataset.hzxdel,1);touchPlan('Heizsystem: weitere Sicherung');persistSite();render();return}
   if(t.dataset.hz&&t.dataset.v!=null&&S.site&&canEdit(S.site)){const h=hzOf(planOf(S.site));h[t.dataset.hz]=t.dataset.v;touchPlan('Heizsystem angepasst');persistSite();render();return}
   if(t.dataset.kpos&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.kpos,id=k.slice(2);let M;if(k[0]==='N'){const h=shOf(pl);M=h.rfPos=h.rfPos||{}}else if(k[0]==='L'){const h=shOf(pl);M=h.klPos=h.klPos||{}}else M=pl.kposF=pl.kposF||{};const u=M[id]!=='u';if(u)M[id]='u';else delete M[id];S.prevSel=null;touchPlan('Abgangsklemmen '+(k[0]==='N'?'Raum-Sicherung '+id:'')+' '+(u?'unten':'oben'));render();return}
   if(t.dataset.x0pos&&S.site&&canEdit(S.site)){const pl=planOf(S.site),[a,b]=t.dataset.x0pos.split('|');pl.klPos=pl.klPos||{};if(((pl.klPos['-X0']==='u')!==(b==='u'))&&pl.busSeen)pl.x0Moved=true;if(b==='u')pl.klPos['-X0']='u';else delete pl.klPos['-X0'];pl.x0Side=a;touchPlan('-X0 '+(b==='u'?'unten':'oben')+' '+(a==='r'?'rechts':'links'));render();return}

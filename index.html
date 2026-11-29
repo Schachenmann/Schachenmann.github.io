@@ -295,7 +295,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.0829';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.0837';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1162,8 +1162,8 @@ function printSheet(){
 const QS=['1.5','2.5','4','6','10','16','25','35','50','70','95','120','150','185','240'];
 const QS_MAX=240;/* Tobi 27.11.: alle Querschnitte bis 240 mm² wählbar */
 /* Tobi 26.11.: die Bezügersicherung gibt den Querschnitt vor, er gilt ab der Bezügersicherung (auch bis zum Zähler). Vorschlag, änderbar. 25 A -> 6 mm² von Tobi bestätigt, Rest zur Prüfung */
-/* Vorschlag Querschnitt ab Bezügersicherung (25 A bestätigt, Rest zur Prüfung durch Tobi) */
-const BEZ_QS={'2':'1.5','4':'1.5','6':'1.5','10':'1.5','16':'4','20':'4','25':'6','32':'10','35':'10','40':'10','50':'16','63':'16','80':'25','100':'35'};
+/* Vorschlag Querschnitt ab Bezügersicherung (25 A von Tobi bestätigt). Geprüft 29.11. nach NIN/IEC 60364-5-52 B.52.4: Cu PVC, 3 belastete Leiter, Verlegeart B2 (im Rohr), 30 °C, ohne Häufung; Bedingung In <= Iz UND I2 = 1,6 In (gG) <= 1,45 Iz, also Iz >= 1,1 In. 63 A -> 25 (vorher 16, Iz 62 zu klein), 80 A -> 35 (vorher 25), 100 A -> 50 (vorher 35, Iz 99 zu klein) */
+const BEZ_QS={'2':'1.5','4':'1.5','6':'1.5','10':'1.5','16':'4','20':'4','25':'6','32':'10','35':'10','40':'10','50':'16','63':'25','80':'35','100':'50'};
 /* Tobi 27.11.: Netzbetreiber als Auswahl, automatisch nach Kanton/PLZ */
 const NB_SEL=['IWB Industrielle Werke Basel','Primeo Netz AG','EBL Genossenschaft Elektra Baselland'];
 const NB_LIST=['IWB Industrielle Werke Basel','Primeo Energie','EBL Genossenschaft Elektra Baselland','AEW Energie AG','BKW Energie AG','CKW AG','EKZ Elektrizitätswerke des Kantons Zürich','Netze BW GmbH','ED Netze GmbH','bnNETZE GmbH'];

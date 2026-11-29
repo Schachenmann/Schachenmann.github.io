@@ -1162,8 +1162,8 @@ function printSheet(){
 const QS=['1.5','2.5','4','6','10','16','25','35','50','70','95','120','150','185','240'];
 const QS_MAX=240;/* Tobi 27.11.: alle Querschnitte bis 240 mm² wählbar */
 /* Tobi 26.11.: die Bezügersicherung gibt den Querschnitt vor, er gilt ab der Bezügersicherung (auch bis zum Zähler). Vorschlag, änderbar. 25 A -> 6 mm² von Tobi bestätigt, Rest zur Prüfung */
-/* Vorschlag Querschnitt ab Bezügersicherung (25 A bestätigt, Rest zur Prüfung durch Tobi) */
-const BEZ_QS={'2':'1.5','4':'1.5','6':'1.5','10':'1.5','16':'4','20':'4','25':'6','32':'10','35':'10','40':'10','50':'16','63':'16','80':'25','100':'35'};
+/* Vorschlag Querschnitt ab Bezügersicherung (25 A von Tobi bestätigt). Geprüft 29.11. nach NIN/IEC 60364-5-52 B.52.4: Cu PVC, 3 belastete Leiter, Verlegeart B2 (im Rohr), 30 °C, ohne Häufung; Bedingung In <= Iz UND I2 = 1,6 In (gG) <= 1,45 Iz, also Iz >= 1,1 In. 63 A -> 25 (vorher 16, Iz 62 zu klein), 80 A -> 35 (vorher 25), 100 A -> 50 (vorher 35, Iz 99 zu klein) */
+const BEZ_QS={'2':'1.5','4':'1.5','6':'1.5','10':'1.5','16':'4','20':'4','25':'6','32':'10','35':'10','40':'10','50':'16','63':'25','80':'35','100':'50'};
 /* Tobi 27.11.: Netzbetreiber als Auswahl, automatisch nach Kanton/PLZ */
 const NB_SEL=['IWB Industrielle Werke Basel','Primeo Netz AG','EBL Genossenschaft Elektra Baselland'];
 const NB_LIST=['IWB Industrielle Werke Basel','Primeo Energie','EBL Genossenschaft Elektra Baselland','AEW Energie AG','BKW Energie AG','CKW AG','EKZ Elektrizitätswerke des Kantons Zürich','Netze BW GmbH','ED Netze GmbH','bnNETZE GmbH'];
@@ -1250,7 +1250,7 @@ const erdConTxt=(e,c)=>{c=String(c||'');if(c[0]==='P')return 'Erdungspunkt '+c.s
 const erdNm=(e,id)=>{const j=e.sch.findIndex(x=>x.id===id);return j<0?'':'PA-Schiene '+(j+1)};
 const erdSch=(e,id)=>e.sch.find(x=>x.id===id);
 /* Querschnitte nach NIN 5.4 (zur Prüfung): PE der Zuleitung (≤16: gleich; ≤35: 16; sonst halb), Schutzpotentialausgleich = halber grösster PE, mind. 6, höchstens 25 mm² Cu; Erdungsleiter Cu mind. 16 mm² */
-/* Tobi 27.11.: Querschnittsregeln fest hinterlegt (NIN 5.4.3 / 5.4.4.1.1 / 5.4.2.3, zur Prüfung): PE = Polleiter bis 16 mm², 16 mm² bei 25–35 mm², halber Polleiter ab 50 mm².
+/* Tobi 27.11.: Querschnittsregeln fest hinterlegt (NIN 5.4.3 / 5.4.4.1.1 / 5.4.2.3, von Tobi bestätigt 29.11.): PE = Polleiter bis 16 mm², 16 mm² bei 25–35 mm², halber Polleiter ab 50 mm².
    Schutzpotentialausgleichsleiter mind. halber grösster PE, mind. 6 mm², höchstens 25 mm² Cu nötig. Erdungsleiter mind. 16 mm² Cu. Eigene Werte möglich (erd.qPa/qEr), laufende Prüfung mit quittierbarer Warnung */
 const ERD_QS=['6','10','16','25','35','50'],ERD_TQS=['2.5','4','6','10','16','25','35','50'];
 const erdQs=pl=>{const q=qsNum(pl.qs)||0,pe=!q?0:q<=16?q:q<=35?16:(QS.map(qsNum).find(v=>v>=q/2)||q/2),paMin=[6,10,16,25].find(v=>v>=pe/2)||25,erMin=Math.max(16,paMin),e=pl.erd||{},pa=+e.qPa||paMin,er=+e.qEr||erMin;return {pe,pa,er,paMin,erMin}};
@@ -1259,7 +1259,7 @@ const erdWarn=pl=>{if(!erdOn(pl)||!pl.qs)return [];const Q=erdQs(pl),e=pl.erd||{
   if(+e.qEr&&+e.qEr<16)W.push({k:'er',sig:String(e.qEr),t:'Erdungsleiter Cu '+qsTxt(String(e.qEr))+' mm² ist zu klein. Nötig: mindestens Cu 16 mm².'});
   (e.tl||[]).forEach(t=>{const R=erdTQ(pl,t);if(+t.qs&&+t.qs<R.min)W.push({k:'t'+t.id,sig:t.typ+'|'+t.con+'|'+t.qs+'|'+R.min,t:erdTNm(t)+': Cu '+qsTxt(String(t.qs))+' mm² ist zu klein. Nötig: mindestens Cu '+qsTxt(String(R.min))+' mm² ('+R.why+').'})});
   return W};
-/* Tobi 28.11.: weitere Teile erden (freiwillig). Art: h = Schutzpotentialausgleich beim Gebäudeeintritt (NIN 5.4.4.1.1), z = zusätzlicher Schutzpotentialausgleich (NIN 5.4.4.2), bl = Blitzschutz, an = Antenne, pv = PV-Gestell, lift = Führungsschienen (darf direkt an einen Erdungspunkt/Fünfliber). Alle Werte zur Prüfung */
+/* Tobi 28.11.: weitere Teile erden (freiwillig). Art: h = Schutzpotentialausgleich beim Gebäudeeintritt (NIN 5.4.4.1.1), z = zusätzlicher Schutzpotentialausgleich (NIN 5.4.4.2), bl = Blitzschutz, an = Antenne, pv = PV-Gestell, lift = Führungsschienen (darf direkt an einen Erdungspunkt/Fünfliber). Von Tobi bestätigt 29.11. */
 const ERD_TT=[['wasser','Wasserleitung','metallisch, beim Hauseintritt','h','Nach dem Wasserzähler anschliessen und den Wasserzähler überbrücken. Eine Kunststoffleitung braucht keinen Anschluss.'],
   ['heizung','Heizung','Vor- und Rücklauf','h','Metallene Vor- und Rücklaufleitung bei der Wärmeerzeugung anschliessen.'],
   ['gas','Gasleitung','nach dem Isolierstück','h','Auf der Hausseite nach dem Isolierstück anschliessen (Regeln Gasversorger / SVGW).'],
@@ -2842,7 +2842,7 @@ function vPlan(){
       ${ed&&e.sch.length<ERD_MAX?`<div><button type="button" class="btn" data-act="erdAdd">+ PA-Schiene</button></div>`:''}
       <div class="erdc">${lb(esc(pl.zlHerk==='saeule'?'Energiesäule':'HAK')+' (PEN-Auftrennung) hängt an')}${chp('data-erdkv','1','hak',e.sch.map((x,j)=>[x.id,schNm(x,j)]),e.hak)}
         ${lb('Hauptverteilung (PE-Schiene) hängt an')}${chp('data-erdkv','1','hv',e.sch.map((x,j)=>[x.id,schNm(x,j)]),e.hv)}</div>
-      ${pl.qs?`${hd('Querschnitte nach NIN','So rechnet die App (Vorschlag, zur Prüfung):')}
+      ${pl.qs?`${hd('Querschnitte nach NIN','So rechnet die App (von Tobi bestätigt 29.11.):')}
       <div class="erdc erdq"><ol>
         <li><b>PE der Zuleitung:</b> Zuleitung Cu ${qsTxt(pl.qs)} mm² → PE Cu ${qsTxt(String(Q.pe))} mm². <span class="sub">Regel NIN 5.4.3.1.2: bis 16 mm² gleich wie Polleiter, 25 und 35 mm² → 16 mm², ab 50 mm² halber Polleiter.</span></li>
         <li><b>Schutzpotentialausgleich</b> (HAK, Hauptverteilung, Schiene zu Schiene): halber PE ${qsTxt(String(Q.pe))} / 2 = ${qsTxt(String(Q.pe/2))} mm² → nächster Normquerschnitt <b>Cu ${Q.paMin} mm²</b>. <span class="sub">NIN 5.4.4.1.1: mindestens 6 mm², mehr als 25 mm² nie nötig.</span></li>
@@ -3744,7 +3744,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   }else if(pg.kind==='erd'){
   /* Tobi 27.11.: Blatt Erdung: nummerierte Erdungspunkte, PA-Schienen, weitere PA-Schienen, PEN vom HAK und PE der Hauptverteilung mit Seitenverweis, Querschnitte nach NIN (Vorschlag) */
   const Y=erdLay(pl),e=Y.e,Q=erdQs(pl),ein=PG0.find(q=>q.kind==='einspeisung'),eNo=ein?ein.no:'?',dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="#111"/>`),cq=v=>pl.qs?'Cu '+qsTxt(String(v))+' mm²':'Querschnitt offen',src=pl.zlHerk==='saeule'?'Energiesäule':'HAK';
-  T(ix0+12,80,'Erdung und Schutzpotentialausgleich','tb');T(ix0+12,93,'Querschnitte: Vorschlag nach NIN 5.4, zur Prüfung','tk');
+  T(ix0+12,80,'Erdung und Schutzpotentialausgleich','tb');T(ix0+12,93,'Querschnitte nach NIN 5.4','tk');
   const inc=(id,y,dx,ref,t1,t2)=>{const S2=Y.S.find(q=>q.x.id===+id);if(!S2)return;const x=S2[dx];L(ix0+8,y,x,y,'wpe');L(x,y,x,Y.yB-4,'wpe');dot(x,Y.yB-4);T(ix0+10,y-3,ref,'tr');T(ix0+12,y+14,t1,'tb');T(ix0+12,y+26,t2,'tk')};
   inc(e.hak,Y.yHak,'xHak',eNo+'.9 PEN '+src,'PEN-Leiter '+zlSrcVon(pl),cq(Q.pa)+' · PEN-Auftrennung');
   inc(e.hv,Y.yHv,'xHv',eNo+'.9 PE Hauptverteilung','PE-Schiene Hauptverteilung',cq(Q.pa));
@@ -3760,11 +3760,11 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     e.pts.forEach(g=>{const G=Y.P.filter(pp=>pp.g===g);if(!G.length)return;const xa=G[0].x-Y.sp/2+5,xb=G[G.length-1].x+Y.sp/2-5;L(xa,Y.yP+42,xb,Y.yP+42,'fr3');let y=Y.yP+54;wrapTxt([g.stock,String(g.raum||'').trim()].filter(Boolean).join(' · ')||'Standort offen',Math.max(6,Math.floor((xb-xa)/5.4))).forEach(w=>{T((xa+xb)/2,y,w,'tk','middle');y+=11})});
     const et=(ERD_T.find(x=>x[0]===e.typ)||['',''])[1];let y=Y.yP-4;T(ix0+12,y,et,'tb');y+=13;
     [...wrapTxt('Erdungspunkte EP: '+(ERD_PT[e.typ]||'Anschlusspunkt')+(fl?' (Anschlussplatte im Beton, Schraube ca. M8)':''),48),'Erdungsleiter PA-Schiene → EP: '+cq(Q.er),...(e.typ==='wasser'?wrapTxt('Wasserleitung als Erder nur im Bestand (NIN), Neubau nicht zulässig',42):[])].forEach(t=>{T(ix0+12,y,t,'tk');y+=11})}
-  if(pl.qs){T(ix0+12,iy1-30,'Zuleitung '+qsTxt(pl.qs)+' mm² → PE '+qsTxt(String(Q.pe))+' mm² · Schutzpotentialausgleich halber PE, mind. 6, höchstens 25 mm² Cu · Erdungsleiter mind. 16 mm² Cu','tk');T(ix0+12,iy1-18,'Werte sind Vorschläge und vor der Ausführung zu prüfen (zur Prüfung).','tk')}
+  if(pl.qs){T(ix0+12,iy1-30,'Zuleitung '+qsTxt(pl.qs)+' mm² → PE '+qsTxt(String(Q.pe))+' mm² · Schutzpotentialausgleich halber PE, mind. 6, höchstens 25 mm² Cu · Erdungsleiter mind. 16 mm² Cu','tk');0}
   }else if(pg.kind==='erdt'){
   /* Tobi 28.11.: Blatt Potentialausgleich: pro PA-Schiene (bzw. Erdungspunkt beim Lift) ein Balken, jedes geerdete Teil als Abgang nach unten mit Name, Ort, Querschnitt */
   const e=erdOf(pl),TL=erdTl(pl),PE=PG0.find(q=>q.kind==='erd'),eNo=PE?PE.no:'?',PN=ERD_PT[e.typ]||'Erdungspunkt',dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="#111"/>`);
-  T(ix0+12,80,'Schutzpotentialausgleich: geerdete Teile','tb');T(ix0+12,93,'Querschnitte: Vorschlag nach NIN 5.4 bzw. Herstellernorm, zur Prüfung','tk');
+  T(ix0+12,80,'Schutzpotentialausgleich: geerdete Teile','tb');T(ix0+12,93,'Querschnitte nach NIN 5.4 bzw. SN EN 62305-3 / 60728-11','tk');
   const G=[];e.sch.forEach((x,j)=>{const t=TL.filter(q=>q.con==='S'+x.id);if(t.length)G.push({h1:'PA-Schiene '+(j+1)+(j?'':' (Haupt-PA-Schiene)'),h2:[x.stock,String(x.raum||'').trim(),'Blatt '+eNo].filter(Boolean).join(' · '),t,ep:false})});
   erdPts(e).forEach(q=>{const t=TL.filter(r=>r.con==='P'+q.no);if(t.length)G.push({h1:PN+' '+q.no+' (EP '+q.no+')',h2:[q.g.stock,String(q.g.raum||'').trim(),'Blatt '+eNo].filter(Boolean).join(' · '),t,ep:true})});
   const DX=46,X0=ix0+24,XM=ix1-24,ROWS=[150,450];let r=0,x=X0;
@@ -3777,7 +3777,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     i+=n;x+=w+30;if(x>XM-80){r++;x=X0}}});
   if(r>=ROWS.length)T(ix0+12,iy1-42,'Zu viele Teile für ein Blatt, bitte reduzieren.','tb');
   T(ix0+12,iy1-30,'Schutzpotentialausgleich: halber grösster PE, mind. Cu 6 mm², höchstens Cu 25 mm² nötig (NIN 5.4.4.1.1) · zusätzlicher PA mind. Cu 4 mm² (NIN 5.4.4.2) · Blitzschutz mind. Cu 16 mm²','tk');
-  T(ix0+12,iy1-18,'Werte sind Vorschläge und vor der Ausführung zu prüfen (zur Prüfung).','tk');
+  0;
   }else if(pg.kind==='zm'||pg.kind==='za'){
   /* Messungen nach Tobis Vorlage: L1 L2 L3 N laufen oben durch, PE unten. Bezügersicherung und Zähler hängen an den Leitern oben */
   const busN=five?['L1','L2','L3','N']:['L','N'],busY={PE:500};busN.forEach((b,i)=>busY[b]=90+i*14);

@@ -295,7 +295,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.0838';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.0853';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1275,7 +1275,8 @@ const ERD_TT=[['wasser','Wasserleitung','metallisch, beim Hauseintritt','h','Nac
 const ERD_TMAX=30;
 const erdTl=pl=>{const e=erdOf(pl);return e.tl.filter(t=>erdTOk(e,t))};
 const erdTT=t=>ERD_TT.find(x=>x[0]===t.typ)||ERD_TT[ERD_TT.length-1];
-const erdTNm=t=>String(t.name||'').trim()||(t.typ==='andere'?'Anderes Teil':erdTT(t)[1]+(t.typ==='lift'?' Führungsschienen':''));
+/* Tobi 29.11.: Name nur bei «Anderes Teil», sonst Name der Kachel */
+const erdTNm=t=>t.typ==='andere'?(String(t.name||'').trim()||'Anderes Teil'):erdTT(t)[1]+(t.typ==='lift'?' Führungsschienen':'');
 /* Querschnitt je Teil: Vorschlag (rec), Minimum (min), Begründung (why) */
 const erdTQ=(pl,t)=>{const Q=erdQs(pl),k=erdTT(t)[3],ep=String(t.con||'')[0]==='P',pa=Q.paMin,pe=qsTxt(String(Q.pe||0));let rec,min,why;
   if(ep){rec=Q.erMin;min=16;why='direkt am Erdungspunkt wie Erdungsleiter, mindestens Cu 16 mm²'}
@@ -2858,7 +2859,7 @@ function vPlan(){
       ${e.tl.map(t=>{const T0=erdTT(t),R=erdTQ(pl,t),opts=[...e.sch.map((x,j)=>['S'+x.id,schNm(x,j)]),...(t.typ==='lift'?P.map(q=>['P'+q.no,'direkt an '+ptNm(q)]):[])];
         return `<div class="erdc"><div class="row between" style="gap:6px"><b>${esc(erdTNm(t))}</b>${ed?`<button type="button" class="btn x" data-erdtdel="${t.id}" aria-label="Teil löschen" title="Teil löschen">✕</button>`:''}</div>
         ${T0[4]?`<p class="sub" style="margin:0">${esc(T0[4])}</p>`:''}
-        ${lb(t.typ==='andere'?'Name':'Name <span class="hint">freiwillig, z. B. «Trasse Technikraum»</span>')}<input data-erdt="${t.id}" data-f="name" value="${esc(t.name||'')}" placeholder="${esc(t.typ==='andere'?'z. B. Metallgeländer':erdTNm({typ:t.typ}))}" maxlength="28" autocomplete="off"${dis}>
+        ${t.typ==='andere'?`${lb('Name')}<input data-erdt="${t.id}" data-f="name" value="${esc(t.name||'')}" placeholder="z. B. Metallgeländer" maxlength="28" autocomplete="off"${dis}>`:''}
         ${lb('Wo? <span class="hint">freiwillig</span>')}<input data-erdt="${t.id}" data-f="ort" value="${esc(t.ort||'')}" placeholder="z. B. Technikraum" maxlength="30" autocomplete="off"${dis}>
         ${ed?`<div class="sugg">${rmSugg(pl,'').slice(0,6).map(r=>`<button type="button" data-erdtv="${t.id}" data-f="ort" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>`:''}
         ${lb('Angeschlossen an')}${chp('data-erdtv',t.id,'con',opts,t.con)}

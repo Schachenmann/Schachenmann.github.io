@@ -243,7 +243,7 @@ label.missHl,select.missHl,input.missHl{outline-offset:2px}
 .sk3{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.sk3 .m select{height:38px;padding:6px 8px;font-size:13px;width:auto;min-width:140px}
 .rl{display:inline-flex;align-items:center;gap:6px;background:var(--info-soft);border:1px solid #e6dc6a;border-radius:3px;padding:4px 4px 4px 8px;font-size:13px}
 .rl button{border:0;background:none;cursor:pointer;color:var(--muted);padding:2px 6px}
-.rladd{width:auto;padding:6px 8px;font-size:13px}.chk.small{font-size:13px}.te{border-collapse:collapse;width:100%;font-size:14px}.te td{padding:6px 0;border-bottom:1px solid var(--line)}.te td:last-child{text-align:right;font-weight:600}.te tr.sum td{font-weight:700}.chk input.pct{width:72px;height:auto;padding:6px 8px;font-size:15px}
+.rladd{width:auto;padding:6px 8px;font-size:13px}.chk.small{font-size:13px}.te{border-collapse:collapse;width:100%;font-size:14px}.costbox{margin:16px 0 4px;border:2px solid #f2d200;border-radius:12px;background:#fffbe0;padding:10px 14px}.cbh{font-weight:700;font-size:15px;margin-bottom:4px}.cbh .sub{font-weight:400;font-size:12px}.cbr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid #eadf9a}.cbr:last-child{border-bottom:0}.cbl{display:flex;flex-direction:column;min-width:0}.cbl .sub{font-size:12px}.cba{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;font-size:14px}.cbn{font-weight:600}.cbb{font-size:12px;color:#666}.cbs{border-top:2px solid #f2d200;margin-top:2px}.cbs .cbl b,.cbs .cbn{font-size:16px;font-weight:800}.te td{padding:6px 0;border-bottom:1px solid var(--line)}.te td:last-child{text-align:right;font-weight:600}.te tr.sum td{font-weight:700}.chk input.pct{width:72px;height:auto;padding:6px 8px;font-size:15px}
 .chk.off{color:var(--muted);opacity:.6}.chk.small input{width:16px;height:16px}
 .sk .note{padding:7px 10px;font-size:14px}.kab{font-size:14px;color:var(--ink);font-weight:500;padding:8px 0}
 .skn{display:flex;flex-direction:column;gap:2px;font-size:13px}.skn .nt{color:var(--info)}.skn .warn{color:var(--err);font-weight:600}
@@ -301,7 +301,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.1449';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-29.1454';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1115,7 +1115,7 @@ function persistSite(){
   if(save()){S.savedAt=new Date();if(el)el.textContent='Gespeichert um '+fmtTime(S.savedAt);cloudQueue(p);return true}
   if(el)el.textContent='Speichern fehlgeschlagen, der Gerätespeicher ist voll oder gesperrt';return false;
 }
-let persistT=null;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(()=>{persistT=null;persistSite()},400)};
+let persistT=null;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(()=>{persistT=null;persistSite();costRefresh()},400)};
 function validate(p){
   const miss=[];
   if(!p.kom.trim())miss.push('Kommissionsnummer');
@@ -1712,6 +1712,8 @@ function matList(s,lf,opt2){const MAT_KL={};const pl=planOf(s),hst=pl.hersteller
   if(kz&&!bon)L.rails.filter(rl=>rl.kind==='sk'&&!rl.nt&&!rl.rel&&rl.used>0&&rl.used<RAIL_TE).forEach(rl=>{for(let i=0;i<Math.ceil((RAIL_TE-rl.used)/kz.te);i++)put(kz,'')});
   if(opt2&&opt2.vt&&vtSelf(s))put(null,vtKind(s));
   if(loxOn(pl)){loxSyncTe(pl);const q=pl.sh.q||{};LOX.forEach(o=>{const it={lf:'Loxone',hst:'Loxone',k:'LOX',nr:o.nr,art:o.art,net:loxNet(o)??o.bru,bru:o.bru};for(let i=0;i<(q[o.id]||0);i++)put(it,'')});const ps=loxPs(pl);if(ps)put(P.find(x=>x.k==='LS'&&x.p===2&&x.c+x.a===ps.vs),'LS '+ps.vs+' 2P');if(batTs(pl)&&lf==='Sonepar')put(BAT_TS,'');for(let i=0;i<loxTermN(pl);i++)put(null,'Klemme Smart Home Loxone (Typ folgt)');loxPsx(pl).forEach(X=>{const o=X.o;put(MAT_KL['PSX'+o.id]||(MAT_KL['PSX'+o.id]={lf:'Loxone',hst:'Loxone',k:'LOX',nr:o.nr,art:o.art,net:loxNet(o)??o.bru,bru:o.bru}),'');put(P.find(x=>x.k==='LS'&&x.p===2&&x.c+x.a===X.vs),'LS '+X.vs+' 2P')});{const nT=busGrp(pl).length;if(nT&&lf==='Sonepar'){const mk=k=>MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'});for(let i=0;i<nT*2;i++)put(mk('PTTBS15'),'');put(mk('ATPSTTB'),'')}}SPZ.forEach(x=>{if(pl.sh[x.k]==='ja'&&!x.ids&&!x.own)put(null,x.t+' (Produkt folgt)')});if(pl.sh.spzez==='ja'){}if(loxMs(pl)&&pl.sh.wsSpd)for(let i=0;i<wsNames(pl.sh).length;i++)put(MAT_KL['WSSPD']||(MAT_KL['WSSPD']={lf:WS_SPD.lf,hst:'',k:'KXP',nr:WS_SPD.nr,art:WS_SPD.art+' '+WS_SPD.txt+' (DE-Preis '+WS_SPD.eur.toFixed(2).replace('.',',')+' € inkl. MwSt., Kurs '+EUR_CHF+')',net:WS_SPD.chf,bru:WS_SPD.chf}),'');{const nG=relList(pl).length,nX=loxRelN(pl);if(nG&&lf==='Sonepar'){const mk=k=>MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'});for(let i=0;i<nX*14;i++)put(mk('PTTBS'),'');for(let i=0;i<nX;i++){put(mk('BRRT'),'');put(mk('ATPSTTB'),'')}}}{const B=bsSep(pl);if(B.length&&lf==='Sonepar'){const mk=k=>MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'});B.forEach(b=>{b.D.forEach(()=>{put(mk('PT25'),'');put(mk('PT25'),'');put(mk('PT25BU'),'');put(mk('PT25PE'),'')});put(mk('ATPST4'),'');if(b.D.length>1)put(null,'Steckbrücke Phoenix FBS '+b.D.length+'-5 für N '+b.X)})}}{const DK=daliKl(s);if(DK.length&&lf==='Sonepar'){const mk=k=>MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'});DK.forEach(()=>put(mk('PTTBS'),''));put(mk('ATPSTTB'),'');const nL=new Set(DK.map(e=>e.ext)).size;for(let i=0;i<nL*2;i++)put(mk('BRRT'),'')}}{const nM=mbN(pl);if(nM&&lf==='Sonepar'){const mk=k=>MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'});for(let i=0;i<nM;i++){for(let j=0;j<4;j++)put(mk('ST15'),'');put(mk('ATPST4'),'')}}}{const nP=fkPtrvN(pl);if(nP&&lf==='Sonepar'){const k='PTRV8',x=MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'});for(let i=0;i<nP;i++)put(x,'')}}if(loxKnxN(pl)){['ps','da'].forEach(k=>{const x=kxProd(pl,k);if(x.bru!=null)put({lf:x.lf||'Ohne Grosshändler',hst:x.hst,k:'KXP',nr:x.nr,art:x.art+' (Preis inkl. MwSt.)',net:x.bru,bru:x.bru},'');else put(null,KX_TXT[k]+': '+x.art)});put(P.find(x=>x.k==='LS'&&x.p===2&&x.c==='C'&&x.a===10),'LS C10 2P')}}
+  /* Klemmen Zuleitung -X0 und Abgangsklemmen (Tobi 29.11.: gehören zum Kleinmaterial, standen bisher nur bei Extras) */
+  if(lf==='Sonepar'){const z=klZul(s),a=klAbg(s),kk=x=>Object.keys(KL).find(k=>KL[k].nr===x.nr&&KL[k].art===x.art);[...(z?z.it:[]),...(a?a.it:[])].forEach(x=>{if(x.miss||!x.nr){for(let i=0;i<x.n;i++)put(null,'Klemme '+x.art);return}const k=kk(x),o=k?MAT_KL[k]||(MAT_KL[k]={...KL[k],lf,hst:'Phoenix',k:'KL'}):(MAT_KL['Z'+x.nr]||(MAT_KL['Z'+x.nr]={...x,lf,hst:'Phoenix',k:'KL'}));for(let i=0;i<x.n;i++)put(o,'')})}
   /* Extras ohne hinterlegtes Produkt */
   if(s.art!=='HV'&&pl.spd)put(null,'Überspannungsschutz');if(s.art!=='HV'&&pl.hs){const H=hsProd(pl);if(H&&lf==='Sonepar'){put({lf,hst:'',k:'HS',nr:H.nr,art:H.art,net:H.net,bru:H.bru},'');if(/^HAB/.test(H.t))put({lf,hst:'',k:'HSKA',...HS_KA},'');else put(null,'Klemmenabdeckung für '+H.t+' (noch nicht hinterlegt)')}else put(null,'Hauptschalter'+(hsA2(pl)?' '+hsA2(pl)+' A':''))}
   /* Litze pauschal 30 cm pro Pol jeder Sicherung (2-polig 60 cm, 4-polig 120 cm), 13 A -> 1,5 mm², 16 A -> 2,5 mm² */
@@ -2679,7 +2681,7 @@ function shBody(p,pl,dis){const h=shOf(pl);h.q=h.q||{};if(loxOn(pl)){shPtsSync(h
   const ci=shPtCur(pl),ck=SH_PTS[ci][0],M=shMissing(pl);S.shp=ck;S.shpSite=p.id;if(ck!=='spz')S.spzSub=null;
   b+=dsChk+`<nav class="shnav" aria-label="Smart-Home-Punkte">${(()=>{const mi=SH_PTS.findIndex(([k2])=>M.some(t=>SH_MISS_PT[t]===k2));return SH_PTS.map(([k,l],i)=>{const m=M.some(t=>SH_MISS_PT[t]===k)||(mi>=0&&i>mi);return `<button type="button" class="shc${i===ci?' on':''}${m?' miss':' ok'}" data-shp="${k}"><b>${i+1}</b><span>${esc(l)}</span>${m?'':'<i>✓</i>'}</button>`}).join('')})()}</nav>
     <div class="shpt${ck==='spz'&&S.spzSub&&S.spzSite===p.id?' sub':''}"><h3>${ci+1} · ${esc(SH_PTS[ci][1])}</h3>${PT[ck]()}
-    <div class="row shptnav">${ci>0?`<button type="button" class="btn small" data-shp="${SH_PTS[ci-1][0]}">← ${ci} ${esc(SH_PTS[ci-1][1])}</button>`:'<span></span>'}${ci<SH_PTS.length-1?`<button type="button" class="btn small primary" data-shpnext="1">Weiter zu ${ci+2} ${esc(SH_PTS[ci+1][1])} →</button>`:''}</div></div><table class="te"><tr><td>Gewählt</td><td style="text-align:right">${sel.reduce((a,o)=>a+h.q[o.id],0)} Bauteile · ${te} TE auf der Hutschiene</td></tr><tr class="sum"><td>Total Loxone</td><td style="text-align:right">${rb?'netto '+cur2(net)+' / ':''}Liste ${cur2(bru)}</td></tr></table>`;
+    <div class="row shptnav">${ci>0?`<button type="button" class="btn small" data-shp="${SH_PTS[ci-1][0]}">← ${ci} ${esc(SH_PTS[ci-1][1])}</button>`:'<span></span>'}${ci<SH_PTS.length-1?`<button type="button" class="btn small primary" data-shpnext="1">Weiter zu ${ci+2} ${esc(SH_PTS[ci+1][1])} →</button>`:''}</div></div><table class="te"><tr><td>Gewählt</td><td style="text-align:right">${sel.reduce((a,o)=>a+h.q[o.id],0)} Bauteile · ${te} TE auf der Hutschiene</td></tr></table>`;
   return b}
 /* Tobi 24.11.: Fussbodenheizung im Smart Home (Heizkreisverteiler) → im Heizsystem nur Wärmepumpe über Fussbodenheizung */
 const hzShFbh=pl=>loxOn(pl)&&['lox','std'].includes((pl.sh||{}).stA);
@@ -3005,6 +3007,7 @@ function vPlan(){
     ${!last&&k!=='smarthome'&&shGated(p,stepNext(p,k))&&!shGated(p,k)?`<div class="msg err"><b>Zuerst Smart Home fertig erfassen</b>, erst dann geht es zu ${esc(ST.find(x=>x[0]===stepNext(p,k))[1])} und den Stromkreisen.</div>${missBox(shMissing(pl),'smarthome')}`:''}
     ${hv&&k!=='zuleitung'&&erdWarnOpen(pl).length?`<div class="msg err"><b>Achtung Norm, Erdung:</b> ${esc(erdWarnOpen(pl).map(w=>w.t).join(' '))} <button type="button" class="btn link" data-act="toErd">Zur Erdung</button></div>`:''}
     ${!last&&S.missShow===k&&stepMiss(p,k).length?missBox(stepMiss(p,k),k):''}
+    <div id="costBox">${costBox(p)}</div>
     <div class="actions">
       ${ed?'<button type="button" class="btn small" data-act="rsOpen" style="order:3">'+(S.rsOpen?'Zurücksetzen schliessen':'Zurücksetzen …')+'</button>':''}
       <button type="button" class="btn" data-act="planPrev">← ${zSkNb(p,-1)?esc(zSkNb(p,-1)):k==='zaehler'&&hv&&zaCur(p)>0?(z0=>z0==='allg'?'Allgemeinbereich':'-P'+(z0+1))(zaPages(p)[zaCur(p)-1]):k==='zuleitung'&&zlpCur(pl)>0?zlpL(pl)[zlpCur(pl)-1][1]:pk2?ST.find(x=>x[0]===pk2)[1]:'Baustellendaten'}</button>
@@ -3032,18 +3035,27 @@ function partImg(id){if(PIMG[id]===undefined){PIMG[id]='load';wpGet('part-'+id).
 /* Logo: PNG behalten (transparent) */
 const imgPng=file=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/png'))};im.onerror=ko;im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(file)});
 const imgSmall=file=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.8))};im.onerror=ko;im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(file)});
+/* Kostengruppen (Tobi 29.11.): lox = Loxone/Smart Home, klein = Kleinmaterial, ger = Sicherungen, Geräte, Verteiler */
+const COST_G=[['lox','Loxone-Komponenten','Smart Home'],['klein','Kleinmaterial','Klemmen, Litzen, Kammschienen, N-Trenner, Zubehör'],['ger','Sicherungen, Geräte, Verteiler','LS, FI/LS, Relais, Hauptschalter, Gehäuse']];
+const costTxt=t=>/klemme|steckbrücke|litze|endhalter|trennplatte|deckel|kammschiene|phasenschiene|etagenschiene|sammelschiene|klemmenabdeckung|hutschiene|n-trenner/i.test(t)?'klein':/loxone|smart home|produkt folgt|tree/i.test(t)?'lox':'ger';
+const costCat=x=>x.k==='LOX'||x.k==='KXP'?'lox':['KL','LZ','KZ','BUS','PAU','NT','HSKA'].includes(x.k)?'klein':x.part?costTxt(x.kind||x.art||''):'ger';
 function matPick(s){const M=matList(s,'Sonepar',{vt:true}),out=[];let sonTot=0;
-  M.it.forEach(x=>{if(x.mag)return;const q=x.n;
+  M.it.forEach(x=>{if(x.mag)return;const q=x.n,c=costCat(x),n0=out.length;try{
     if(x.k==='LOX'){out.push({g:'Loxone',enr:'Art. '+x.nr,art:'Loxone '+x.art,n:q,net:x.net,bru:x.bru});return}
     if(x.k==='KXP'){out.push({g:x.lf,enr:x.nr,art:(x.hst?x.hst+' ':'')+x.art,n:q,net:x.net,bru:x.bru});return}
     if(x.k==='PAU'){out.push({g:'Pauschale',enr:'',art:x.art,n:q,net:x.net,bru:x.bru});return}
     if(x.part){out.push({g:x.lf||'Ohne Grosshändler',enr:x.enr,art:(x.hst?x.hst+' ':'')+x.art,n:q,u:x.u,net:x.net,bru:x.bru});sonTot+=x.net*q;return}
     const r=catByNr(x.nr);let best={lf:'Sonepar',net:x.net,bru:x.bru};
     if(r)LF_LIST.forEach(lf=>{const pr=lfPrice(r,lf);if(pr.net!=null&&pr.net<best.net)best={lf,net:pr.net,bru:pr.bru}});
-    sonTot+=x.net*q;out.push({g:best.lf,enr:x.nr,art:(x.hst?x.hst+' ':'')+x.art,n:q,u:x.u,net:best.net,bru:best.bru,son:x.net})});
-  M.man.forEach(x=>out.push({g:x.has?'Preis von Hand':'Noch ohne Preis',enr:'',art:manTxt(x.t),n:x.n,u:/\(Meter\)$/.test(x.t)?'m':'',net:x.has?x.net:null,bru:x.has?x.bru:null}));
+    sonTot+=x.net*q;out.push({g:best.lf,enr:x.nr,art:(x.hst?x.hst+' ':'')+x.art,n:q,u:x.u,net:best.net,bru:best.bru,son:x.net})}finally{for(let i=n0;i<out.length;i++)out[i].c=c}});
+  M.man.forEach(x=>out.push({c:costTxt(x.t),g:x.has?'Preis von Hand':'Noch ohne Preis',enr:'',art:manTxt(x.t),n:x.n,u:/\(Meter\)$/.test(x.t)?'m':'',net:x.has?x.net:null,bru:x.has?x.bru:null}));
   const G0=[...LF_LIST,'Loxone'],G0b=['Pauschale','Preis von Hand','Noch ohne Preis','Ohne Grosshändler'],G=[...G0,...[...new Set(out.map(x=>x.g))].filter(g=>!G0.includes(g)&&!G0b.includes(g)),...G0b].map(g=>({g,L:out.filter(x=>x.g===g)})).filter(x=>x.L.length);
-  const tot=k=>out.reduce((a,x)=>a+(x[k]||0)*x.n,0);return {G,net:tot('net'),bru:tot('bru'),save:out.filter(x=>x.son!=null).reduce((a,x)=>a+(x.son-x.net)*x.n,0),mag:M.it.some(x=>x.mag)}}
+  const tot=k=>out.reduce((a,x)=>a+(x[k]||0)*x.n,0);return {G,out,net:tot('net'),bru:tot('bru'),save:out.filter(x=>x.son!=null).reduce((a,x)=>a+(x.son-x.net)*x.n,0),mag:M.it.some(x=>x.mag)}}
+/* Kostenübersicht unten in jedem Planungsschritt, live */
+function costBox(s){let P;try{P=matPick(s)}catch(e){return ''}const g=COST_G.map(([c,t,d])=>{const L=P.out.filter(x=>x.c===c);return {t,d,net:L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru:L.reduce((a,x)=>a+(x.bru||0)*x.n,0),n:L.length,np:L.filter(x=>x.net==null).length}}),np=g.reduce((a,x)=>a+x.np,0);
+  const amt=(n,b)=>`<span class="cbn">netto ${chf(n)}</span><span class="cbb">brutto ${chf(b)} CHF</span>`;
+  return `<div class="costbox"><div class="cbh">Kosten <span class="sub">(live, günstigster Grosshändler wie in der Materialliste)</span></div>${g.map(x=>`<div class="cbr"><div class="cbl"><b>${x.t}</b><span class="sub">${x.n?x.n+(x.n===1?' Position':' Positionen')+(x.np?', '+x.np+' ohne Preis':''):'noch nichts'} · ${x.d}</span></div><div class="cba">${amt(x.net,x.bru)}</div></div>`).join('')}<div class="cbr cbs"><div class="cbl"><b>Gesamt</b>${np?`<span class="sub" style="color:#b42318">${np} ${np===1?'Position':'Positionen'} noch ohne Preis</span>`:''}</div><div class="cba">${amt(P.net,P.bru)}</div></div></div>`}
+function costRefresh(){const el=$('#costBox');if(el&&S.site)el.innerHTML=costBox(S.site)}
 const qtyTxt=x=>x.u?String(Math.round(x.n*10)/10).replace('.',',')+' m':x.n+'×';
 function matTables(P,print){return P.G.map(({g,L})=>{const net=L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru=L.reduce((a,x)=>a+(x.bru||0)*x.n,0),cp=L.filter(x=>x.enr).map(x=>x.enr.replace(/\s/g,'')+'\t'+(x.u?Math.round(x.n*10)/10:x.n)).join('\n');
   return `<div class="mlg"><div class="row between"><h3 style="margin:14px 0 6px">${esc(g)} <span class="sub">(${L.length} ${L.length===1?'Position':'Positionen'})</span></h3>${!print&&cp?`<button type="button" class="btn small" data-copy="${esc(cp)}">Alle E-Nummern mit Menge kopieren</button>`:''}</div>
@@ -3198,7 +3210,7 @@ function schemaPreview(){
     ${(()=>{const d=xDup(S.site);return d.length?`<div class="msg err"><b>Fehler: Klemmblock doppelt (${esc(d.join(', '))}).</b> Jeder Klemmblock darf nur einmal vorkommen. Bitte melden.</div>`:''})()}
     <p class="sub">Wird bei jeder Eingabe mitgezeichnet. Planmappe: ${n} ${n===1?'Blatt':'Blätter'}.</p></aside>`;
 }
-function refreshPreview(){const a=$('aside.prev');if(a)a.outerHTML=schemaPreview();const bm=$('#blockMsg');if(bm)bm.innerHTML=blockHTML(S.site);skDecor()}
+function refreshPreview(){const a=$('aside.prev');if(a)a.outerHTML=schemaPreview();costRefresh();const bm=$('#blockMsg');if(bm)bm.innerHTML=blockHTML(S.site);skDecor()}
 function vSchema(){
   const pl=planOf(S.site),pages=pagesOf(S.site);
   if(S.pageIdx==null||S.pageIdx>=pages.length)S.pageIdx=pages.findIndex(p=>p.kind==='einspeisung');

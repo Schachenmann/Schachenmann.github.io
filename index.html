@@ -106,6 +106,7 @@ input:disabled,select:disabled{opacity:1;background:var(--bg);color:var(--ink);-
 .seg{display:flex;border:1px solid var(--line);border-radius:4px;padding:3px;gap:3px;background:var(--bg)}
 .seg button{flex:1;border:0;background:none;border-radius:3px;padding:9px 10px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:1px}
 .seg button:disabled{cursor:default}
+.seg button.off{opacity:.45;cursor:not-allowed}
 .seg button b{font:700 15px var(--f-display)}
 .seg button span{font-size:12px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#111}
@@ -316,7 +317,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-29.2255';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-11-30.0551';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1062,7 +1063,7 @@ function visibleSites(){
     &&(!S.fNorm||s.norm===S.fNorm)
     &&(!S.fKanton||(S.fKanton==='_DE'?s.land==='DE':s.kanton===S.fKanton))
     &&matches([s.plz,s.ort],S.fOrt)
-    &&matches([s.kom,s.bereich,s.stock,s.bauherr,s.adr,s.plz,s.ort,s.kanton,kantonName(s.kanton),landName(s.land),s.norm,s.art,s.art==='HV'?'Hauptverteilung':'Unterverteilung',userName(s.owner)],S.q))
+    &&matches([s.kom,s.bereich,s.stock,s.bauherr,s.adr,s.plz,s.ort,s.kanton,kantonName(s.kanton),landName(s.land),s.norm,s.art,s.art==='HV'?'Zählerschrank Hauptverteilung':'Unterverteilung',userName(s.owner)],S.q))
     .sort((a,b)=>{const ma=canEdit(a)?0:1,mb=canEdit(b)?0:1;return ma-mb||(b.updated||'').localeCompare(a.updated||'')});
 }
 function siteListHTML(){
@@ -1075,7 +1076,7 @@ function siteListHTML(){
       <div class="t">${s.kom?esc(s.kom):'<span class="muted">ohne Kommissionsnummer</span>'}${s.bauherr?`<span style="font-weight:500" class="muted">· ${esc(s.bauherr)}</span>`:''}</div>
       <div class="d">${esc([s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse fehlt')}</div>
       <div class="tags">
-        <span class="tag y">${s.art}</span><span class="tag">${s.norm}</span>
+        <span class="tag y">${s.art==='HV'?'Zählerschrank':s.art}</span><span class="tag">${s.norm}</span>
         ${s.land==='CH'&&s.kanton?`<span class="tag">${s.kanton}</span>`:`<span class="tag">${esc(landName(s.land))}</span>`}
         ${complete(s)?'':'<span class="tag">angefangen</span>'}
         <span class="tag">${esc(userName(s.owner))}</span>
@@ -1123,7 +1124,7 @@ function adoptKom(){
 function vBaustelle(){
   const p=S.site, ed=canEdit(p), dis=ed?'':' disabled';
   if(!p.geb)p.geb='EFH';if(!p.obj)p.obj='wohn';
-  const seg=(k,opts)=>`<div class="seg" role="group">${opts.map(([v,t,s,off])=>`<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${p[k]===v}"${off?' disabled':dis}><b>${t}</b><span>${s}</span></button>`).join('')}</div>`;
+  const seg=(k,opts)=>`<div class="seg" role="group">${opts.map(([v,t,s,off])=>`<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${p[k]===v}"${off?' class="off" disabled aria-disabled="true"':dis}><b>${t}</b><span>${s}</span></button>`).join('')}</div>`;
   const ch=p.land==='CH';
   const others=sortedUsers().filter(u=>u.id!==p.owner);
   return `<section class="card">
@@ -1141,7 +1142,7 @@ function vBaustelle(){
       <div class="c6"><div class="legend">Um was für eine Anlage geht es?</div>${seg('obj',[['wohn','Wohnhaus, Kleinbüro o. Ä.','Einfamilienhaus, Mehrfamilienhaus, Kleingewerbe'],['ind','Gewerbe- oder Industrieanlage','folgt',1]])}</div>
       <div class="c6" id="gebBox"><div class="legend">Gebäude</div><div class="seg wrap" role="group">${[['EFH','EFH','Einfamilienhaus'],['GEW','Gewerbe','Kleinbüro, Laden, Praxis'],['MFH','MFH','Mehrfamilienhaus'],['AND','Anderes','selbst eintragen']].map(([v,t,su])=>`<button type="button" data-seg="geb" data-v="${v}" aria-pressed="${p.geb===v}"${dis}><b>${t}</b><span>${su}</span></button>`).join('')}</div>
         <label class="f" id="gebTxtBox" style="margin-top:8px"${p.geb==='AND'?'':' hidden'}>Was für ein Gebäude?<input id="b-gebTxt" data-b="gebTxt" value="${esc(p.gebTxt||'')}" placeholder="z. B. Werkstatt mit Wohnung" maxlength="60" autocomplete="off"${dis}></label></div>
-      <div class="c3"><div class="legend">Art der Verteilung</div>${seg('art',[['UV','UV','Unterverteilung'],['HV','HV','Hauptverteilung']])}</div>
+      <div class="c3"><div class="legend">Art der Verteilung</div>${seg('art',[['UV','UV','Unterverteilung'],['HV','Zählerschrank','bis 80 A Zählerabgänge']])}</div>
       ${p.owner===S.user.id&&others.length?`<div class="c6"><div class="legend">Bearbeitung freigeben für</div><div class="share">${others.map(u=>`<label class="chk"><input type="checkbox" data-share="${u.id}" ${(p.editors||[]).includes(u.id)?'checked':''}> ${esc(u.name)}</label>`).join('')}</div><p class="sub" style="margin-top:6px">Alle anderen können die Baustelle nur ansehen und drucken. Löschen kannst nur du.</p></div>`:''}
       <div class="c6" id="bMsg">${msgHTML()}</div>
       <div class="c6 actions">
@@ -1207,7 +1208,7 @@ function onOrtDone(){
 }
 function printSheet(){
   const p=S.site;
-  const rows=[['Kommissionsnummer',p.kom],['Bauherrschaft',p.bauherr],['Strasse',p.adr],[p.land==='DE'?'PLZ / Stadt':'PLZ / Ort',[p.plz,p.ort].filter(Boolean).join(' ')],...(p.land==='CH'?[['Kanton',p.kanton?p.kanton+' · '+kantonName(p.kanton):'']]:[]),['Land',landName(p.land)],['Norm',p.norm==='NIN'?'NIN (SN 411000)':'VDE (DIN VDE 0100)'],['Art der Verteilung',p.art==='HV'?'Hauptverteilung (HV)':'Unterverteilung (UV)'],['Erstellt von',userName(p.owner)],['Zuletzt geändert',fmtDate(p.updated)]];
+  const rows=[['Kommissionsnummer',p.kom],['Bauherrschaft',p.bauherr],['Strasse',p.adr],[p.land==='DE'?'PLZ / Stadt':'PLZ / Ort',[p.plz,p.ort].filter(Boolean).join(' ')],...(p.land==='CH'?[['Kanton',p.kanton?p.kanton+' · '+kantonName(p.kanton):'']]:[]),['Land',landName(p.land)],['Norm',p.norm==='NIN'?'NIN (SN 411000)':'VDE (DIN VDE 0100)'],['Art der Verteilung',p.art==='HV'?'Zählerschrank bis 80 A Zählerabgänge':'Unterverteilung (UV)'],['Erstellt von',userName(p.owner)],['Zuletzt geändert',fmtDate(p.updated)]];
   $('#printSheet').innerHTML=`<h1>Baustellendaten${p.kom?' · Kommission '+esc(p.kom):''}</h1><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1]||'–')}</td></tr>`).join('')}</table><div class="pf">Gedruckt am ${fmtDate(now())} von ${esc(S.user.name)} · Planungssoftware Service und Unterhalt</div>`;
   window.print();
 }
@@ -1223,7 +1224,7 @@ const NB_SEL=['IWB Industrielle Werke Basel','Primeo Netz AG','EBL Genossenschaf
 const NB_LIST=['IWB Industrielle Werke Basel','Primeo Energie','EBL Genossenschaft Elektra Baselland','AEW Energie AG','BKW Energie AG','CKW AG','EKZ Elektrizitätswerke des Kantons Zürich','Netze BW GmbH','ED Netze GmbH','bnNETZE GmbH'];
 const qsNum=q=>parseFloat(String(q).replace(',','.'))||0;
 const qsTxt=q=>String(q).replace('.',',');
-function planOf(s){if(s.plan&&!s.plan.klAbg)s.plan.klAbg='ja';if(!s.plan)s.plan={step:'unterlagen',qs:'',adern:'5',nb:'',nbAuto:false,material:false,revs:[]};const pl=s.plan;if(!pl.revs)pl.revs=[];if(!pl.docs)pl.docs={deck:false,toc:false,klemmen:false,bau:true};if(!Array.isArray(pl.sk))pl.sk=[];if(pl.step==='produkte')pl.step='stromkreise';if(!Array.isArray(pl.zl)||!pl.zl.length)pl.zl=[{id:1,name:'',res:false,bez:pl.bez||(s.norm==='VDE'?'NH':'DZ'),bezA:pl.bezA||'',qs:'',adern:pl.adern||'5',ziel:''}];pl.zl[0].res=false;if(s.art==='HV'&&s.geb!=='EFH'&&pl.allg==null&&pl.zl[0].bezA)pl.allg='ja';if(pl.resAns==null&&pl.zl.some(z=>z.res))pl.resAns=String(pl.zl.filter(z=>z.res).length);if(s.geb==='MFH'&&!(zlEv(pl)&&pl.allg==='nein')&&(!pl.zl[0].name||pl.zl[0].name==='Gesamtzähler'))pl.zl[0].name='Allgemein';/* Tobi 29.11.: EFH hat keinen Allgemeinzähler, -P1 heisst dort Gesamtzähler */if(s.art==='HV'&&s.geb==='EFH'&&pl.zl[0]&&(!String(pl.zl[0].name||'').trim()||pl.zl[0].name==='Allgemein'))pl.zl[0].name='Gesamtzähler';pl.isUV=s.art!=='HV';pl.isMFH=s.geb==='MFH';pl.isEFH=s.geb==='EFH';if(s.art==='HV'){if(s.geb==='EFH'&&pl.zlHerk==='zs')pl.zlHerk='';/* Tobi 27.11.: Schaltschrankbauer nur mit Zählern im Schrank, sonst auch Selbstbau */pl.gehaeuse=pl.hvSelbst==='ja'&&hvSelbstOk(pl)?'hersteller':'alu';pl.montage='AP';if(zExt(pl))pl.zlHerk=pl.zOrt;pl.adern='5';/* Tobi 27.11.: HV-Zuleitung immer 5-adrig */if(s.geb==='EFH'&&pl.zs==='nein')pl.zs='';/* Tobi 29.11.: alte Bestätigung einmalig auf neue Prüfsumme umstellen (ging durchs Anschauen verloren) */if(pl.zlConf&&!pl.zlConfN){pl.zlConfN=1;if(zlpL(pl).slice(0,-1).every(x=>zlpOk(pl,x[0])))pl.zlConf=zlSig(pl)}}else{pl.adern='5';/* Tobi 29.11.: 1-phasige UV gibt es nicht mehr, immer 5-adrig */if(pl.montage==='UP')pl.gehaeuse='hersteller'}return pl}
+function planOf(s){if(s.plan&&!s.plan.klAbg)s.plan.klAbg='ja';if(!s.plan)s.plan={step:'unterlagen',qs:'',adern:'5',nb:'',nbAuto:false,material:false,revs:[]};const pl=s.plan;if(!pl.revs)pl.revs=[];if(!pl.docs)pl.docs={deck:false,toc:false,klemmen:false,bau:true};if(!Array.isArray(pl.sk))pl.sk=[];if(pl.step==='produkte')pl.step='stromkreise';if(!Array.isArray(pl.zl)||!pl.zl.length)pl.zl=[{id:1,name:'',res:false,bez:pl.bez||(s.norm==='VDE'?'NH':'DZ'),bezA:pl.bezA||'',qs:'',adern:pl.adern||'5',ziel:''}];pl.zl[0].res=false;if(s.art==='HV'&&s.geb!=='EFH'&&pl.allg==null&&pl.zl[0].bezA)pl.allg='ja';if(pl.resAns==null&&pl.zl.some(z=>z.res))pl.resAns=String(pl.zl.filter(z=>z.res).length);if(s.geb==='MFH'&&!(zlEv(pl)&&pl.allg==='nein')&&(!pl.zl[0].name||pl.zl[0].name==='Gesamtzähler'))pl.zl[0].name='Allgemein';/* Tobi 29.11.: EFH hat keinen Allgemeinzähler, -P1 heisst dort Gesamtzähler */if(s.art==='HV'&&s.geb==='EFH'&&pl.zl[0]&&(!String(pl.zl[0].name||'').trim()||pl.zl[0].name==='Allgemein'))pl.zl[0].name='Gesamtzähler';pl.isUV=s.art!=='HV';pl.isMFH=s.geb==='MFH';pl.isEFH=s.geb==='EFH';if(s.art==='HV'){/* Tobi 30.11.: HV = Zählerschrank bis 80 A Zählerabgänge, es gibt keine HV ohne Zähler mehr. Alte «Nein» (Etagenverteiler) -> Einspeisung von anderer Verteilung */if(pl.zs!=='ja'){if(pl.zs==='nein'&&s.geb!=='EFH'&&!pl.zlHerk)pl.zlHerk='zs';pl.zs='ja'}if(s.geb!=='EFH'&&pl.step==='hvart')pl.step='gehaeuse';if(s.geb==='EFH'&&pl.zlHerk==='zs')pl.zlHerk='';/* Tobi 27.11.: Schaltschrankbauer nur mit Zählern im Schrank, sonst auch Selbstbau */pl.gehaeuse=pl.hvSelbst==='ja'&&hvSelbstOk(pl)?'hersteller':'alu';pl.montage='AP';if(zExt(pl))pl.zlHerk=pl.zOrt;pl.adern='5';/* Tobi 27.11.: HV-Zuleitung immer 5-adrig */if(s.geb==='EFH'&&pl.zs==='nein')pl.zs='';/* Tobi 29.11.: alte Bestätigung einmalig auf neue Prüfsumme umstellen (ging durchs Anschauen verloren) */if(pl.zlConf&&!pl.zlConfN){pl.zlConfN=1;if(zlpL(pl).slice(0,-1).every(x=>zlpOk(pl,x[0])))pl.zlConf=zlSig(pl)}}else{pl.adern='5';/* Tobi 29.11.: 1-phasige UV gibt es nicht mehr, immer 5-adrig */if(pl.montage==='UP')pl.gehaeuse='hersteller'}return pl}
 const initials=n=>String(n||'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join('').slice(0,3);
 /* Netzbetreiber: zuerst was auf diesem Gerät für die PLZ gemerkt wurde, sonst sichere Regel (Basel-Stadt = IWB) */
 function guessNB(s){
@@ -1277,10 +1278,10 @@ function zlSum(s){const a=zlAll(s),r=a.filter(z=>z.res).length;return (a.length-
 /* Tobi 26.11.: Gebäude EFH / Gewerbe / MFH / anderes (nur Bezeichnung, Schritte wie EFH; MFH mit Allgemeinzähler) */
 const gebName=s=>({EFH:'Einfamilienhaus',GEW:'Gewerbe / Kleinbüro',MFH:'Mehrfamilienhaus',AND:(s.gebTxt||'').trim()||'anderes Gebäude'})[s.geb]||'Einfamilienhaus';
 /* Tobi 26.11.: Woher kommt die Zuleitung der HV? HAK im Haus (Stockwerk+Raum), HAK aussen (Hausseite), Energiesäule (Aussenbereich) */
-const ZL_HERK={hak_in:['HAK im Haus','Hausanschlusskasten im Gebäude'],hak_ext:['HAK aussen','Hausanschlusskasten aussen am Gebäude'],saeule:['Energiesäule','ausserhalb vom Haus'],zs:['Anderer Zählerschrank','z. B. Hauptzählerschrank im UG']};/* zs: Tobi 27.11., nur MFH/Gewerbe/Anderes */
+const ZL_HERK={hak_in:['HAK im Haus','Hausanschlusskasten im Gebäude'],hak_ext:['HAK aussen','Hausanschlusskasten aussen am Gebäude'],saeule:['Energiesäule','ausserhalb vom Haus'],zs:['Andere Verteilung','z. B. Hauptzählerschrank im UG, NSHV']};/* zs: Tobi 27.11., nur MFH/Gewerbe/Anderes */
 const SEITEN=[['N','Nord'],['O','Ost'],['S','Süd'],['W','West'],['U','Unbekannt']];
 /* Tobi 27.11.: HV ohne Zählerschrank (z. B. Etagenhauptverteiler) wird von einer anderen Verteilung eingespeist (NSHV, anderer Etagenverteiler ...), nicht vom HAK */
-const Z_ORT={hv:['In dieser Hauptverteilung','Zähler wird im Schrank eingebaut'],hak_ext:['Aussen beim HAK','HAK mit Zähler aussen am Gebäude'],saeule:['In der Energiesäule','Energiesäule mit Zähler im Aussenbereich'],hak_in:['Innen beim HAK','eigener Zählerkasten neben dem HAK']};
+const Z_ORT={hv:['In diesem Zählerschrank','Zähler wird im Schrank eingebaut'],hak_ext:['Aussen beim HAK','HAK mit Zähler aussen am Gebäude'],saeule:['In der Energiesäule','Energiesäule mit Zähler im Aussenbereich'],hak_in:['Innen beim HAK','eigener Zählerkasten neben dem HAK']};
 const zExt=pl=>!!pl&&pl.zs==='ja'&&!!pl.isEFH&&['hak_ext','saeule','hak_in'].includes(pl.zOrt);
 const zOrtTxt=pl=>pl.zOrt==='saeule'?'in der Energiesäule':pl.zOrt==='hak_ext'?'aussen beim HAK':'innen beim HAK';
 const hvSelbstOk=pl=>pl.zs==='nein'||zExt(pl);
@@ -1580,7 +1581,7 @@ const zlNm=z=>String(z.name||'').trim()||(z.arch?'Wohnung '+String(z.arch).trim(
 const zaPages=s=>{const pl=planOf(s);if(zlAllgQ(s)&&!pl.allg)return ['allg'];return [...(zlAllgQ(s)?['allg']:[]),...pl.zl.map((z,j)=>z.res?null:j).filter(j=>j!=null),'res']};
 const zaPgOk=(s,q)=>{const pl=planOf(s);if(q==='allg')return !!pl.allg;if(q==='res'){const R=pl.zl.filter(z=>z.res);return pl.resAns!=null&&R.every(z=>!!z.bez&&!!z.bezA&&+z.bezA<=80)}const z=pl.zl[q];if(!z)return true;/* Tobi 27.11.: Stockwerk Pflicht (ausser Allgemein/Hauptzähler) */if(!z.res&&!(q===0&&!zlAllgNo(s))&&!z.stock)return false;return !!z.bez&&!!z.bezA&&+z.bezA<=80&&(z.res||!!z.qs)};
 const zaCur=s=>{const P=zaPages(s);let i=S.zaI==null?0:S.zaI;i=Math.max(0,Math.min(P.length-1,i));for(let j=0;j<i;j++)if(!zaPgOk(s,P[j]))return j;return i};
-const zaMiss=(s,q)=>{const pl=planOf(s),Q=x=>document.querySelector('#main '+x),M=[];if(q==='res'){if(pl.resAns==null)M.push(['Reservezählerplätze',()=>Q('[data-resn]')]);else{const z=pl.zl.find(z=>z.res);if(z){if(!z.bez)M.push(['Bezügersicherung',()=>Q('[data-resb=bez]')]);if(!z.bezA||+z.bezA>80)M.push([+z.bezA>80?'Fehler: über 80 A gesperrt':'Bemessungsstrom',()=>Q('[data-resb=bezA]')])}}return M}if(q==='allg'){if(!pl.allg)M.push(['Allgemeinbereich Ja/Nein',()=>{const e=Q('[data-allg]');return e?e.closest('.tiles'):null}]);return M}const z=pl.zl[q];if(!z)return M;if(!z.res&&!(q===0&&!zlAllgNo(s))&&!z.stock)M.push(['Stockwerk',()=>{const e=Q('[data-zlstk]');return e?e.closest('.sugg'):null}]);
+const zaMiss=(s,q)=>{const pl=planOf(s),Q=x=>document.querySelector('#main '+x),M=[];if(q==='res'){if(pl.resAns==null)M.push(['Reservezählerplätze',()=>Q('[data-resn]')]);else{const z=pl.zl.find(z=>z.res);if(z){if(!z.bez)M.push(['Bezügersicherung',()=>Q('[data-resb=bez]')]);if(!z.bezA||+z.bezA>80)M.push([+z.bezA>80?'Fehler: über 80 A gesperrt':'Bemessungsstrom',()=>Q('[data-resb=bezA]')])}}return M}if(q==='allg'){if(!pl.allg)M.push(['Ort Allgemeinzähler',()=>{const e=Q('[data-allg]');return e?e.closest('.tiles'):null}]);return M}const z=pl.zl[q];if(!z)return M;if(!z.res&&!(q===0&&!zlAllgNo(s))&&!z.stock)M.push(['Stockwerk',()=>{const e=Q('[data-zlstk]');return e?e.closest('.sugg'):null}]);
   if(!z.bez)M.push(['Bezügersicherung',()=>Q('[data-zl=bez]')]);if(!z.bezA||+z.bezA>80)M.push([+z.bezA>80?'Fehler: über 80 A gesperrt':'Bemessungsstrom',()=>Q('[data-zl=bezA]')]);if(!z.res&&!z.qs)M.push(['Querschnitt',()=>Q('[data-zl=qs]')]);return M};
 /* Animation Zähler: Stockwerke, Zählerschrank, Zähler pro Stockwerk nebeneinander (nach IWB-Nummer von links) */
 function zaAnim(s,pl,cur){const FH=34,bx0=70,bx1=320,W=380,hvL=pl.hvStock?flLvl(pl.hvStock,6):-1,Z=pl.zl.map((z,j)=>({z,j,l:j===0&&!zlAllgNo(s)?hvL:z.stock?flLvl(z.stock,6):null}));
@@ -1600,7 +1601,7 @@ const zSkNb=(s,d)=>{if(s.art!=='HV'||planOf(s).step!=='stromkreise')return null;
 function zlSelId(s){const act=zlAct(s),z=act.find(z=>z.id===S.zlSel)||act[0];return z?z.id:''}
 const rowZid=(s,r)=>{const act=zlAct(s),z=act.find(z=>String(z.id)===String(r.zl))||act[0];return z?z.id:''};
 /* Tobi 26.11.: HV (EFH und MFH): Smart Home erst nach Unterlagen, Hersteller, Gehäuse, Zuleitung und Zähler */
-const stepsOf=s=>{const b=s&&s.art==='HV'?[STEPS[1],['hvart','Zählerschrank'],STEPS[2],STEPS[3],STEPS[4],/* Tobi 28.11.: Stromkreise erst nach Smart Home und Heizsystem (dort werden schon Sicherungen erfasst) */...((s.plan||{}).zs==='nein'||zExt(s.plan)?[]:[['zaehler','Zähler']]),STEPS[0],STEPS[5],((s.plan||{}).zs==='nein'||zExt(s.plan)?STEPS[6]:['stromkreise','Stromkreise pro Zähler']),...STEPS.slice(7)]:[...STEPS.slice(1,5),STEPS[0],['klemmen','Klemmen'],...STEPS.slice(5)];if(s&&busOn(s))b.splice(b.findIndex(x=>x[0]==='extras'),0,['schienen','Schienen']);return b};
+const stepsOf=s=>{const b=s&&s.art==='HV'?[STEPS[1],...(s.geb==='EFH'?[['hvart','Zählerort']]:[]),STEPS[2],STEPS[3],STEPS[4],/* Tobi 28.11.: Stromkreise erst nach Smart Home und Heizsystem (dort werden schon Sicherungen erfasst) */...((s.plan||{}).zs==='nein'||zExt(s.plan)?[]:[['zaehler','Zähler']]),STEPS[0],STEPS[5],((s.plan||{}).zs==='nein'||zExt(s.plan)?STEPS[6]:['stromkreise','Stromkreise pro Zähler']),...STEPS.slice(7)]:[...STEPS.slice(1,5),STEPS[0],['klemmen','Klemmen'],...STEPS.slice(5)];if(s&&busOn(s))b.splice(b.findIndex(x=>x[0]==='extras'),0,['schienen','Schienen']);return b};
 /* UV ohne Abgangsklemmen: Kabel direkt an der Sicherung, -X0 bleibt immer */
 const noKl=s=>!!s&&s.art!=='HV'&&planOf(s).klAbg==='nein';
 /* harte Sperre ohne Abgangsklemmen: höchstens 2 Kabel pro Sicherung, alle mit gleichem Querschnitt */
@@ -2162,11 +2163,11 @@ function stepMiss(s,k){const pl=planOf(s),M=[];
   if(k==='smarthome'){const h=pl.sh||{};if(!h.on)M.push('Smart Home Ja/Nein');else if(h.on==='ja'&&!h.sys)M.push('Smart-Home-System');else shMissing(pl).forEach(t=>M.push(t))}
   if(k==='hersteller'&&!pl.hersteller)M.push('Hersteller');
   if(k==='gehaeuse'){if(!pl.montage)M.push('Montage (AP/UP)');if(!pl.gehaeuse)M.push('Gehäuse');if(s.art==='HV'&&hvSelbstOk(pl)&&!pl.hvSelbst)M.push('Schaltschrankbauer oder Selbstbau');if(s.art==='HV'&&!pl.hvBau)M.push('Wand- oder Standverteiler')}
-  if(k==='hvart'){if(!pl.zs)M.push('Zählerschrank Ja/Nein');else if(pl.zs==='ja'&&pl.isEFH&&!pl.zOrt)M.push('Wo ist der Zähler?');else if(pl.zs==='nein'&&!String(pl.hvArt||'').trim())M.push('Art der Hauptverteilung')}
+  if(k==='hvart'){if(pl.isEFH&&!pl.zOrt)M.push('Wo ist der Zähler?')}
   if(k==='zuleitung'&&!(pl.qs&&qsNum(pl.qs)<=QS_MAX))M.push('Zuleitung (Querschnitt)');
   if(k==='zuleitung'&&s.art==='HV'&&pl.qs&&!zlpOk(pl,'ok'))M.push('Einspeisung bestätigen');
   if(k==='stromkreise'&&!stepOk(pl,k))M.push('Mindestens ein Stromkreis');
-  if(k==='zaehler'&&zlAllgQ(s)&&!pl.allg)M.push('Allgemeinbereich Ja/Nein');else if(k==='zaehler'&&!stepOk(pl,k))M.push('Mindestens ein Zähler');
+  if(k==='zaehler'&&zlAllgQ(s)&&!pl.allg)M.push('Ort Allgemeinzähler');else if(k==='zaehler'&&!stepOk(pl,k))M.push('Mindestens ein Zähler');
   if(k==='stromkreise'&&s.art==='HV'){const act=zlAct(s);act.slice(1).forEach(z=>{if((pl.sk||[]).filter(r=>(r.name||'').trim()&&rowZid(s,r)===z.id).length>ZM_EXT_MAX)M.push('Fehler: zu viele Sicherungen beim Zähler -P'+(pl.zl.indexOf(z)+1))})}
   return M}
 function missEl(t){const pl=S.site?planOf(S.site):{},h=pl.sh||{},q=x=>document.querySelector('#main '+x),qa=x=>[...document.querySelectorAll('#main '+x)],box=x=>{const e=q(x);return e?(e.closest('.tiles,.seg,.lxg')||e):null};
@@ -2179,7 +2180,7 @@ function missEl(t){const pl=S.site?planOf(S.site):{},h=pl.sh||{},q=x=>document.q
     'Schalter (Gerät und Anzahl)':()=>{const b=qa('.pkb').find(b=>/Auswählen/.test(b.textContent))||qa('[data-swn]').find(e=>!(+e.value));return b?(b.closest('.row')||b):null},
     'Raum-Sicherungen':()=>qa('.rfr').find(r=>!r.querySelector('.chp.on')),'Kabel der Raum-Sicherungen (zu wenig Adern)':()=>{const e=q('.rfc .msg.err');return e?e.closest('.rfc'):null},
     'Hersteller':()=>box('[data-plv=hersteller]'),'Montage (AP/UP)':()=>box('[data-plv=montage]'),'Gehäuse':()=>box('[data-plv=gehaeuse]'),'Zuleitung (Querschnitt)':()=>q('#p-qs'),
-    'Mindestens ein Stromkreis':()=>q('#skRows input[data-sk=name]'),'Fehler: zu viele Netzteil-Abgänge':()=>{const e=q('[data-shout]');return e?(e.closest('.row')||e):q('.msg.alarm')},'Fehler: Netzteil-Abgang über 10 A':()=>{const e=q('[data-shout]');return e?(e.closest('.row')||e):q('.msg.alarm')},'Fehler: Netzteil zu klein':()=>box('[data-loxone="100401"]')||q('.msg.alarm'),'Fehler: Tree Turbo voll':()=>q('.msg.err')||box('[data-sh=au]'),'Fehler: Tree voll (max. 50 Geräte)':()=>q('[data-flnt]')?box('[data-flnt]'):q('.msg.alarm'),'Fehler: KNX-DALI-Aktor max. 64 Leuchten':()=>box('[data-sh=daliArt]'),'Fehler: Wallbox-Raum, Stockwerk EG fehlt':()=>q('[data-fladd]')||q('[data-flname]'),'Fehler: Wallbox-Zuleitung kleiner als Standard':()=>q('[data-shv=wbQs]'),'Mindestens ein Zähler':()=>q('input[data-zl="name"]'),'Allgemeinbereich Ja/Nein':()=>box('[data-allg]')};
+    'Mindestens ein Stromkreis':()=>q('#skRows input[data-sk=name]'),'Fehler: zu viele Netzteil-Abgänge':()=>{const e=q('[data-shout]');return e?(e.closest('.row')||e):q('.msg.alarm')},'Fehler: Netzteil-Abgang über 10 A':()=>{const e=q('[data-shout]');return e?(e.closest('.row')||e):q('.msg.alarm')},'Fehler: Netzteil zu klein':()=>box('[data-loxone="100401"]')||q('.msg.alarm'),'Fehler: Tree Turbo voll':()=>q('.msg.err')||box('[data-sh=au]'),'Fehler: Tree voll (max. 50 Geräte)':()=>q('[data-flnt]')?box('[data-flnt]'):q('.msg.alarm'),'Fehler: KNX-DALI-Aktor max. 64 Leuchten':()=>box('[data-sh=daliArt]'),'Fehler: Wallbox-Raum, Stockwerk EG fehlt':()=>q('[data-fladd]')||q('[data-flname]'),'Fehler: Wallbox-Zuleitung kleiner als Standard':()=>q('[data-shv=wbQs]'),'Mindestens ein Zähler':()=>q('input[data-zl="name"]'),'Ort Allgemeinzähler':()=>box('[data-allg]')};
   return (F[t]||(()=>/^Fehler/.test(t)?q('.msg.err'):null))()}
 /* Tobi 27.11.: fehlende Pflichtangaben direkt am Feld rot markieren (alle, nicht nur das erste). Sobald ausgefüllt, verschwindet die Markierung beim nächsten Zeichnen */
 function missMark(e,t){const lab=e.tagName==='SELECT'||e.tagName==='INPUT'?(e.closest('label')||e):e;if(lab.classList.contains('missHl'))return lab;lab.classList.add('missHl');
@@ -2215,7 +2216,7 @@ function missGo(t,smooth){document.querySelectorAll('.missHl').forEach(e=>e.clas
 const missBox=(items,st)=>`<div class="msg err" id="missBox">${items.some(t=>/^Fehler: /.test(t))?'<b>Gesperrt, zuerst beheben:</b>':''}${items.filter(t=>/^Fehler: /.test(t)).map(t=>`<div class="missRow"><span>${esc(t.slice(8))}</span><button type="button" class="btn small" data-goto="${esc(st+'|'+t)}">Hinführen</button></div>`).join('')}${items.some(t=>!/^Fehler: /.test(t))?'<b>Achtung, noch auswählen:</b>':''}${items.filter(t=>!/^Fehler: /.test(t)).map(t=>`<div class="missRow"><span>${esc(t)}</span><button type="button" class="btn small" data-goto="${esc(st+'|'+t)}">Hinführen</button></div>`).join('')}</div>`;
 /* Tobi 26.11.: bei Weiter/Zurück nicht ganz nach oben springen, sondern auf den Kopf des Schritts (Titel, Unterpunkte, Animation sichtbar) */
 function toStepTop(){const e=document.getElementById('stepTop');if(!e){window.scrollTo(0,0);return}const y=e.getBoundingClientRect().top+window.scrollY-8;window.scrollTo(0,Math.max(0,y))}
-function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,legende:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:(pl.zs==='ja'&&(!pl.isEFH||!!pl.zOrt))||(pl.zs==='nein'&&!!String(pl.hvArt||'').trim()),zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
+function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,legende:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:!pl.isEFH||!!pl.zOrt,zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
 /* Heizsystem (Tobi 23.11.): Fragen; Sicherungen der Wärmepumpe kommen automatisch ins Schema (Schütz-Steuerung folgt) */
 /* Tobi 28.11.: zuerst das Heizsystem wählen. Alte Werte wp-fbh/wp-hk bleiben gültig (= Wärmepumpe) */
 const HZ_ART=[['wp','Wärmepumpe','Ausseneinheit und Inneneinheit'],['fw','Fernwärme','Station absichern'],['gas','Gasheizung','Brenner absichern'],['andere','Anderes','folgt']];
@@ -2856,7 +2857,7 @@ function spdUI(p,pl,dis){const bld=spdBld(pl),sug=spdSug(pl),key=spdKey(pl),five
   return h}
 function vPlan(){
   const p=S.site,pl=planOf(p),ed=canEdit(p),dis=ed?'':' disabled';
-  if(stepIdx(pl.step)<0)pl.step=pl.step==='zaehler'?'zuleitung':pl.step==='schienen'?'stromkreise':pl.step==='verteiler'?'extras':'unterlagen';
+  if(stepIdx(pl.step)<0)pl.step=pl.step==='zaehler'?'zuleitung':pl.step==='hvart'?'gehaeuse':pl.step==='schienen'?'stromkreise':pl.step==='verteiler'?'extras':'unterlagen';
   const k=pl.step,i=stepIdx(k),hv=p.art==='HV';
   const tile=(key,val,label,sub)=>`<button type="button" class="tile" data-plv="${key}" data-v="${esc(val)}" aria-pressed="${pl[key]===val}"${dis}><b>${esc(label)}</b>${sub?`<span>${esc(sub)}</span>`:''}</button>`;
   let body='';
@@ -2877,19 +2878,12 @@ function vPlan(){
     <p class="sub">Aktuell ist nur Hager hinterlegt. Die anderen Hersteller folgen.</p>
     <label class="f" style="opacity:.45">Anderer Hersteller <span class="hint">folgt</span><input id="p-hother" value="${other?esc(pl.hersteller):''}" placeholder="Hersteller folgen" autocomplete="off" disabled></label>${spdUI(p,pl,dis)}`;
   }else if(k==='hvart'){
-    /* Tobi 26.11.: ist die HV ein Zählerschrank? Sonst Art der HV (Pflicht, kommt aufs Deckblatt) und keine Zähler */
-    const HVA=['Etagenhauptverteiler','Bürohauptverteiler'];/* Tobi 28.11.: Gebäudehauptverteiler haben Zähler, hier nicht vorschlagen */
-    body=`<h2>Zählerschrank</h2><p class="sub">Ist diese Hauptverteilung ein Zählerschrank (mit Zählern vom Netzbetreiber)?</p>
-      <div class="tiles two-col">${tile('zs','ja','Ja, Zählerschrank','Zähler werden später gewählt')}${p.geb==='EFH'?`<button type="button" class="tile" disabled aria-disabled="true" style="opacity:.45;cursor:not-allowed"><b>Nein</b><span>bei einem EFH nicht möglich</span></button>`:tile('zs','nein','Nein','z. B. Etagenverteiler, ohne Zähler')}</div>
-      ${p.geb==='EFH'&&pl.zs==='ja'?`<div class="legend" style="margin-top:12px">Ein Einfamilienhaus hat immer einen Zähler. Wo befindet er sich?</div><div class="tiles two-col">${Object.entries(Z_ORT).map(([v,[t,su]])=>tile('zOrt',v,t,su)).join('')}</div>
-        ${zExt(pl)?`<div class="msg info" style="margin-top:8px">Der Zähler sitzt ${esc(zOrtTxt(pl))}. Diese Hauptverteilung hat dann <b>keinen eigenen Zähler</b>: der Schritt Zähler entfällt, die Herkunft der Zuleitung wird automatisch eingetragen und ihr könnt den Verteiler auch selber bauen.</div>`:''}`:''}
-      ${pl.zs==='nein'?`<div class="grid" style="margin-top:12px"><label class="f c6">Was für eine Hauptverteilung ist es? <span class="hint">Pflicht · steht so auf dem Deckblatt</span>
-        <input data-pl="hvArt" value="${esc(pl.hvArt||'')}" placeholder="z. B. Etagenhauptverteiler" maxlength="40" autocomplete="off"${dis}></label>
-        ${ed?`<div class="c6 sugg" style="margin-top:-4px">${HVA.map(r=>`<button type="button" data-plv="hvArt" data-v="${r}">${r}</button>`).join('')}</div>`:''}</div>
-        <p class="sub">Ohne Zählerschrank entfällt der Schritt Zähler.</p>`:''}`;
+    /* Tobi 30.11.: HV ist immer ein Zählerschrank (keine Ja/Nein-Frage mehr). Nur beim EFH: wo sitzt der Zähler? */
+    body=`<h2>Zählerort</h2><div class="legend">Ein Einfamilienhaus hat immer einen Zähler. Wo befindet er sich?</div><div class="tiles two-col">${Object.entries(Z_ORT).map(([v,[t,su]])=>tile('zOrt',v,t,su)).join('')}</div>
+        ${zExt(pl)?`<div class="msg info" style="margin-top:8px">Der Zähler sitzt ${esc(zOrtTxt(pl))}. Dieser Verteiler hat dann <b>keinen eigenen Zähler</b>: der Schritt Zähler entfällt, die Herkunft der Zuleitung wird automatisch eingetragen und ihr könnt den Verteiler auch selber bauen.</div>`:''}`;
   }else if(k==='gehaeuse'){
     if(hv){
-      body=`<h2>Gehäuse</h2>${hvSelbstOk(pl)?`<p class="sub">${pl.zs==='nein'?'Ohne Zähler im Schrank':'Der Zähler ist extern'}: Wer baut die Hauptverteilung?</p><div class="tiles two-col">${tile('hvSelbst','nein','Schaltschrankbauer (extern)','Infoseiten für den Verteilerbauer automatisch dabei')}${tile('hvSelbst','ja','Selbstbau','Verteiler wählst du am Ende')}</div>`:'<p class="sub">Eine Hauptverteilung mit Zählern baut immer der Schaltschrankbauer (extern).</p>'}<p class="sub">Wie wird sie aufgestellt?</p>
+      body=`<h2>Gehäuse</h2>${hvSelbstOk(pl)?`<p class="sub">Der Zähler ist extern: Wer baut den Verteiler?</p><div class="tiles two-col">${tile('hvSelbst','nein','Schaltschrankbauer (extern)','Infoseiten für den Verteilerbauer automatisch dabei')}${tile('hvSelbst','ja','Selbstbau','Verteiler wählst du am Ende')}</div>`:'<p class="sub">Eine Hauptverteilung mit Zählern baut immer der Schaltschrankbauer (extern).</p>'}<p class="sub">Wie wird sie aufgestellt?</p>
       <div class="tiles two-col">${tile('hvBau','wand','Wandverteiler','hängend an der Wand')}${tile('hvBau','stand','Standverteiler','steht auf dem Boden oder Sockel')}</div>
       ${pl.hvBau?`<div class="legend" style="margin-top:12px">Maximale Masse <span class="hint">freiwillig · wie gross der Schrank höchstens sein darf</span></div>
       <div class="grid"><label class="f c2">Breite max.<input type="number" inputmode="decimal" min="0" step="any" data-pl="hvMaxB" value="${esc(pl.hvMaxB||'')}" placeholder="leer = offen"${dis}></label>
@@ -3038,10 +3032,10 @@ function vPlan(){
   }else if(k==='zaehler'){
     /* Tobi 27.11.: Zähler Seite für Seite. Zuerst «Gibt es einen Allgemeinbereich?», dann ein Zähler pro Seite, «+ Zähler» führt zur nächsten Seite */
     const pgs=pagesOf(p),L=skLayout(p),ZP=zaPages(p),zi=zaCur(p),pk=ZP[zi],FL=flList(pl);
-    const nav=`<div class="zlnav">${ZP.map((q,j)=>{const z=q==='allg'||q==='res'?null:pl.zl[q],lb=q==='res'?'Reserve':q==='allg'?'Allgemeinbereich?':'-P'+(q+1)+(z.res?' Reserve':(zlNm(z)?' '+zlShort(zlNm(z),14):''));return `<button type="button" data-zap="${j}" class="${j===zi?'on':''}${zaPgOk(p,q)?' done':''}"${j>zi&&!ZP.slice(0,j).every(x=>zaPgOk(p,x))?' disabled':''}><b>${j+1}</b>${esc(lb)}</button>`}).join('')}</div>`;
+    const nav=`<div class="zlnav">${ZP.map((q,j)=>{const z=q==='allg'||q==='res'?null:pl.zl[q],lb=q==='res'?'Reserve':q==='allg'?'Allgemeinzähler?':'-P'+(q+1)+(z.res?' Reserve':(zlNm(z)?' '+zlShort(zlNm(z),14):''));return `<button type="button" data-zap="${j}" class="${j===zi?'on':''}${zaPgOk(p,q)?' done':''}"${j>zi&&!ZP.slice(0,j).every(x=>zaPgOk(p,x))?' disabled':''}><b>${j+1}</b>${esc(lb)}</button>`}).join('')}</div>`;
     let inner='';
-    if(pk==='allg'){inner=`<div class="legend">Gibt es einen Allgemeinbereich?</div>
-      <div class="tiles two-col"><button type="button" class="tile" data-allg="ja" aria-pressed="${pl.allg==='ja'}"${dis}><b>Ja</b><span>Zähler «Allgemein» wird angelegt (z. B. Treppenhaus, Lift, Technik)</span></button><button type="button" class="tile" data-allg="nein" aria-pressed="${pl.allg==='nein'}"${dis}><b>Nein</b><span>z. B. Etagenverteiler nur für die Wohnungen, Allgemein kommt vom Hauptzähler im Keller</span></button></div>
+    if(pk==='allg'){inner=`<div class="legend">Wo sitzt der Allgemeinzähler?</div><p class="sub">Die Wohnungen brauchen immer eigene Zähler. Offen ist nur, ob der Allgemeinzähler (Treppenhaus, Lift, Technik) hier oder in der vorgelagerten Verteilung sitzt.</p>
+      <div class="tiles two-col"><button type="button" class="tile" data-allg="ja" aria-pressed="${pl.allg==='ja'}"${dis}><b>Hier in diesem Zählerschrank</b><span>Zähler «Allgemein» wird als -P1 angelegt</span></button><button type="button" class="tile" data-allg="nein" aria-pressed="${pl.allg==='nein'}"${dis}><b>In der vorgelagerten Verteilung</b><span>z. B. Etagenverteiler: hier nur die Wohnungszähler</span></button></div>
       <p class="sub" style="margin-top:6px">Danach trägst du Zähler für Zähler ein, jeder auf einer eigenen Seite.</p>`}
     else if(pk==='res'){const R=pl.zl.filter(z=>z.res),r0=R[0]||{};inner=`${zaAnim(p,pl,-1)}<div class="legend" style="margin-top:10px">Alle Zähler eingetragen. Braucht es Reservezählerplätze?</div>
       <p class="sub" style="margin-top:0">Ein Reservezählerplatz wird mit Bezügersicherung und Abgang vorbereitet, der Zähler wird erst später montiert.</p>
@@ -3281,7 +3275,7 @@ function bauData(s){const pl=planOf(s),hv=s.art==='HV',five=(pl.adern||'5')==='5
   if(ks.length)SEC.push({h:'Klemmleisten (Phoenix Push-in)',table:{head:['Leiste','Lage','Klemmen','Breite','TE'],w:[.2,.2,.2,.24,.16],rows:ks.map(k=>[k.X,klPos(pl,k.X),String(k.X==='-X0'?nZ:(k.n||'–')),k.offen&&!k.mm?'folgt':mmTxt(k.mm),String(klTE(k.mm))]).concat([['Total','',String(ks.reduce((a,k)=>a+(k.X==='-X0'?nZ:(k.n||0)),0)),mmTxt(kt),String(klTE(kt))]]),tot:1},note:'Breite inkl. Endhalter und Deckel bzw. Trennplatte. TE aufgerundet (1 TE = 18 mm).'});
   if(lox){const R=[],nP=fkPtrvN(pl),nT=busGrp(pl).length;if(nT){const mm=nT*2*KL.PTTBS15.mm+KL.ATPSTTB.mm;R.push([LX(pl).bus+' Bus / 24 V',nT*2+'× PTTBS 1,5/S + Abdeckplatte = '+mmTxt(mm)+' ('+klTE(mm)+' TE)'])}if(nP)R.push([LX(pl).fk+' Fensterkontakte',nP+'× PTRV 8 à 10,45 mm']);{const DK=daliKl(s);if(DK.length){const mm=DK.length*KL.PTTBS.mm+KL.ATPSTTB.mm;R.push([LX(pl).dali+' DALI',DK.length+'× PTTBS 2,5 + Abdeckung = '+mmTxt(mm)+' ('+klTE(mm)+' TE)'])}}LX(pl).rels.forEach((X,k)=>{const mm=14*KL.PTTBS.mm+KL.ATPSTTB.mm;R.push([X+' Relay Ext. '+(k+1),'14× PTTBS 2,5 + Abdeckung = '+mmTxt(mm)+' ('+klTE(mm)+' TE)'])});bsSep(pl).forEach(b=>{const mm=b.D.length*4*KL.PT25.mm+KL.ATPST4.mm;R.push([b.X+' Storen separat',b.D.length*4+' Kl. + Trennplatte = '+mmTxt(mm)+' ('+klTE(mm)+' TE)'])});LX(pl).mb.forEach(X=>{const mm=4*KL.ST15.mm+KL.ATPST4.mm;R.push([X+' Modbus','4 Kl. 0,08–1,5 + Trennplatte = '+mmTxt(mm)+' ('+klTE(mm)+' TE)'])});{const n=loxTermN(pl);if(n)R.push(['weitere Smart-Home-Klemmen',n+' Stück (Typ folgt)'])}if(R.length)SEC.push({h:'Smart-Home-Klemmen',rows:R})}
   /* 5) Verteiler */
-  SEC.push({h:'Verteiler',rows:[['Art',hv?'Hauptverteilung (HV)':'Unterverteilung (UV)'],['Gehäuse',hv?(pl.gehaeuse==='hersteller'?'Selbstbau · ':'')+(pl.hvBau==='stand'?'Standverteiler':pl.hvBau==='wand'?'Wandverteiler hängend · Aufputz':'offen'):pl.gehaeuse?(pl.gehaeuse==='alu'?'Schaltschrankbauer (extern)':'Selbstbau')+(pl.montage?' · '+(pl.montage==='AP'?'Aufputz':'Unterputz'):''):'offen'],...(vtArt?[['Verteiler',vtArt]]:[]),['Hersteller',pl.hersteller||'offen'],['Zuleitung',pl.qs?(five?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu':'offen'],['Norm',s.norm==='VDE'?'DIN VDE 0100':'NIN SN 411000']]});
+  SEC.push({h:'Verteiler',rows:[['Art',hv?'Zählerschrank bis 80 A Zählerabgänge':'Unterverteilung (UV)'],['Gehäuse',hv?(pl.gehaeuse==='hersteller'?'Selbstbau · ':'')+(pl.hvBau==='stand'?'Standverteiler':pl.hvBau==='wand'?'Wandverteiler hängend · Aufputz':'offen'):pl.gehaeuse?(pl.gehaeuse==='alu'?'Schaltschrankbauer (extern)':'Selbstbau')+(pl.montage?' · '+(pl.montage==='AP'?'Aufputz':'Unterputz'):''):'offen'],...(vtArt?[['Verteiler',vtArt]]:[]),['Hersteller',pl.hersteller||'offen'],['Zuleitung',pl.qs?(five?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu':'offen'],['Norm',s.norm==='VDE'?'DIN VDE 0100':'NIN SN 411000']]});
   /* 6) Hinweise */
   const H=[];if(lox)H.push('Tree und Tree Turbo nie verbinden. GND aller Netzteile verbinden.');H.push('3- und 4-polige Sicherungen nie mit 1- und 2-poligen auf derselben Hutschiene, eigene Klemmleiste.');H.push('Max. 6 Sicherungen pro Klemmleiste, danach Endhalter + Deckel und nächste Leiste.');H.push('Belegung, Querschnitte und Aderfarben: siehe Schema'+((pl.docs||{}).klemmen?' und Klemmenliste.':'.'));
   SEC.push({h:'Hinweise zum Bau',list:H});
@@ -3396,7 +3390,7 @@ function legLayout(s,fk,D){const F=LEG_FMT.find(x=>x.k===fk)||LEG_FMT[0],W=F.w,H
   const cols=W>H?(W>=400?3:W>=200?2:1):1,gap=sz*2.4,cw=(W-2*m-(cols-1)*gap)/cols,pad=sz*.6,vp=sz*.45,lh=sz*1.3,hs=sz*.78;
   const INK='#1d1d1b',MUT='#6b6b66',LN='#dcdcd6',YEL='#ffed00';
   /* Kopf */
-  const art=hv?(pl.zs==='nein'&&String(pl.hvArt||'').trim()?String(pl.hvArt).trim():'Hauptverteilung'):'Unterverteilung';
+  const art=hv?'Zählerschrank':'Unterverteilung';
   const lH=sz*3.4,lW=Math.min(lH*LEG_LOGO.a,(W-2*m)*.42),lHe=lW/LEG_LOGO.a,tS=sz*2.05,r2=[art,s.kom?'Kommission '+s.kom:''].filter(Boolean).join(' · ');
   const tRW=W-2*m-lW-sz*3,r2L=legWrap(r2,tRW,sz*.95,0),info=[s.bauherr,[s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(x=>x&&String(x).trim()).join(' · '),infL=info?legWrap(info,W-2*m,sz*.9,0):[];
   const hH=Math.max(lHe,tS*1.05+r2L.length*sz*1.25),yBar=m+hH+sz*.9,yBody=yBar+sz*.45+(infL.length?sz*1.1+infL.length*sz*1.2:0)+sz*1.6;
@@ -3542,7 +3536,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     o.push(`<image href="logo.png" x="${lx}" y="${iy0+40}" width="360" height="80" preserveAspectRatio="xMinYMid meet"/>`);
     const y1=iy0+180;o.push(`<rect x="${lx}" y="${y1}" width="56" height="6" fill="#ffed00"/>`);
     T(lx,y1+32,'ELEKTROSCHEMA · PLANMAPPE','tlab');
-    T(lx,y1+82,hv?(pl.zs==='nein'&&String(pl.hvArt||'').trim()?String(pl.hvArt).trim():'Hauptverteilung'):'Unterverteilung','tcov');
+    T(lx,y1+82,hv?'Zählerschrank':'Unterverteilung','tcov');
     T(lx,y1+114,cut('+'+(s.art||'UV')+(s.kom?' · Kommission '+s.kom:''),44),'tcov2');
     T(lx,y1+158,cut(s.bauherr||'Bauherrschaft offen',52),'tdeck3');
     T(lx,y1+178,cut([s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse offen',70),'tcovs');
@@ -3555,7 +3549,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     o.push(`<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="#f5f5f2"/><rect x="${px}" y="${py}" width="${pw}" height="6" fill="#ffed00"/>`);
     {let y=py+44;const mx=Math.floor((pw-48)/6.9),sec=(h,R)=>{T(px+24,y,h,'tlab');L(px+24,y+9,px+pw-24,y+9,'fr2');y+=32;R.filter(r=>r[1]).forEach(r=>{T(px+24,y,r[0].toUpperCase(),'tkv');/* Tobi 27.11.: nie abschneiden, umbrechen */const Ls=[];String(r[1]).split(' ').forEach(w=>{const l=Ls.length?Ls[Ls.length-1]:null;if(l!=null&&(l+' '+w).length<=mx)Ls[Ls.length-1]=l+' '+w;else Ls.push(w)});Ls.forEach((l,i)=>T(px+24,y+16+i*16,l,'tkvb'));y+=36+(Ls.length-1)*16});y+=14};
       sec('PROJEKT',[['Kommission',s.kom||'offen'],['Bauherrschaft',s.bauherr||'offen'],['Adresse',[s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')],['Land',(s.land==='CH'&&s.kanton?s.kanton+' · ':'')+landName(s.land)]]);
-      sec('VERTEILUNG',[['Art',hv?'Hauptverteilung (HV)':'Unterverteilung (UV)'],['Norm',s.norm==='VDE'?'DIN VDE 0100':'NIN SN 411000'],['Hersteller',pl.hersteller||'offen'],['Gehäuse',hv?(pl.gehaeuse==='hersteller'?'Selbstbau · ':'')+(pl.hvBau==='stand'?'Standverteiler':pl.hvBau==='wand'?'Wandverteiler hängend · Aufputz':'offen'):pl.gehaeuse?(pl.gehaeuse==='alu'?'Schaltschrankbauer (extern)':'Selbstbau')+(pl.montage?' · '+(pl.montage==='AP'?'Aufputz':'Unterputz'):''):'offen'],['Zuleitung',pl.qs?(five?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu':'offen'],['Standort Verteiler',hvPos(pl)],...(!hv?[['Zuleitung von',String(pl.evName||'').trim()?zlSrc(pl)+(hakPos(pl)?' · '+hakPos(pl):''):''],['Abgangssicherung',pl.hakTyp?hakSichTxt(pl):''],['Zähler-Nr.',String(pl.zNr||'').trim()]]:[]),...(hv?[['Zuleitung von',zlEv(pl)?zlSrc(pl)+(hakPos(pl)?' · '+hakPos(pl):''):pl.zlHerk==='saeule'?'Energiesäule · Aussenbereich':pl.zlHerk?'Hausanschlusskasten'+(hakPos(pl)?' · '+hakPos(pl):''):'offen']]:[]),...(hv?[['Zuleitungssicherung',pl.hakTyp?hakSichTxt(pl)+' ('+zlSrcIn(pl)+')':'offen']]:[])])}
+      sec('VERTEILUNG',[['Art',hv?'Zählerschrank bis 80 A Zählerabgänge':'Unterverteilung (UV)'],['Norm',s.norm==='VDE'?'DIN VDE 0100':'NIN SN 411000'],['Hersteller',pl.hersteller||'offen'],['Gehäuse',hv?(pl.gehaeuse==='hersteller'?'Selbstbau · ':'')+(pl.hvBau==='stand'?'Standverteiler':pl.hvBau==='wand'?'Wandverteiler hängend · Aufputz':'offen'):pl.gehaeuse?(pl.gehaeuse==='alu'?'Schaltschrankbauer (extern)':'Selbstbau')+(pl.montage?' · '+(pl.montage==='AP'?'Aufputz':'Unterputz'):''):'offen'],['Zuleitung',pl.qs?(five?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu':'offen'],['Standort Verteiler',hvPos(pl)],...(!hv?[['Zuleitung von',String(pl.evName||'').trim()?zlSrc(pl)+(hakPos(pl)?' · '+hakPos(pl):''):''],['Abgangssicherung',pl.hakTyp?hakSichTxt(pl):''],['Zähler-Nr.',String(pl.zNr||'').trim()]]:[]),...(hv?[['Zuleitung von',zlEv(pl)?zlSrc(pl)+(hakPos(pl)?' · '+hakPos(pl):''):pl.zlHerk==='saeule'?'Energiesäule · Aussenbereich':pl.zlHerk?'Hausanschlusskasten'+(hakPos(pl)?' · '+hakPos(pl):''):'offen']]:[]),...(hv?[['Zuleitungssicherung',pl.hakTyp?hakSichTxt(pl)+' ('+zlSrcIn(pl)+')':'offen']]:[])])}
   }else if(pg.kind==='bau'){
     const D=bauData(s),cols=pg.cols||[[],[]],k=pg.k||0,cx0=ix0+40,cW=(ix1-ix0-120)/2;
     T(cx0,iy0+46,'Info für den Verteilerbauer','tdeck2');o.push(`<rect x="${cx0}" y="${iy0+56}" width="48" height="4" fill="#ffed00"/>`);
@@ -4253,7 +4247,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   };
 
   // Zähler nur HV
-  if(hv){if(pl.zs)T(xs[0]+90,250,(zExt(pl)?'Zähler extern '+zOrtTxt(pl)+' (Netzbetreiber), Stromkreise folgen ab Seite ':pl.zs==='nein'?(String(pl.hvArt||'').trim()||'Hauptverteilung')+': ohne Zähler, Stromkreise folgen ab Seite ':'Hauptverteilung: Zähler folgen ab Seite ')+nx,'tm');
+  if(hv){if(pl.zs)T(xs[0]+90,250,(zExt(pl)?'Zähler extern '+zOrtTxt(pl)+' (Netzbetreiber), Stromkreise folgen ab Seite ':'Zählerschrank: Zähler folgen ab Seite ')+nx,'tm');
     if(spdOnP(pl))drawSPD(cond.filter(c=>c[0]!=='PE'),{bX:580,bY:160,bH:130,tap0:340,tapD:8,left:true});
   }else{
     const spdOn=spdOnP(pl),hsOn=!!pl.hs,live=cond.filter(c=>c[0]!=='PE');

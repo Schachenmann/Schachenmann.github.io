@@ -317,7 +317,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.2128';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2141';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -365,17 +365,37 @@ async function sbFresh(force){if(!SB.sess||!SB.sess.refresh_token)return;if(!for
 async function sb(path,o={}){await sbFresh();try{return await sbRaw(path,o)}catch(e){if(e.status===401&&SB.sess){await sbFresh(true);return sbRaw(path,o)}throw e}}
 /* Namen aus der Cloud; lokale Namen merken (für die Übernahme alter Baustellen) */
 async function cloudBoot(noPull){
-  try{const ppl=await sbRaw('/rest/v1/people?select=id,name,admin,auth_uid&order=name',{},false);if(!Array.isArray(ppl))throw new Error('keine Namen');
-    SB.localUsers=D.users;D.users=ppl.map(p=>({id:p.id,name:p.name,admin:!!p.admin,hash:p.auth_uid?'cloud':undefined}));SB.on=true;SB.err=''}
+  try{const ppl=await sbRaw('/rest/v1/people?select=*&order=name',{},false);if(!Array.isArray(ppl))throw new Error('keine Namen');
+    SB.localUsers=D.users;D.users=ppl.map(pMap);SB.on=true;SB.err='';await cloudLockState()}
   catch(e){SB.on=false;SB.err=e.message||String(e)}
   if(SB.on&&SB.sess&&!noPull)try{await cloudPull()}catch(e){}}
+/* Sperren (Tobi 01.12.): Die Verwaltung kann die ganze App, einzelne Personen und einzelne Baustellen sperren.
+   Durchgesetzt wird das auf dem Server (supabase/sperren.sql: my_person() ist für Gesperrte «niemand», gesperrte Baustellen sieht nur die Verwaltung).
+   Die App zeigt es nur an und meldet Gesperrte ab. */
+const pMap=p=>({id:p.id,name:p.name,admin:!!p.admin,hash:p.auth_uid?'cloud':undefined,gesperrt:!!p.gesperrt});
+async function cloudLockState(){try{const a=await sbRaw('/rest/v1/app_state?select=gesperrt,text&id=eq.1',{},false);SB.lock=(a&&a[0])||{gesperrt:false};SB.lockReady=true}catch(e){if(e.status){SB.lock=null;SB.lockReady=false}}}
+const lockedOut=u=>!!(SB.on&&u&&!u.admin&&(u.gesperrt||(SB.lock&&SB.lock.gesperrt)));
+const lockMsg=u=>u&&u.gesperrt?'Dein Zugang ist gesperrt. Bitte bei Tobias Müller melden.':'Die App ist zurzeit gesperrt'+(SB.lock&&SB.lock.text?': '+SB.lock.text.replace(/[.!]?$/,'.'):'.')+' Bitte bei Tobias Müller melden.';
+/* angemeldete Person gesperrt? -> Daten von diesem Gerät entfernen und abmelden */
+async function lockKick(){if(!S.user||!SB.on||!lockedOut(S.user))return false;const m=lockMsg(S.user);
+  D.sites=[];D.cloudDone=false;save();try{await cloudLogout()}catch(e){}S.user=null;S.admin=false;S.site=null;S.sel='';go('start',{t:'err',m});return true}
+async function cloudLockCheck(){if(!S.user||!SB.on)return false;await cloudLockState();
+  try{const r=await sbRaw('/rest/v1/people?select=*&id=eq.'+encodeURIComponent(S.user.id),{},false);if(Array.isArray(r)&&r[0]){const u=pMap(r[0]),me=D.users.find(x=>x.id===u.id);if(me)me.gesperrt=u.gesperrt;S.user.gesperrt=u.gesperrt;S.user.admin=u.admin}}catch(e){}
+  return lockKick()}
+/* kurze Meldung unten am Bildschirm (Verwaltung: sichtbar auch weit unten in der Liste) */
+function flash(m,t){let d=document.getElementById('flash');if(!d){d=document.createElement('div');d.id='flash';d.setAttribute('role','status');document.body.appendChild(d)}
+  d.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:999;max-width:calc(100% - 32px);padding:10px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-weight:600;'+(t==='err'?'background:#fde8e6;color:#b42318':'background:#111;color:#fff');
+  d.textContent=m;clearTimeout(flash.t);flash.t=setTimeout(()=>d.remove(),t==='err'?7000:4000)}
+const isDeny=e=>!!(e&&(e.status===403||(e.body&&e.body.code==='42501')));
 /* alte Besitzer (lokale Namen) auf die Cloud-Namen abbilden */
 function cloudMapId(id){if(D.users.some(u=>u.id===id))return id;const lu=(SB.localUsers||[]).find(u=>u.id===id),cu=lu&&D.users.find(u=>u.name.toLowerCase()===lu.name.toLowerCase());return cu?cu.id:null}
 const siteRow=s=>{const d=JSON.parse(JSON.stringify(s));delete d.dirty;return {id:s.id,owner:s.owner,data:d,updated_at:s.updated||now()}};
 async function cloudPush(s){await sb('/rest/v1/sites?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[siteRow(s)]})}
 const pushT={};
 function cloudQueue(s){if(!SB.on||!SB.sess)return;const id=s.id;clearTimeout(pushT[id]);pushT[id]=setTimeout(async()=>{delete pushT[id];const cur=D.sites.find(x=>x.id===id);if(!cur)return;
-  try{await cloudPush(cur);if(cur.dirty){delete cur.dirty;save()}cloudStat('ok')}catch(e){cur.dirty=1;save();cloudStat('err',e)}},1200)}
+  try{await cloudPush(cur);if(cur.dirty){delete cur.dirty;save()}cloudStat('ok')}catch(e){if(isDeny(e)&&!(S.user&&S.user.admin)){siteDenied(cur);return}cur.dirty=1;save();cloudStat('err',e)}},1200)}
+/* Server lehnt die Baustelle ab (gesperrt oder Zugang gesperrt): lokale Kopie entfernen */
+function siteDenied(s){D.sites=D.sites.filter(x=>x.id!==s.id);save();cloudStat('ok');if(S.site&&S.site.id===s.id){S.site=null;go('liste',{t:'err',m:'Diese Baustelle wurde von der Verwaltung gesperrt.'})}else cloudLockCheck()}
 function cloudStat(k,e){if(SB.state==='relog'&&!SB.sess)k='relog';SB.state=k;if(k==='err')cloudRetry();const el=$('#cloudInfo');if(el)el.innerHTML=cloudTxt();if(k==='err'&&e)console.warn('Cloud',e)}
 const cloudTxt=()=>SB.state==='relog'?'<span class="tag" style="background:#fde8e6;color:#b42318">Cloud-Anmeldung abgelaufen, bitte abmelden und neu anmelden (lokal gespeichert)</span>':!SB.on?(SB.sess?'<span class="tag" style="background:#fff4d6;color:#7a5600">Verbinde mit der Cloud …</span>':'<span class="tag">nur auf diesem Gerät</span>'):SB.state==='err'?'<span class="tag" style="background:#fde8e6;color:#b42318">Cloud nicht erreichbar, lokal gespeichert · verbinde neu …</span>':SB.state==='sync'?'<span class="tag" style="background:#fff4d6;color:#7a5600">Verbinde mit der Cloud …</span>':'<span class="tag ok">Cloud verbunden</span>';
 /* Baustellen holen, lokale Änderungen (offline oder alte Geräte-Daten) hochladen */
@@ -385,9 +405,9 @@ async function cloudPull(){
   const first=!D.cloudDone,up=[];
   D.sites.forEach(s=>{const c=cloud.get(s.id);if(c&&!s.dirty)return;if(c&&s.dirty&&(c.data.updated||'')>(s.updated||''))return;if(!c&&!s.dirty&&!first)return;
     const o=cloudMapId(s.owner);if(!o)return;s.owner=o;s.editors=(s.editors||[]).map(cloudMapId).filter(Boolean);up.push(s)});
-  for(const s of up){try{await cloudPush(s);delete s.dirty;cloud.set(s.id,siteRow(s))}catch(e){s.dirty=1}}
+  const deny=new Set();for(const s of up){try{await cloudPush(s);delete s.dirty;cloud.set(s.id,siteRow(s))}catch(e){if(isDeny(e)&&!(S.user&&S.user.admin))deny.add(s.id);else s.dirty=1}}
   const before=JSON.stringify(D.sites);
-  D.sites=[...cloud.values()].map(r=>{const d=r.data||{};d.id=r.id;d.owner=r.owner;if(!Array.isArray(d.editors))d.editors=[];return d}).concat(D.sites.filter(s=>s.dirty&&!cloud.has(s.id)));
+  D.sites=[...cloud.values()].map(r=>{const d=r.data||{};d.id=r.id;d.owner=r.owner;if(!Array.isArray(d.editors))d.editors=[];return d}).concat(D.sites.filter(s=>s.dirty&&!cloud.has(s.id)&&!deny.has(s.id)));
   await cloudParts();await cloudCat();D.cloudDone=true;save();cloudStat(up.some(s=>s.dirty)?'err':'ok');return before!==JSON.stringify(D.sites)}
 async function cloudDel(id){if(!SB.on||!SB.sess)return;try{await sb('/rest/v1/sites?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(e){cloudStat('err',e)}}
 async function cloudLogin(u,pw,isNew){
@@ -407,6 +427,7 @@ async function cloudSync(force){
   try{
     if(!SB.on){await cloudBoot(true);if(!SB.on)throw new Error(SB.err||'Cloud nicht erreichbar')}
     await sbFresh();
+    if(await cloudLockCheck())return;
     const pend=Object.keys(pushT).some(id=>pushT[id]);
     if(S.screen==='liste'&&!pend){const ch=await cloudPull();if((ch||was!=='ok')&&S.screen==='liste'){const sl=$('#siteList');if(sl)sl.innerHTML=siteListHTML()}}
     else{const dirty=D.sites.filter(s=>s.dirty&&!pushT[s.id]);for(const s of dirty){await cloudPush(s);delete s.dirty}if(dirty.length)save();cloudStat('ok')}
@@ -1068,7 +1089,7 @@ function render0(){LXC=new Map();
 function vStart(){
   const u=D.users.find(x=>x.id===S.sel);
   return `<section class="card narrow">
-    <h2>Anmelden</h2>
+    <h2>Anmelden</h2>${SB.on&&SB.lock&&SB.lock.gesperrt?`<div class="msg err">Die App ist zurzeit gesperrt${SB.lock.text?': '+esc(SB.lock.text).replace(/[.!]?$/,'.'):'.'} Nur die Verwaltung kann sich anmelden.</div>`:''}
     <form id="loginForm" style="display:flex;flex-direction:column;gap:16px" novalidate>
       <label class="f">Planung läuft unter
         <select id="userSel"><option value="">Name wählen …</option>${opt(sortedUsers().map(x=>[x.id,x.name]),S.sel)}</select></label>
@@ -1087,7 +1108,7 @@ function vStart(){
 
 /* ---------- Übersicht ---------- */
 function visibleSites(){
-  return D.sites.filter(s=>(!S.onlyMine||canEdit(s))
+  return D.sites.filter(s=>(!S.onlyMine||canEdit(s))&&(!SB.on||canEdit(s))
     &&(!S.fNorm||s.norm===S.fNorm)
     &&(!S.fKanton||(S.fKanton==='_DE'?s.land==='DE':s.kanton===S.fKanton))
     &&matches([s.plz,s.ort],S.fOrt)
@@ -1108,7 +1129,7 @@ function siteListHTML(){
         ${s.land==='CH'&&s.kanton?`<span class="tag">${s.kanton}</span>`:`<span class="tag">${esc(landName(s.land))}</span>`}
         ${complete(s)?'':'<span class="tag">angefangen</span>'}
         <span class="tag">${esc(userName(s.owner))}</span>
-        ${ed?'':'<span class="tag lock">nur ansehen</span>'}
+        ${ed?'':'<span class="tag lock">nur ansehen</span>'}${s.gesperrt?'<span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}
         ${dup?`<span class="tag" title="Kommission gibt es mehrmals">erstellt ${fmtDate(s.created)}</span>`:''}<span class="tag" title="zuletzt geändert">${dup?'geändert ':''}${fmtDate(s.updated)}</span>
       </div>
     </div>
@@ -4374,8 +4395,22 @@ function vAdminLogin(){
   </section>`;
 }
 const ADMIN_LINKS=[['Live-App (GitHub Pages)','https://schachenmann.github.io/'],['Code (GitHub)','https://github.com/Schachenmann/schachenmann.github.io'],['Supabase-Projekt (Cloud)','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki'],['Supabase: Tabellen (Table Editor)','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki/editor'],['Supabase: SQL Editor','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki/sql/new'],['Supabase: Benutzer (Authentication)','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki/auth/users'],['Supabase: Anmeldung (Sign In / Providers)','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki/auth/providers'],['Supabase: Speicher (Storage)','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki/storage/buckets'],['Supabase: Protokolle (Logs)','https://supabase.com/dashboard/project/wqsqlskvrdalaepqpfki/logs/explorer'],['GitHub: Einstellungen Pages','https://github.com/Schachenmann/schachenmann.github.io/settings/pages']];
+function lockCard(){const L=SB.lock||{};
+  return `<section class="card" style="grid-column:1/-1"><h2>Sperren und Sichern</h2>
+  ${SB.lockReady?`<div class="row between" style="gap:10px;flex-wrap:wrap"><div><b>Ganze App</b> ${L.gesperrt?'<span class="tag" style="background:#fde8e6;color:#b42318">gesperrt, nur du kommst rein</span>':'<span class="tag ok">offen für alle</span>'}<div class="sub">Gesperrt: niemand ausser dir kann sich anmelden oder Baustellen sehen. Die Daten bleiben erhalten, «Entsperren» gibt alles zurück.</div></div>
+  ${L.gesperrt?'<button class="btn primary" data-act="appUnlock">App entsperren</button>':(S.armed==='applock'?'<span class="row" style="gap:6px"><button class="btn danger" data-act="appLock">Ja, App für alle sperren</button><button class="btn small" data-act="disarm">Abbrechen</button></span>':'<button class="btn danger" data-arm="applock">App sperren</button>')}</div>
+  ${S.armed==='applock'?'<label class="f" style="margin-top:8px">Hinweis für die anderen (freiwillig)<input id="lockText" placeholder="z. B. Lizenz wird geklärt" autocomplete="off"></label>':''}
+  <p class="sub" style="margin-top:10px">Einzelne Personen sperrst du unten bei «Namen», einzelne Baustellen bei «Alle Baustellen». Das gilt sofort auf dem Server, auch wenn jemand den Code kopiert.</p>`
+  :`<div class="msg err">Noch nicht eingerichtet: Bitte einmal das Skript <b>supabase-sperren.sql</b> im Supabase SQL Editor ausführen (Links unten). Bis dahin kannst du fremde Baustellen nicht sperren.</div>`}
+  <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="export">Alle Baustellen als Datei sichern</button><span class="sub">Lädt alle ${D.sites.length} Baustellen als Sicherungsdatei auf dieses Gerät.</span></div></section>`}
+function ubsHTML(){const q=(S.aQ||'').trim(),pf=S.aPl||'',flt=!!(q||pf);
+  const hit=x=>(!pf||x.owner===pf||(x.editors||[]).includes(pf))&&(!q||matches([x.kom,x.bauherr,x.adr,x.plz,x.ort,x.art,userName(x.owner)],q));
+  const G=[...sortedUsers(),...(D.sites.some(x=>!D.users.some(u=>u.id===x.owner))?[{id:'_ohne',name:'Ohne Besitzer (Name entfernt)'}]:[])];
+  const out=G.map(u=>{const L=D.sites.filter(x=>(u.id==='_ohne'?!D.users.some(v=>v.id===x.owner):x.owner===u.id)&&hit(x)).sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));if(flt&&!L.length)return '';
+    return `<details class="ubs"${L.length&&(flt||(S.ubsO&&S.ubsO.has(u.id)))?' open':''}><summary data-ubs="${u.id}"><b>${esc(u.name)}</b> <span class="tag${L.length?' y':''}">${L.length} ${L.length===1?'Baustelle':'Baustellen'}</span>${L[0]?` <span class="sub">zuletzt ${fmtDate(L[0].updated)}</span>`:''}</summary>${L.length?`<div class="ulist">${L.map(x=>`<div class="uitem"><div><div style="font-weight:600">${x.kom?esc(x.kom):'ohne Kommissionsnummer'} <span class="tag y">${x.art}</span>${complete(x)?'':' <span class="tag">angefangen</span>'}${x.gesperrt?' <span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}</div><span class="sub">${esc([x.bauherr,x.adr,[x.plz,x.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse fehlt')} · ${fmtDate(x.updated)}</span></div><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small" data-open="${x.id}">${canEdit(x)?'Öffnen':'Ansehen'}</button>${SB.lockReady?`<button class="btn small${x.gesperrt?' primary':''}" data-slock="${x.id}">${x.gesperrt?'Entsperren':'Sperren'}</button>`:''}${S.armed==='sd'+x.id?`<button class="btn small danger" data-sdel="${x.id}">Endgültig löschen?</button><button class="btn small" data-act="disarm">Abbrechen</button>`:`<button class="btn small danger" data-arm="sd${x.id}">Löschen</button>`}</div></div>`).join('')}</div>`:'<p class="sub">Noch keine Baustelle.</p>'}</details>`}).join('');
+  return out||'<p class="sub">Keine Baustelle passt zur Suche.</p>'}
 function vAdminCloud(){
-  return `<div class="two">
+  return `<div class="two">${lockCard()}
   <section class="card">
     <div class="row between"><h2>Namen</h2><button class="btn small" data-act="adminBack">← Baustellen</button></div>
     <form id="addUser" class="row" novalidate>
@@ -4384,25 +4419,27 @@ function vAdminCloud(){
     </form>
     ${msgHTML()}
     <div class="ulist">${sortedUsers().map(u=>`<div class="uitem">
-      <div><div style="font-weight:600">${esc(u.name)}${u.admin?' <span class="tag y">Admin</span>':''}</div>${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
+      <div><div style="font-weight:600">${esc(u.name)}${u.admin?' <span class="tag y">Admin</span>':''}${u.gesperrt?' <span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}</div>${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
       <div class="row">
+        ${u.admin||!SB.lockReady?'':`<button class="btn small${u.gesperrt?' primary':''}" data-ulock="${u.id}">${u.gesperrt?'Entsperren':'Sperren'}</button>`}
         ${u.hash&&u.id!==S.user.id?(S.armed==='r'+u.id?`<button class="btn small danger" data-reset="${u.id}">Sicher zurücksetzen?</button>`:`<button class="btn small" data-arm="r${u.id}">Passwort zurücksetzen</button>`):''}
         ${u.id===S.user.id||u.admin?'':(S.armed==='d'+u.id?`<button class="btn small danger" data-del="${u.id}">Sicher entfernen?</button>`:`<button class="btn small danger" data-arm="d${u.id}">Entfernen</button>`)}
       </div></div>`).join('')}</div>
   </section>
   <section class="card">
-    <h2>Baustellen pro Benutzer</h2>
-    <p class="sub">Hier siehst du, wer welche Baustellen hat. «Ansehen» öffnet die Baustelle nur zum Lesen (ändern kann nur der Ersteller oder wer freigegeben ist).</p>
-    ${sortedUsers().map(u=>{const L=D.sites.filter(x=>x.owner===u.id).sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));return `<details class="ubs"${L.length&&S.ubsOpen===u.id?' open':''}><summary data-ubs="${u.id}"><b>${esc(u.name)}</b> <span class="tag${L.length?' y':''}">${L.length} ${L.length===1?'Baustelle':'Baustellen'}</span>${L[0]?` <span class="sub">zuletzt ${fmtDate(L[0].updated)}</span>`:''}</summary>${L.length?`<div class="ulist">${L.map(x=>`<div class="uitem"><div><div style="font-weight:600">${x.kom?esc(x.kom):'ohne Kommissionsnummer'} <span class="tag y">${x.art}</span>${complete(x)?'':' <span class="tag">angefangen</span>'}</div><span class="sub">${esc([x.bauherr,x.adr,[x.plz,x.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse fehlt')} · ${fmtDate(x.updated)}</span></div><button class="btn small" data-open="${x.id}">${canEdit(x)?'Öffnen':'Ansehen'}</button></div>`).join('')}</div>`:'<p class="sub">Noch keine Baustelle.</p>'}</details>`}).join('')}
+    <h2>Alle Baustellen</h2>
+    <p class="sub">Nur du siehst hier alle Baustellen. Die Planer sehen nur ihre eigenen und die, für die sie freigegeben sind. «Sperren» nimmt eine Baustelle allen weg (nur du siehst sie noch), «Entsperren» gibt sie zurück. «Löschen» ist endgültig.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="aPl" style="flex:1 1 160px"><option value="">Alle Planer</option>${opt(sortedUsers().map(x=>[x.id,x.name]),S.aPl||'')}</select><input id="aQ" type="search" placeholder="Suche Kommission, Bauherr, Adresse, Ort" value="${esc(S.aQ||'')}" style="flex:2 1 200px" autocomplete="off"></div>
+    <div id="ubsList">${ubsHTML()}</div>
   </section>
   <section class="card">
     <h2>Links</h2>
     <div class="ulist">${ADMIN_LINKS.map(([t,u])=>`<div class="uitem"><div><div style="font-weight:600">${esc(t)}</div><span class="sub">${esc(u.replace('https://',''))}</span></div><a class="btn small" href="${u}" target="_blank" rel="noopener">Öffnen</a></div>`).join('')}</div>
     <p class="sub">Die Zugangsdaten für GitHub und Supabase stehen bewusst nicht hier, weil der Code öffentlich ist.</p><p class="sub">App-Version: <b>${APP_V}</b></p>
-    <p class="sub">Die Verwaltung kann keine Baustellen ändern oder löschen. Das dürfen nur der Ersteller und die Planer, für die er sie freigegeben hat.</p>
+    <p class="sub">Ändern dürfen der Ersteller und die freigegebenen Planer. Die Verwaltung kann jede Baustelle sperren oder löschen.</p>
   </section>${partsAdmin()}${SB.on?loxAdmin()+knxAdmin()+catAdmin():''}</div>`;
 }
-async function loadPeople(){const ppl=await sbRaw('/rest/v1/people?select=id,name,admin,auth_uid&order=name',{},false);D.users=ppl.map(p=>({id:p.id,name:p.name,admin:!!p.admin,hash:p.auth_uid?'cloud':undefined}));if(S.user)S.user=D.users.find(u=>u.id===S.user.id)||S.user}
+async function loadPeople(){const ppl=await sbRaw('/rest/v1/people?select=*&order=name',{},false);D.users=ppl.map(pMap);if(S.user)S.user=D.users.find(u=>u.id===S.user.id)||S.user}
 function vAdmin(){if(SB.on)return vAdminCloud();
   return `<div class="two">
   <section class="card">
@@ -4450,16 +4487,18 @@ function onInput(e){
   if(t.dataset.sk&&S.site&&canEdit(S.site)){skSet(t);persistSoon();if(t.dataset.sk==='name'){const e=t.closest('.sk')&&t.closest('.sk').querySelector('.simh');if(e)e.innerHTML=skSimHint(S.site,t.value)}}
   if((t.dataset.zl==='name'||t.dataset.zl==='ziel'||t.dataset.zl==='iwb')&&S.site&&canEdit(S.site)){const z=zlOfEl(t);if(z){z[t.dataset.zl]=t.value;planOf(S.site).changed=now();refreshPreview();persistSoon()}}
   if(t.dataset.lr&&t.tagName==='INPUT'&&S.site&&canEdit(S.site)){lrSet(planOf(S.site),t.dataset.lr,t.value);const c=lrCalc(S.site,planOf(S.site)),e2=$('#lrLive');if(e2)e2.innerHTML=(S.lrSt||0)===3?lrLenTxt(c):lrLastTxt(c);planOf(S.site).changed=now();persistSoon()}
+  if(t.id==='aQ'){S.aQ=t.value;const el=$('#ubsList');if(el)el.innerHTML=ubsHTML();return}
   if(t.id==='q'){S.q=t.value;$('#siteList').innerHTML=siteListHTML()}
   if(t.id==='fOrt'){S.fOrt=t.value;$('#siteList').innerHTML=siteListHTML()}
 }
-document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.det)return;S.det=S.det||new Set();d.open?S.det.add(d.dataset.det):S.det.delete(d.dataset.det)},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('ubs')){const sm=d.querySelector('summary[data-ubs]');if(sm){S.ubsO=S.ubsO||new Set();d.open?S.ubsO.add(sm.dataset.ubs):S.ubsO.delete(sm.dataset.ubs)}return}if(!d||!d.dataset||!d.dataset.det)return;S.det=S.det||new Set();d.open?S.det.add(d.dataset.det):S.det.delete(d.dataset.det)},true);
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.resn&&S.site&&canEdit(S.site)){const pl=planOf(S.site),n=t.value===''?null:+t.value,old=pl.zl.filter(z=>z.res),src=old[0]||[...pl.zl].reverse().find(z=>!z.res)||{};pl.resAns=n==null?null:String(n);const keep=pl.zl.filter(z=>!z.res),R=[];for(let i=0;i<(n||0);i++){const z=old[i]||zlNew(S.site,true);z.res=true;if(!old[i]){z.bez=src.bez||z.bez;z.bezA=src.bezA||'';z.qs=src.qs||'';z.adern=src.adern||z.adern;z.name=''}R.push(z)}pl.zl=[...keep,...R];touchPlan(n?n+' Reservezählerplätze':'Keine Reservezählerplätze');render();return}
   if(t.dataset.resb&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.resb;pl.zl.filter(z=>z.res).forEach(z=>{z[k]=t.value;if(k==='bez'&&!(BEZ_A[z.bez]||[]).includes(z.bezA))z.bezA='';if(k==='bezA'&&BEZ_QS[z.bezA])z.qs=BEZ_QS[z.bezA]});touchPlan('Reservezählerplätze angepasst');render();return}
   if(t.dataset.bssep&&S.site&&canEdit(S.site)){const h=shOf(planOf(S.site));h.bs=h.bs||{};const [rid,k,u]=t.dataset.bssep.split(':'),c=h.bs[rid]=h.bs[rid]||{};c.sep=c.sep||{};if(t.checked)c.sep[k+':'+u]=1;else delete c.sep[k+':'+u];touchPlan('Beschattung angepasst');persistSite();render();return}
   if(t.dataset.rs){S.rsSel=S.rsSel||new Set();t.checked?S.rsSel.add(t.dataset.rs):S.rsSel.delete(t.dataset.rs);S.armed=null;render();return}
+  if(t.id==='aPl'){S.aPl=t.value;const el=$('#ubsList');if(el)el.innerHTML=ubsHTML();return}
   if(t.id==='userSel'){S.sel=t.value;S.msg=null;render();return}
   if(t.dataset.b&&S.site&&canEdit(S.site)){
     S.site[t.dataset.b]=t.value;
@@ -4604,12 +4643,13 @@ document.addEventListener('submit',async e=>{
   if(id==='loginForm'){
     const u=D.users.find(x=>x.id===S.sel);
     if(!u){S.msg={t:'err',m:'Bitte zuerst einen Namen wählen.'};return render()}
+    if(SB.on&&lockedOut(u)){S.msg={t:'err',m:lockMsg(u)};return render()}
     if(SB.on){const isNew=!u.hash,a=isNew?$('#pw1').value:$('#pw').value;
       if(isNew&&a.length<6){S.msg={t:'err',m:'Das Passwort braucht mindestens 6 Zeichen.'};return render()}
       if(isNew&&a!==$('#pw2').value){S.msg={t:'err',m:'Die beiden Passwörter stimmen nicht überein.'};return render()}
       const bt=e.target.querySelector('button[type=submit]');if(bt){bt.disabled=true;bt.textContent='Verbinde mit der Cloud …'}
       try{await cloudLogin(u,a,isNew)}catch(err){S.msg={t:'err',m:/invalid/i.test(err.message||'')?'Das Passwort stimmt nicht. Bitte nochmals versuchen.':'Anmelden nicht möglich: '+err.message};return render()}
-      S.user=u;S.admin=false;return go('liste')}
+      S.user=u;S.admin=false;if(await cloudLockCheck())return;return go('liste')}
     if(!u.hash){
       const a=$('#pw1').value,b=$('#pw2').value;
       if(a.length<6){S.msg={t:'err',m:'Das Passwort braucht mindestens 6 Zeichen.'};return render()}
@@ -4894,6 +4934,13 @@ document.addEventListener('click',e=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Verteilerplanung-Sicherung-'+new Date().toISOString().slice(0,10)+'.json';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return}
   if(act==='import'){$('#importFile').click();return}
+  if(t.dataset.ulock&&SB.on&&S.user&&S.user.admin){const u=D.users.find(x=>x.id===t.dataset.ulock);if(!u||u.admin)return;const v=!u.gesperrt;sb('/rest/v1/people?id=eq.'+encodeURIComponent(u.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{gesperrt:v}}).then(loadPeople).then(()=>{render();flash(u.name+(v?' gesperrt. Die Person kommt nicht mehr in die App, ihre Baustellen bleiben erhalten.':' entsperrt.'),'ok')}).catch(err=>{render();flash('Nicht möglich: '+err.message,'err')});return}
+  if(t.dataset.slock&&SB.on&&S.user&&S.user.admin){const x=D.sites.find(y=>y.id===t.dataset.slock);if(!x)return;const v=!x.gesperrt;const row=siteRow(x);row.data.gesperrt=v;
+    sb('/rest/v1/sites?id=eq.'+encodeURIComponent(x.id),{method:'PATCH',headers:{Prefer:'return=representation'},body:{data:row.data}}).then(r=>{if(!Array.isArray(r)||!r.length)throw new Error('keine Berechtigung (Skript supabase-sperren.sql ausgeführt?)');x.gesperrt=v;save();render();flash('Baustelle '+(x.kom||'')+(v?' gesperrt. Nur du siehst sie noch.':' entsperrt.'),'ok')}).catch(err=>{render();flash('Nicht möglich: '+err.message,'err')});return}
+  if(t.dataset.sdel&&SB.on&&S.user&&S.user.admin){const x=D.sites.find(y=>y.id===t.dataset.sdel);S.armed=null;if(!x)return render();
+    sb('/rest/v1/sites?id=eq.'+encodeURIComponent(x.id),{method:'DELETE',headers:{Prefer:'return=representation'}}).then(r=>{if(!Array.isArray(r)||!r.length)throw new Error('keine Berechtigung (Skript supabase-sperren.sql ausgeführt?)');D.sites=D.sites.filter(y=>y.id!==x.id);save();render();flash('Baustelle '+(x.kom||'')+' endgültig gelöscht.','ok')}).catch(err=>{render();flash('Löschen nicht möglich: '+err.message,'err')});return}
+  if((act==='appLock'||act==='appUnlock')&&SB.on&&S.user&&S.user.admin){const v=act==='appLock',tx=v?(($('#lockText')||{}).value||'').trim():null;S.armed=null;
+    sb('/rest/v1/app_state?id=eq.1',{method:'PATCH',headers:{Prefer:'return=representation'},body:{gesperrt:v,text:tx||null}}).then(r=>{if(!Array.isArray(r)||!r.length)throw new Error('keine Berechtigung');SB.lock=r[0];render();flash(v?'App gesperrt. Ausser dir kommt niemand mehr hinein.':'App entsperrt. Alle können wieder arbeiten.','ok')}).catch(err=>{render();flash('Nicht möglich: '+err.message,'err')});return}
   if(t.dataset.reset&&SB.on){const u=D.users.find(x=>x.id===t.dataset.reset);S.armed=null;sb('/rest/v1/rpc/admin_reset',{method:'POST',body:{p_id:u.id}}).then(loadPeople).then(()=>{S.msg={t:'ok',m:'Passwort von '+u.name+' zurückgesetzt. Beim nächsten Anmelden wird ein neues festgelegt.'};render()}).catch(err=>{S.msg={t:'err',m:'Zurücksetzen nicht möglich: '+err.message};render()});return}
   if(t.dataset.del&&SB.on){const u=D.users.find(x=>x.id===t.dataset.del);S.armed=null;sb('/rest/v1/people?id=eq.'+encodeURIComponent(u.id),{method:'DELETE'}).then(loadPeople).then(()=>{S.msg={t:'ok',m:u.name+' entfernt. Die Baustellen bleiben erhalten.'};render()}).catch(err=>{S.msg={t:'err',m:'Entfernen nicht möglich: '+err.message};render()});return}
   if(t.dataset.reset){const u=D.users.find(x=>x.id===t.dataset.reset);delete u.hash;delete u.salt;save();S.armed=null;S.msg={t:'ok',m:'Passwort von '+u.name+' zurückgesetzt. Beim nächsten Anmelden wird ein neues festgelegt.'};return render()}
@@ -4915,6 +4962,7 @@ try{catApply()}catch(e){}
 cloudBoot().then(()=>{
 const y0=restoreSession();S.pushDepth=history.state&&history.state.screen===S.screen?(LV[S.screen]||0):0;render();try{history.replaceState({...navState(),prev:(history.state&&history.state.screen===S.screen&&history.state.prev)||null},'','#'+S.screen)}catch(e){}
 if(y0)setTimeout(()=>window.scrollTo(0,y0),50);
+cloudLockCheck();
 });
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version: beim Öffnen und alle 5 Minuten prüfen, dann Hinweis mit Knopf */

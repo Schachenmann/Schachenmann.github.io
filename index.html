@@ -317,7 +317,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.2141';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2149';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3578,9 +3578,12 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     o.push(`<path d="M${px+0.5} ${py+3.6} l-8 4" stroke="#111" stroke-width=".8"/><path d="M${px-8.3} ${py+7.8} l2.4 -3.9 l1.6 3.1 z" fill="#111"/>`);
     if(fi)o.push(`<path d="M${px+1} ${py+8} l-9 4.5 M${px-5.2} ${py+8.2} l1.6 3.1" stroke="#111" stroke-width=".8" fill="none"/>`)};
   const SWsym=(x,y1,y2)=>L(x,y2,x-BL,y1,'w');
-  /* Tobi 01.12.: N-Trenner immer geschlossen zeichnen (Trennlasche verbindet beide Klemmen), bei LS und Diazed */
-  const NTsym=(x,y1,y2)=>{L(x,y1,x,y2,'w');L(x-4,y1,x+4,y1,'w');L(x-4,y2,x+4,y2,'w')};
-  const FUsym=(x,y1,y2)=>Rc(x-4,y1,8,y2-y1,'bxw');
+  /* Tobi 01.12.: N-Trenner immer geschlossen zeichnen, bei LS und Diazed. Chef 01.12.: muss als Gerät im N-Leiter erkennbar sein.
+     Symbol nach EN 60617-3 «Trennstelle (Trennlasche), geschlossen»: zwei Klemmstellen (Kreise) im N-Leiter, dazwischen die geschlossene Lasche (dicker Balken) */
+  const NTsym=(x,y1,y2,cls='wn')=>{const ya=y1+8,yb=y2-8;L(x,y1,x,ya-2.4,cls);L(x,yb+2.4,x,y2,cls);
+    o.push(`<rect x="${x-1.6}" y="${ya}" width="3.2" height="${yb-ya}" fill="#111"/><circle cx="${x}" cy="${ya}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/><circle cx="${x}" cy="${yb}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/>`)};
+  /* Schmelzsicherung (Diazed/NH) nach EN 60617-7: Rechteck, Leiter der Länge nach durchgezogen (sonst sieht es aus wie ein Widerstand) */
+  const FUsym=(x,y1,y2)=>{Rc(x-4,y1,8,y2-y1,'bxw');L(x,y1,x,y2,'w')};
   const PN=(x,y,t)=>T(x+2.5,y,t,'tk');
   const Rc=(x,y,w,h,cls='bx')=>o.push(`<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}"/>`);
   /* Energiezähler-Symbol (Tobi 24.11.): Gerät mit Anzeige kWh, Loxone-Grünstreifen, Klemmen oben/unten */
@@ -4266,7 +4269,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     let hz='';for(let x=bx0-12;x<bx1+12;x+=8)hz+=`M${x} ${yS+7} l6 -7 `;o.push(`<path d="M${bx0-12} ${yS} H${bx1+12} ${hz}" stroke="#111" stroke-width=".8" fill="none"/>`)}
   else o.push(`<rect x="${bx0}" y="${yH0}" width="${bx1-bx0}" height="${yH1-yH0}" fill="none" stroke="#111" stroke-width="1.6"/>`);
   /* Sicherungen L1-L3 */
-  cond.filter(c=>c[0]!=='N'&&c[0]!=='PE').forEach((c,i)=>{const x=xs[i];o.push(`<rect x="${x-3}" y="${yH0+14}" width="6" height="16" fill="#fff" stroke="#111" stroke-width="1"/>`);L(x,yH0+30,x,yH1,'w')});
+  cond.filter(c=>c[0]!=='N'&&c[0]!=='PE').forEach((c,i)=>{const x=xs[i];o.push(`<rect x="${x-3}" y="${yH0+14}" width="6" height="16" fill="#fff" stroke="#111" stroke-width="1"/>`);L(x,yH0+14,x,yH1,'w')});
   /* PEN-Aufteilung: N und PE oben getrennt, unten gemeinsam als PEN */
   const iN=cond.findIndex(c=>c[0]==='N'),iP=cond.findIndex(c=>c[0]==='PE');
   if(ev){if(iN>=0)L(xs[iN],yH0+30,xs[iN],yH1,'wn');if(iP>=0)L(xs[iP],yH0+30,xs[iP],yH1,'wpe')}

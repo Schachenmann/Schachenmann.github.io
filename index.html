@@ -317,7 +317,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-11-30.0551';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.1523';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3512,7 +3512,8 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     o.push(`<path d="M${px+0.5} ${py+3.6} l-8 4" stroke="#111" stroke-width=".8"/><path d="M${px-8.3} ${py+7.8} l2.4 -3.9 l1.6 3.1 z" fill="#111"/>`);
     if(fi)o.push(`<path d="M${px+1} ${py+8} l-9 4.5 M${px-5.2} ${py+8.2} l1.6 3.1" stroke="#111" stroke-width=".8" fill="none"/>`)};
   const SWsym=(x,y1,y2)=>L(x,y2,x-BL,y1,'w');
-  const NTsym=(x,y1,y2)=>{L(x-4,y1,x+4,y1,'w');L(x-4,y2,x+4,y2,'w')};
+  /* Tobi 01.12.: N-Trenner immer geschlossen zeichnen (Trennlasche verbindet beide Klemmen), bei LS und Diazed */
+  const NTsym=(x,y1,y2)=>{L(x,y1,x,y2,'w');L(x-4,y1,x+4,y1,'w');L(x-4,y2,x+4,y2,'w')};
   const FUsym=(x,y1,y2)=>Rc(x-4,y1,8,y2-y1,'bxw');
   const PN=(x,y,t)=>T(x+2.5,y,t,'tk');
   const Rc=(x,y,w,h,cls='bx')=>o.push(`<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}"/>`);

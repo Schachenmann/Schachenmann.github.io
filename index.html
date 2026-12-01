@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.2200';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2206';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3589,7 +3589,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   /* Tobi 01.12.: N-Trenner immer geschlossen zeichnen, bei LS und Diazed. Chef 01.12.: muss als Gerät im N-Leiter erkennbar sein.
      Symbol nach EN 60617-3 «Trennstelle (Trennlasche), geschlossen»: zwei Klemmstellen (Kreise) im N-Leiter, dazwischen die geschlossene Lasche (dicker Balken) */
   const NTsym=(x,y1,y2,cls='wn')=>{const ya=y1+8,yb=y2-8;L(x,y1,x,ya-2.4,cls);L(x,yb+2.4,x,y2,cls);
-    o.push(`<rect x="${x-1.6}" y="${ya}" width="3.2" height="${yb-ya}" fill="#111"/><circle cx="${x}" cy="${ya}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/><circle cx="${x}" cy="${yb}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/>`)};
+    o.push(`<rect x="${x-1.1}" y="${ya}" width="2.2" height="${yb-ya}" fill="#111"/><circle cx="${x}" cy="${ya}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/><circle cx="${x}" cy="${yb}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/>`)};
   /* Schmelzsicherung (Diazed/NH) nach EN 60617-7: Rechteck, Leiter der Länge nach durchgezogen (sonst sieht es aus wie ein Widerstand) */
   const FUsym=(x,y1,y2)=>{Rc(x-4,y1,8,y2-y1,'bxw');L(x,y1,x,y2,'w')};
   const PN=(x,y,t)=>T(x+2.5,y,t,'tk');
@@ -4100,7 +4100,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       const tx=xs[0]-BL-12;let ly=yD+12;const lab=(t,cl)=>{T(tx,ly,t,cl,'end');ly+=12};
       lab(r.f,'tb');lab((r.typ==='FILS'?'FI-LS ':r.typ==='LS'?'LS ':'? ')+(r.char||'?'),r.hzOpen&&(!r.typ||!r.char)?'tred':'tk3');lab(r.amp?r.amp+' A':'? A',r.amp?'tk3':'tred');if(r.siem)lab('Siemens','tm');if(+r.pol<3)lab(r.cond[0],'ta');lab((r.polMiss?'?':r.pol)+'-polig',r.polMiss?'tred':'tm');
       if(r.nt)lab('+ N-Trenner','tm');if(r.hzOpen)wrapTxt(r.hzTxt,17).forEach(l=>lab(l,'tred'));
-      {const rl=railOf(r.rail);if(rl.nt||rl.siem||rl.rel)T(tx,ly+4,'⚠','twarn','end')}
+      {const rl=railOf(r.rail);if(rl.siem||rl.rel)T(tx,ly+4,'⚠','twarn','end')}
       if(hasRel){
         const xN=xs[r.cond.indexOf('N')],sameR=r.rel.filter(x=>x.same&&G.has(x)),other=r.rel.filter(x=>!x.same);
         if(sameR.length){const lastG=G.get(sameR[0]);L(xs[0],yF,lastG.xs[1],yF,'w');L(xN,yF+8,lastG.xs[2],yF+8,'wn');o.push(`<circle cx="${xs[0]}" cy="${yF}" r="2" fill="#111"/>`)}
@@ -4128,7 +4128,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     });
     let hy=Math.max(yK+86,nmBot+11);if(hy+3*11>iy1)hy=busY.PE+30;/* lange Beschriebe: Hinweise unter die PE-Schiene statt über den Rahmen */const hint=t=>{T(ix0+10,hy,'⚠ Hinweis: '+t,'twarn');hy+=11};
     const rs=[...new Set(items.filter(it=>!it.sk).map(it=>it.rail))].map(railOf),fl=k=>rs.filter(r=>r[k]).map(r=>r.no).join(', ');
-    if(fl('nt')){hint('N-Trenner auf Hutschiene '+fl('nt')+'. Dort keine Phasen- und keine Etagenschiene möglich, gilt für alle Sicherungen mit ⚠.');hint('N-Trenner mit 1 TE gerechnet, effektiv 0,5 TE.')}
+    /* Tobi 01.12.: N-Trenner-Hinweise nicht im Schema */
     if(fl('siem'))hint('1-polige FI/LS von Siemens auf Hutschiene '+fl('siem')+'. Etagen- sowie Kammschienen von '+(pl.hersteller||'Hersteller')+' sind NICHT kompatibel.');
     if(fl('rel'))hint('Relais auf der Sicherungsschiene '+fl('rel')+'. '+(/hager/i.test(pl.hersteller||'')?'Bei Hager so keine Phasenschiene möglich.':'Phasenschiene beim Hersteller prüfen.'));
   }else if(pg.kind==='erd'){

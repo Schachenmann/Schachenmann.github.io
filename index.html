@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.2206';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2210';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3247,7 +3247,9 @@ function matPick(s){const M=matList(s,'Sonepar',{vt:true}),out=[];let sonTot=0;
   const G0=[...LF_LIST,'Loxone'],G0b=['Pauschale','Preis von Hand','Noch ohne Preis','Ohne Grosshändler'],G=[...G0,...[...new Set(out.map(x=>x.g))].filter(g=>!G0.includes(g)&&!G0b.includes(g)),...G0b].map(g=>({g,L:out.filter(x=>x.g===g)})).filter(x=>x.L.length);
   const tot=k=>out.reduce((a,x)=>a+(x[k]||0)*x.n,0);return {G,out,net:tot('net'),bru:tot('bru'),save:out.filter(x=>x.son!=null).reduce((a,x)=>a+(x.son-x.net)*x.n,0),mag:M.it.some(x=>x.mag)}}
 /* Kostenübersicht unten in jedem Planungsschritt, live */
-function costBox(s){let P;try{P=matPick(s)}catch(e){return ''}const g=COST_G.map(([c,t,d])=>{const L=P.out.filter(x=>x.c===c);return {t,d,net:L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru:L.reduce((a,x)=>a+(x.bru||0)*x.n,0),n:L.length,np:L.filter(x=>x.net==null).length}}),np=g.reduce((a,x)=>a+x.np,0);
+/* Smart-Home-Zeile nur, wenn im Schritt Smart Home ein System gewählt ist (Tobi 01.12.): Loxone -> «Loxone-Komponenten», KNX (folgt) -> «KNX-Komponenten» */
+const costShSys=pl=>shSel(pl)?({loxone:['Loxone-Komponenten','Smart Home Loxone'],knx:['KNX-Komponenten','Smart Home KNX']})[pl.sh.sys]||null:null;
+function costBox(s){let P;try{P=matPick(s)}catch(e){return ''}const SH=costShSys(planOf(s));const g=COST_G.filter(([c])=>c!=='lox'||SH||P.out.some(x=>x.c==='lox')).map(([c,t,d])=>{if(c==='lox'&&SH){t=SH[0];d=SH[1]}const L=P.out.filter(x=>x.c===c);return {t,d,net:L.reduce((a,x)=>a+(x.net||0)*x.n,0),bru:L.reduce((a,x)=>a+(x.bru||0)*x.n,0),n:L.length,np:L.filter(x=>x.net==null).length}}),np=g.reduce((a,x)=>a+x.np,0);
   const amt=(n,b)=>`<span class="cbn">netto ${chf(n)}</span><span class="cbb">brutto ${chf(b)} CHF</span>`;
   return `<div class="costbox"><div class="cbh">Kosten <span class="sub">(live, günstigster Grosshändler wie in der Materialliste)</span></div>${g.map(x=>`<div class="cbr"><div class="cbl"><b>${x.t}</b><span class="sub">${x.n?x.n+(x.n===1?' Position':' Positionen')+(x.np?', '+x.np+' ohne Preis':''):'noch nichts'} · ${x.d}</span></div><div class="cba">${amt(x.net,x.bru)}</div></div>`).join('')}<div class="cbr cbs"><div class="cbl"><b>Gesamt</b>${np?`<span class="sub" style="color:#b42318">${np} ${np===1?'Position':'Positionen'} noch ohne Preis</span>`:''}</div><div class="cba">${amt(P.net,P.bru)}</div></div></div>`}
 function costRefresh(){const el=$('#costBox');if(el&&S.site)memoRun(()=>{el.innerHTML=costBox(S.site)})}

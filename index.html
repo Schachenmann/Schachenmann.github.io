@@ -255,7 +255,7 @@ label.missHl,select.missHl,input.missHl{outline-offset:2px}
 .sk .x{padding:8px 0;width:40px;color:var(--muted);flex:none}
 .skt{flex:none}
 .zlr{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;border-bottom:1px solid var(--line)}.zlr.res{background:#fafafa;border-style:dashed}.zlno{min-width:40px;font-size:16px}.zlsel{max-width:210px;padding:8px}
-.kabq{display:flex;flex-wrap:wrap;gap:8px}.kq{display:inline-flex;gap:6px;align-items:center;font-size:13px}.kq select{width:auto;padding:6px 8px;font-size:13px}
+.kabq{display:flex;flex-wrap:wrap;gap:8px}.relk{display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--accent);padding:4px 0 4px 10px}.relh{display:flex;flex-direction:column;gap:2px;font-size:13px}.relh span{color:var(--muted)}.relt .tile .rk1{font-size:14px;color:inherit;font-weight:600}.kq{display:inline-flex;gap:6px;align-items:center;font-size:13px}.kq select{width:auto;padding:6px 8px;font-size:13px}
 .sk3{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.sk3 .m select{height:38px;padding:6px 8px;font-size:13px;width:auto;min-width:140px}
 .rl{display:inline-flex;align-items:center;gap:6px;background:var(--info-soft);border:1px solid #e6dc6a;border-radius:3px;padding:4px 4px 4px 8px;font-size:13px}
 .rl button{border:0;background:none;cursor:pointer;color:var(--muted);padding:2px 6px}
@@ -317,7 +317,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.2111';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2115';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1633,9 +1633,19 @@ const stepsOf=s=>{const b=s&&s.art==='HV'?[STEPS[1],...(s.geb==='EFH'?[['hvart',
 /* UV ohne Abgangsklemmen: Kabel direkt an der Sicherung, -X0 bleibt immer */
 const noKl=s=>!!s&&s.art!=='HV'&&planOf(s).klAbg==='nein';
 /* harte Sperre ohne Abgangsklemmen: höchstens 2 Kabel pro Sicherung, alle mit gleichem Querschnitt */
-function klBlock(s){if(!noKl(s))return [];const out=[];(planOf(s).sk||[]).forEach((r,i)=>{if(!(r.name||'').trim())return;const ab=+r.abg||1,nm='«'+r.name.trim()+'»';
-  if(ab>2)out.push(nm+': '+ab+' Kabel an der Sicherung, erlaubt sind höchstens 2.');
-  const nr=(r.relais||[]).length,q0=nr&&!r.relMan?'1.5':(r.qs||''),qs=[q0,...[...Array(Math.max(0,ab-1))].map((_,q)=>{const kb=(r.kab||[])[q+1]||{};return kb.qs||(kb.dir?'1.5':r.qs)||''})];
+/* Tobi 1.12.: Kabel der Relais als Kacheln: getrennt (Standard), Stammkabel, ab 3 Relais auch gemischt. Immer automatisch, keine Handeingabe der Adern */
+function relUI(r,j,ed,dis){const n=(r.relais||[]).length,cur=kGrp(r).join(','),qs=relQs(r),D=relDirs(r);
+  const tl=g=>{const nG=g.length,res=g.reduce((a,m)=>a+relCab(m)-3-2*m,0),t=nG===1?'Ein Stammkabel':nG===n?'Getrennte Kabel':'Gemischt',
+      s1=nG===1?'+2 Adern pro Relais':'L und N per '+(nG===2?'Zwillingshülse':'Drahtbrücken')+' gebrückt',
+      s2=nG>1&&nG<n?'Relais '+(()=>{let k=0;return g.map(m=>{const a=[...Array(m)].map(()=>++k);return a.join('+')}).join(' | ')})():'';
+    return `<button type="button" class="tile" data-relkab="${j}:${g.join(',')}" aria-pressed="${g.join(',')===cur}"${ed?'':' disabled'}><b>${t}</b><span class="rk1">${relCabTxt(g,qs)}</span><span>${s1}${res?' · '+res+(res===1?' Reserveader':' Reserveadern'):''}</span>${s2?`<span>${s2}</span>`:''}</button>`};
+  return `<div class="relk"><div class="relh"><b>Kabel für ${n>1?'die '+n+' Relais':'das Relais'}</b><span>Jedes Relais braucht 5 Drähte: PE, N, L, Taster (T) und Lampe (LA).${n===1?' Darum 1 Kabel '+relCab(1)+'×'+qsTxt(qs)+', automatisch.':''}</span></div>
+    ${n>1?`<div class="tiles relt">${relParts(n).map(tl).join('')}</div>`:''}
+    <div class="sk3"><label class="m"><span>Zusätzlich direkt ab Sicherung</span><select data-reldir="${j}"${dis}>${opt([['0','kein Kabel'],['1','1 Kabel'],['2','2 Kabel']],String(D.length))}</select></label></div>
+    ${D.length?`<div class="kabq">${D.map((kb,q)=>`<span class="kq"><b>Direkt ${q+1}</b><select data-kabd="${q}" data-f="adern" aria-label="Adern direktes Kabel ${q+1}"${dis}>${opt(SK_ADERN,kb.adern||'3')}</select><select data-kabd="${q}" data-f="qs" aria-label="Querschnitt direktes Kabel ${q+1}"${dis}>${opt(SK_QS,kb.qs||'1.5')}</select><input data-kabd="${q}" data-f="ziel" value="${esc(kb.ziel||'')}" placeholder="Ziel, z. B. Steckdose WC" aria-label="Ziel direktes Kabel ${q+1}" style="width:180px;padding:6px 8px;font-size:13px"${dis}></span>`).join('')}</div>`:''}</div>`}
+function klBlock(s){if(!noKl(s))return [];const out=[];(planOf(s).sk||[]).forEach((r,i)=>{if(!(r.name||'').trim())return;const nr=(r.relais||[]).length,nG=nr?kGrp(r).length:0,ab=nr?nG+relDirs(r).length:+r.abg||1,nm='«'+r.name.trim()+'»';
+  if(ab>2)out.push(nm+': '+ab+' Kabel an der Sicherung, erlaubt sind höchstens 2.'+(nr&&nG>1?' Ohne Klemmen für die Relais ein Stammkabel wählen.':''));
+  const qs=nr?[...Array(nG).fill(relQs(r)),...relDirs(r).map(k=>k.qs||'1.5')]:[r.qs||'',...[...Array(Math.max(0,ab-1))].map((_,q)=>{const kb=(r.kab||[])[q+1]||{};return kb.qs||(kb.dir?'1.5':r.qs)||''})];
   if(ab>1&&new Set(qs.filter(Boolean)).size>1)out.push(nm+': unterschiedliche Querschnitte ('+[...new Set(qs.filter(Boolean))].map(q=>qsTxt(q)+' mm²').join(', ')+') an einer Sicherung sind ohne Klemmen nicht erlaubt.')});return out}
 const blockHTML=s=>{const b=klBlock(s);return b.length?`<div class="msg err"><b>Plan gesperrt (ohne Abgangsklemmen):</b> ${b.map(esc).join(' ')} Zuerst korrigieren, vorher kann nicht weitergeplant, gespeichert oder gedruckt werden.</div>`:''};
 /* Tobi 26.11.: bei Zählerschrank immer Schritt Zähler (Unterpunkt Zähler in der Zuleitung ist weg); kein Zählerschrank -> keine Zähler */
@@ -1655,7 +1665,7 @@ const SK_ADERN=['2','3','4','5','6','7','8','10','12','16','21','27'].map(a=>[a,
 const SK_QS=['1.5','2.5','4','6','10','16'].map(q=>[q,qsTxt(q)]);
 const cabTxt=r=>r.adern&&r.qs?r.adern+'×'+qsTxt(r.qs)+' mm²':'Kabel offen';
 /* Kabel automatisch bei 3-/4-polig: bis 13 A 5×1,5, 16 A 5×2,5 (manuell änderbar) */
-function autoKab(r){if(r.kabAuto===false||r.relMan)return;r.adern=+r.pol>=3?'5':'3';const a=+r.amp;r.qs=a<=13?'1.5':a===16?'2.5':''}
+function autoKab(r){if(r.kabAuto===false)return;r.adern=+r.pol>=3?'5':'3';const a=+r.amp;r.qs=a<=13?'1.5':a===16?'2.5':''}
 function skNew(s){const pl=planOf(s),l=pl.sk[pl.sk.length-1];const r=l?{zl:l.zl,pol:l.pol,char:l.char,amp:l.amp,typ:l.typ,adern:l.adern||'',qs:l.qs||'',kabAuto:true,name:''}:{pol:'1',char:s.norm==='VDE'?'B':'C',amp:s.norm==='VDE'?'16':'13',typ:'FILS',adern:'3',qs:s.norm==='VDE'?'2.5':'1.5',kabAuto:true,name:''};if(s.art==='HV')r.zl=zlSelId(s);autoKab(r);return r}
 const siemOn=pl=>!!(pl.siem&&pl.siemOk);
 /* NIN: 1- und 3-polige LS brauchen einen N-Trenner direkt daneben */
@@ -1668,16 +1678,24 @@ const relInfo=k=>RELAIS.find(x=>x[0]===k)||RELAIS[2];
 /* FE0 1,5 mm² im CH-Handel: 2,3,4,5,6,7,8,10,12,16,21,27 Adern (kein 9×). Überzählige Adern bekommen Reserveklemmen. */
 const CAB_STD=[2,3,4,5,6,7,8,10,12,16,21,27];
 const relCab=n=>{const need=3+2*n;return CAB_STD.find(c=>c>=need)||need};
-/* Relaiskabel je Abgang: automatisch oder von Hand */
-function relKq(r,q){const n=r.rel.length,kb=q?((r.kab||[])[q]||{}):{};return r.relMan?{cab:+(kb.adern||r.adern)||relCab(n),qs:kb.qs||r.qs||'1.5'}:{cab:relCab(n),qs:'1.5'}}
+/* Tobi 1.12.: jedes Relais braucht 5 Drähte (PE, N, L, Taster T, Lampe LA). Mehrere Relais an einer Sicherung: getrennte Kabel (je 5×, L und N schaltschrankintern gebrückt), ein Stammkabel (+2 Adern pro Relais) oder gemischt. r.relKab = Anzahl Relais pro Kabel, z. B. [2,1] = 7×1,5 + 5×1,5. Standard: getrennt */
+function relParts(n){const out=[];const rec=(rest,mx,cur)=>{if(!rest){out.push(cur);return}for(let k=Math.min(rest,mx);k>=1;k--)rec(rest-k,k,[...cur,k])};if(n>0)rec(n,n,[]);
+  /* Reihenfolge der Kacheln: getrennt, Stammkabel, dann Mischformen */
+  return [Array(n).fill(1),...(n>1?[[n]]:[]),...out.filter(g=>g.length>1&&g.length<n)]}
+function kGrp(r){const n=(r.relais||[]).length,g=r.relKab;return Array.isArray(g)&&g.length&&g.every(x=>+x>=1)&&g.reduce((a,b)=>a+(+b),0)===n?g.map(Number):Array(n).fill(1)}
+/* Kabel «direkt ab Sicherung» bei Relais-Stromkreisen (z. B. Steckdose an derselben Sicherung); alte Pläne: aus den Abgängen mit «direkt» */
+function relDirs(r){if(Array.isArray(r.kabD))return r.kabD;return [...Array(Math.max(0,(+r.abg||1)-1))].map((_,q)=>(r.kab||[])[q+1]||{}).filter(k=>k.dir).map(k=>({adern:k.adern||'3',qs:k.qs||'1.5',ziel:k.ziel||''}))}
+const relQs=r=>r.qs||'1.5';
+const relBr=nG=>nG===2?'Zwillingshülse':'Drahtbrücke';
+const relCabTxt=(g,qs)=>{const m=new Map();g.forEach(k=>{const c=relCab(k);m.set(c,(m.get(c)||0)+1)});return [...m].map(([c,n])=>(n>1?n+' × ':'')+c+'×'+qsTxt(qs)).join(' + ')};
 /* Breite eines Klemmenabgangs in Plätzen (1 Platz = 1 Rasterspalte), damit grosse Kabel nicht in die Klemmen daneben rutschen */
 const CWS=105.4;
 const pairs=a=>{const o=[];for(let j=0;j<a.length;j+=2)o.push(a.slice(j,j+2));return o};
 /* Sicherung mit Relais: Abgang 1 und weitere «über Relais» auf die Relaisklemmen; «direkt ab Sicherung» zuerst ins freie zweite Loch von L/N/PE, weitere direkte Kabel auf eigene L/N/PE-Klemmen */
-function relSplit(r){const need=3+2*r.rel.length,all=[...Array(r.abgN)].map((_,q)=>{const kb=q?((r.kab||[])[q]||{}):{},dir=!!(q&&kb.dir);const c=dir?{cab:+kb.adern||3,qs:kb.qs||'1.5'}:relKq(r,q);return {q,dir,ziel:q?(kb.ziel||''):'',cab:c.cab,adern:String(c.cab),qs:c.qs,res:Math.max(0,c.cab-(dir?3:need))}});
-  const R=all.filter(c=>!c.dir),D=all.filter(c=>c.dir),P=pairs(R),shared=P[0].length===1&&D.length?D.shift():null;if(shared)shared.res=0;return {all,P,shared,DP:pairs(D)}}
+function relSplit(r){const qs=relQs(r);let k0=0;const gOf=[],G=kGrp(r).map((m,gi)=>{const rels=[...Array(m)].map((_,i)=>k0+i);rels.forEach(k=>gOf[k]=gi);k0+=m;const need=3+2*m,cab=relCab(m);return {rels,need,cab,adern:String(cab),qs,res:cab-need}});
+  const D=relDirs(r).map(kb=>{const cab=+kb.adern||3;return {dir:true,ziel:kb.ziel||'',cab,adern:String(cab),qs:kb.qs||'1.5',res:Math.max(0,cab-3)}}),shared=D.length?D.shift():null;if(shared)shared.res=0;return {G,gOf,D,shared,DP:pairs(D)}}
 function spansOf(r){if(r.liC){const n=r.cond.length,bw=(n-1)*14;return r.liC.map((c,q)=>q?Math.max(1,Math.ceil((14+(c.cond.length+c.res-1)*14+16)/CWS)):Math.max(1,Math.ceil((Math.max(CWS-12-bw,62)+(n+c.res-1)*14+10)/CWS)))}
-  if(r.rel.length){const need=3+2*r.rel.length,sp=relSplit(r);return [...sp.P.map(p=>Math.max(...p.map(c=>c.res))).map((res,j)=>j?Math.max(1,Math.ceil((10+(need+res-1)*11+10)/CWS)):Math.max(1,Math.ceil((56+res*12+10)/CWS))),...sp.DP.map(p=>{const res=Math.max(...p.map(c=>c.res));return Math.max(1,Math.ceil((10+(3+res-1)*11+10)/CWS))})]}
+  if(r.rel.length){const sp=relSplit(r),res=sp.G[sp.G.length-1].res;return [Math.max(1,Math.ceil((56+res*12+10)/CWS)),...sp.DP.map(p=>{const res=Math.max(...p.map(c=>c.res));return Math.max(1,Math.ceil((10+(3+res-1)*11+10)/CWS))})]}
   const n=r.cond.length,bw=(n-1)*14;return pairs([...Array(r.abgN)].map((_,q)=>{const kb=q?((r.kab||[])[q]||{}):{};return Math.max(0,(+(kb.adern||r.adern)||0)-n)})).map(p=>{const res=Math.max(...p);return Math.max(1,Math.ceil((Math.max(CWS-12-bw,62)+(n+res-1)*14+10)/CWS))})}
 /* Klemmen Phoenix Push-in (Preise CHF, netto = unser Preis). Zuleitung bis 10 mm²: immer PT 6-TWIN als ganzer Block, 16 mm²: PT 10-TWIN, 25 mm² folgt. Abgänge 6 bis 10 mm²: PT 6-TWIN */
 const KL={
@@ -1725,7 +1743,7 @@ function klAbg(s){if(noKl(s))return null;const L=skLayout(s),c={Q:0,QBU:0,QPE:0,
   Object.keys(L.ext||{}).forEach(id=>{gk='z'+id;grp.add(gk);L.ext[id].forEach(r=>add(r.cond,r.res||0,[r.qs]))});
   const nT=c.Q+c.QBU+c.QPE+c.PT6T+c.PT6TBU+c.PT6TPE;if(!nT&&!c.big)return null;
   /* nach den Klemmen jeder Hutschiene (z. B. 6 Sicherungen) ein Endhalter; ab 3 Kabeln pro Sicherung eine Brücke pauschal je 3 solcher Fälle */
-  const nb=L.list.filter(r=>!r.ext&&(r.abgN||1)>2).length,br=Math.ceil(nb/3);
+  const nb=L.list.filter(r=>!r.ext&&!r.rel.length&&(r.abgN||1)>2).length,br=Math.ceil(nb/3);
   const it=[['Q',c.Q],['QBU',c.QBU],['QPE',c.QPE],['PT6T',c.PT6T],['PT6TBU',c.PT6TBU],['PT6TPE',c.PT6TPE],['EH',nT?grp.size:0],['TP',nT?grp.size-g6.size:0],['DPT6T',nT?g6.size:0],['BRRT',br],['BRBU',br]].filter(x=>x[1]).map(([k,n])=>({...KL[k],n}));
   /* Breite pro Klemmenleiste: Klemmen + Endhalter + Deckel bzw. Trennplatte */
   const strips=[...grp].filter(k=>gm[k]||gb[k]).map(k=>({X:k[0]==='x'?k.slice(1):'-X'+(planOf(s).zl.findIndex(z=>String(z.id)===k.slice(1))+1)+'1',mm:(gm[k]||0)+KL.EH.mm+(g6.has(k)?KL.DPT6T.mm:KL.TP.mm),offen:!!gb[k],n:gn[k]||0,t6:g6.has(k)}));
@@ -1804,7 +1822,7 @@ function matList(s,lf,opt2){const MAT_KL={};const pl=planOf(s),hst=pl.hersteller
   /* Extras ohne hinterlegtes Produkt */
   if(spdOnP(pl)){const K=spdKey(pl),Q=SPD_PROD[K];if(Q&&(pl.adern||'5')==='5'&&lf==='Sonepar')put({lf,hst:'DEHN',k:'SPD',nr:Q.nr,art:Q.art,net:Q.net,bru:Q.bru,te:Q.te},'');else put(null,(pl.adern||'5')==='5'?(Q?Q.art:'Überspannungsschutz'):'Überspannungsschutz 1-phasig (L, N)')}if(s.art!=='HV'&&pl.hs){const H=hsProd(pl);if(H&&lf==='Sonepar'){put({lf,hst:'',k:'HS',nr:H.nr,art:H.art,net:H.net,bru:H.bru},'');if(/^HAB/.test(H.t))put({lf,hst:'',k:'HSKA',...HS_KA},'');else put(null,'Klemmenabdeckung für '+H.t+' (noch nicht hinterlegt)')}else put(null,'Hauptschalter'+(hsA2(pl)?' '+hsA2(pl)+' A':''))}
   /* Litze pauschal 30 cm pro Pol jeder Sicherung (2-polig 60 cm, 4-polig 120 cm), 13 A -> 1,5 mm², 16 A -> 2,5 mm² */
-  const lzm={};L.list.forEach(r=>{const n=r.cond.filter(c=>c!=='PE').length,q=+r.amp<=13?'1.5':+r.amp<=16?'2.5':'';if(q)lzm[q]=(lzm[q]||0)+n*0.3;else miss.set('Litze für '+r.char+r.amp+' (Querschnitt offen)',(miss.get('Litze für '+r.char+r.amp+' (Querschnitt offen)')||0)+1)});
+  const lzm={};L.list.forEach(r=>{const n=r.cond.filter(c=>c!=='PE').length,q=+r.amp<=13?'1.5':+r.amp<=16?'2.5':'';if(q)lzm[q]=(lzm[q]||0)+n*0.3;/* Tobi 1.12.: getrennte Relaiskabel ab 3 Kabeln: L und N mit Drahtbrücken (Litze) von Klemme zu Klemme, pauschal 15 cm pro Brücke */if(r.rel&&r.rel.length&&!noKl(s)){const nG=kGrp(r).length,qb=relQs(r);if(nG>2)lzm[qb]=(lzm[qb]||0)+(nG-1)*2*0.15}else miss.set('Litze für '+r.char+r.amp+' (Querschnitt offen)',(miss.get('Litze für '+r.char+r.amp+' (Querschnitt offen)')||0)+1)});
   const mag=!!pl.litzeMag&&pl.gehaeuse!=='alu'&&/hager/i.test(pl.hersteller||'');Object.keys(lzm).forEach(q=>{const pr=LITZE[q];if(lf==='Sonepar'&&pr)m.set('LZ'+q,{...pr,lf,hst:'',k:'LZ',n:Math.round(lzm[q]*10)/10,u:'m',mag})});
   /* Bauteile ohne hinterlegten Preis: der Planer kann den Preis selbst eintragen */
   const psel=pl.partSel||{};[...miss.keys()].forEach(t=>{const q=partsAll().find(x=>x.id===psel[t]&&!x.del);if(!q)return;const n=miss.get(t);miss.delete(t);
@@ -2117,21 +2135,21 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
   else{let rr=null;rels.forEach(x=>{if(!rr||rr.used+x.te>cap||rr.zid!==x.sk.zid)rr=newRail('rel',x.sk.zid);x.rail=rr.no;rr.used+=x.te;rr.items.push(x)})}
   /* Schemaseiten: 8 Plätze, eine Sicherung samt ihren Relais bleibt zusammen, sonst Zusatzseite */
   const SL=8,pages=[];let pg=null;
-  list.filter(r=>!r.ext).forEach(r=>{r.abgN=Math.max(1,Math.min(4,+r.abg||1));r.gsp=spansOf(r);const gs=r.gsp.reduce((a,b)=>a+b,0);r.span=r.rel.length?1:gs;const big=+r.pol>=3,need=r.rel.length?r.rel.length+gs:gs;if(!pg||pg.zid!==r.zid||pg.big!==big||pg.slots+Math.min(need,SL)>SL){pg={items:[],slots:0,zid:r.zid,big};pages.push(pg)}
+  list.filter(r=>!r.ext).forEach(r=>{r.abgN=r.rel.length?kGrp(r).length+relDirs(r).length:Math.max(1,Math.min(4,+r.abg||1));r.gsp=spansOf(r);const gs=r.gsp.reduce((a,b)=>a+b,0);r.span=r.rel.length?1:gs;const big=+r.pol>=3,need=r.rel.length?r.rel.length+gs:gs;if(!pg||pg.zid!==r.zid||pg.big!==big||pg.slots+Math.min(need,SL)>SL){pg={items:[],slots:0,zid:r.zid,big};pages.push(pg)}
     [r,...r.rel].forEach(it=>{const sp=it.sk?(it.k===it.sk.rel.length-1?it.sk.gsp.reduce((a,b)=>a+b,0):1):it.span;if(pg.slots+sp>SL){pg={items:[],slots:0,zid:r.zid,big};pages.push(pg)}it.slot=pg.slots;pg.slots+=sp;pg.items.push(it)})});
   /* Klemmenleisten: höchstens 6 Sicherungen pro Leiste (-X1, -X2 …), danach Endhalter + Deckel, Nummern je Leiste ab 1. 3-/4-polige und 1-/2-polige nie auf derselben Leiste */
   /* eigene Leiste auch für 3-/4-polige gegenüber 1-/2-poligen, nie gemischt */
   let kl=1,w=2,kn=1,nF=0,xs=0,xkey='';
   pages.forEach(q=>q.items.forEach(it=>{
     if(!it.sk){const key=(+it.pol>=3?'b':'s')+it.zid+it.kp;if(!xs||nF>=KL_SICH||key!==xkey){xs++;nF=0;kl=1;xkey=key}nF++;it.X='-X'+xs}else it.X=it.sk.X;
-    if(it.sk){const par=it.sk,n=par.rel.length,ix=n>1?String(it.k+1):'',need=3+2*n,man=!!par.relMan;
-      /* Relaiskabel automatisch, ausser es wurde von Hand gewählt oder es gibt mehrere Abgänge */
-      const kq=q=>relKq(par,q);
-      if(it.k===0){par._sp=relSplit(par);par._sp.all.forEach(c=>c.w='-W'+w++);par._cabs=par._sp.all}
-      const sp=par._sp,P=sp.P,c0=P[0][0];it.K='-K'+kn++;it.cab=c0.cab;it.adern=String(it.cab);it.qs=c0.qs;it.need=need;it.cabs=P[0].concat(sp.shared?[sp.shared]:[]);it.w=c0.w;
-      it.cond=it.k===0?['PE',par.cond[0],'N','T'+ix,'LA'+ix]:['T'+ix,'LA'+ix];
-      it.res=it.k===n-1?Math.max(...P[0].map(c=>c.res)):0;it.kl=kl;kl+=it.cond.length+it.res;
-      if(it.k===n-1){it.xgrp=[];const allC=par.rel.flatMap(x=>x.cond||[]);P.slice(1).forEach(pp=>{const res=Math.max(...pp.map(c=>c.res));it.xgrp.push({kl,cabs:pp,w:pp[0].w,cab:pp[0].cab,qs:pp[0].qs,cond:allC,res});kl+=allC.length+res});
+    if(it.sk){const par=it.sk,n=par.rel.length,ix=n>1?String(it.k+1):'';
+      /* Tobi 1.12.: Relaiskabel immer automatisch. Pro Kabel ein eigener Klemmensatz PE L N + je Relais T LA (+ Reserve); L und N der weiteren Kabel schaltschrankintern gebrückt */
+      if(it.k===0){par._sp=relSplit(par);par._sp.G.forEach(g=>g.w='-W'+w++);(par._sp.shared?[par._sp.shared]:[]).concat(par._sp.D).forEach(c=>c.w='-W'+w++);par._cabs=par._sp.G.concat(par._sp.shared?[par._sp.shared]:[],par._sp.D)}
+      const sp=par._sp,gi=sp.gOf[it.k],g=sp.G[gi];it.gi=gi;it.gFirst=g.rels[0]===it.k;it.gLast=g.rels[g.rels.length-1]===it.k;
+      it.K='-K'+kn++;it.cab=g.cab;it.adern=g.adern;it.qs=g.qs;it.need=g.need;it.w=g.w;it.cabs=it.gFirst?[g].concat(gi===0&&sp.shared?[sp.shared]:[]):[];
+      it.cond=it.gFirst?['PE',par.cond[0],'N','T'+ix,'LA'+ix]:['T'+ix,'LA'+ix];
+      it.res=it.gLast?g.res:0;it.kl=kl;if(it.gFirst)g.kl=kl;kl+=it.cond.length+it.res;
+      if(it.k===n-1){it.xgrp=[];
         it.dgrp=sp.DP.map(pp=>{const res=Math.max(...pp.map(c=>c.res)),cond=[par.cond[0],'N','PE'],g={kl,cabs:pp,w:pp[0].w,cab:pp[0].cab,qs:pp[0].qs,cond,res};kl+=cond.length+res;return g})}}
     else if(!it.rel.length&&it.liC){it.grp=it.liC.map(c=>{const g={kl,res:c.res,cond:c.cond,cols:c.cols,cabs:[{w:'-W'+w++,adern:String(c.ad),qs:'1.5'}],adern:String(c.ad),qs:'1.5',nm:c.nm,rr:c.rr||[]};g.w=g.cabs[0].w;kl+=c.cond.length+c.res;return g});it.kl=it.grp[0].kl;it.w=it.grp[0].w;it.res=it.grp[0].res}
     else if(!it.rel.length){const nC=it.cond.length,cabs=[...Array(it.abgN)].map((_,q)=>{const kb=q?((it.kab||[])[q]||{}):{},ad=kb.adern||it.adern,qs=kb.qs||it.qs;return {w:'-W'+w++,adern:ad,qs,res:Math.max(0,(+ad||0)-nC)}});
@@ -3108,14 +3126,13 @@ function vPlan(){
       <div class="sk1"><input data-sk="name" value="${esc(r.name)}" placeholder="z. B. Backofen" aria-label="Bezeichnung Stromkreis ${j+1}" autocomplete="off"${dis}>
         <span class="tag skt" id="skt-${j}"></span>${(()=>{const x=skLayout(p).list.find(y=>y.i===j);return x?fSel(p,x,dis):''})()}
         ${ed?`<button type="button" class="btn x" data-skdel="${j}" aria-label="Zeile ${j+1} löschen" title="Zeile löschen">✕</button>`:''}</div><div class="simh">${skSimHint(p,r.name)}</div>
-      <div class="sk2">${sel('pol',pol,r,'Polzahl')}${sel('char',CHAR,r,'Char.')}${sel('amp',AMP,r,'Strom')}${sel('typ',TYP,r,'Typ')}${(()=>{const nr=(r.relais||[]).length,rv=nr&&!r.relMan?{...r,adern:String(relCab(nr)),qs:'1.5'}:r,ab=+r.abg||1;return sel('adern',[['','–'],...SK_ADERN],rv,ab>1?'Adern Abg. 1':'Adern')+sel('qs',[['','–'],...SK_QS],rv,'mm²')})()}</div>
-      <div class="sk3">${!zMain||noKl(p)?'':kpSw('F:u'+r.uid,(pl.kposF||{})['u'+r.uid]==='u'?'u':'o',dis)}${!zMain?'':`<label class="m abg"><span>Kabelabgänge</span><select data-sk="abg"${dis}>${opt([['1','1 Abgang'],['2','2 Abgänge'],['3','3 Abgänge'],['4','4 Abgänge']],r.abg||'1')}</select></label>`}${(r.relais||[]).map((t,q)=>`<span class="rl"><b>K</b> ${esc(relInfo(t)[1])}${ed?`<button type="button" data-rldel="${j}:${q}" aria-label="Relais entfernen">✕</button>`:''}</span>`).join('')}
+      <div class="sk2">${sel('pol',pol,r,'Polzahl')}${sel('char',CHAR,r,'Char.')}${sel('amp',AMP,r,'Strom')}${sel('typ',TYP,r,'Typ')}${(()=>{const nr=(r.relais||[]).length,ab=+r.abg||1;if(nr)return `<label class="m"><span>Adern</span><select disabled aria-label="Adern automatisch">${opt([['','–'],...SK_ADERN],String(relCab(kGrp(r)[0])))}</select></label>`+sel('qs',[['','–'],...SK_QS],{...r,qs:relQs(r)},'mm²');return sel('adern',[['','–'],...SK_ADERN],r,ab>1?'Adern Abg. 1':'Adern')+sel('qs',[['','–'],...SK_QS],r,'mm²')})()}</div>
+      <div class="sk3">${!zMain||noKl(p)?'':kpSw('F:u'+r.uid,(pl.kposF||{})['u'+r.uid]==='u'?'u':'o',dis)}${!zMain||(r.relais||[]).length?'':`<label class="m abg"><span>Kabelabgänge</span><select data-sk="abg"${dis}>${opt([['1','1 Abgang'],['2','2 Abgänge'],['3','3 Abgänge'],['4','4 Abgänge']],r.abg||'1')}</select></label>`}${(r.relais||[]).map((t,q)=>`<span class="rl"><b>K</b> ${esc(relInfo(t)[1])}${ed?`<button type="button" data-rldel="${j}:${q}" aria-label="Relais entfernen">✕</button>`:''}</span>`).join('')}
         ${ed&&zMain?`<label class="m"><span>Relais</span><select class="rladd" data-rladd="${j}" aria-label="Relais hinzufügen"><option value="">+ Relais …</option>${RELAIS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select></label>`:''}
 </div>
-      ${(()=>{const ab=+r.abg||1,nr=(r.relais||[]).length,need=3+2*nr;let h='';
-        if(ab>1)h+=`<div class="kabq">${[...Array(ab-1)].map((_,q)=>{const kb=(r.kab||[])[q+1]||{},ad=kb.adern||r.adern||'',qq=kb.qs||r.qs||'';return `<span class="kq"><b>Abgang ${q+2}</b>${nr?`<select data-kab="${q+1}" data-f="dir" aria-label="Anschluss Abgang ${q+2}"${dis}>${opt([['','über Relais'],['1','direkt ab Sicherung']],kb.dir?'1':'')}</select>`:''}<select data-kab="${q+1}" data-f="adern" aria-label="Adern Abgang ${q+2}"${dis}>${opt([['','–'],...SK_ADERN],kb.dir?(kb.adern||'3'):ad)}</select><select data-kab="${q+1}" data-f="qs" aria-label="Querschnitt Abgang ${q+2}"${dis}>${opt([['','–'],...SK_QS],qq)}</select>${nr&&kb.dir?`<input data-kab="${q+1}" data-f="ziel" value="${esc(kb.ziel||'')}" placeholder="Ziel, z. B. Steckdose WC" aria-label="Ziel Abgang ${q+2}" style="width:180px;padding:6px 8px;font-size:13px"${dis}>`:''}</span>`}).join('')}</div>`;
-        if(nr&&(r.relMan||ab>1)){const a1=r.relMan?(+r.adern||0):relCab(nr),cabs=[a1,...[...Array(ab-1)].map((_,q)=>(r.kab||[])[q+1]||{}).filter(kb=>!kb.dir).map(kb=>r.relMan?(+(kb.adern||r.adern)||0):relCab(nr))],few=cabs.some(c=>c<need);
-          h+=`<div class="msg err">Die automatische Kabelplanung für das Relais ist ausgeschaltet, weil du das Kabel oder die Abgänge selbst gewählt hast. Jedes Kabel über das Relais braucht mindestens ${need} Adern (PE, L, N und je Relais T und LA). Ein Kabel «direkt ab Sicherung» kommt mit L, N, PE ins freie zweite Loch der L/N/PE-Klemmen.${few?' <b>Mindestens ein Kabel hat zu wenig Adern.</b>':''} ${ed?`<button type="button" class="btn small" data-relauto="${j}">Automatik wieder einschalten</button>`:''}</div>`}
+      ${(()=>{const ab=+r.abg||1,nr=(r.relais||[]).length;let h='';
+        if(nr)return relUI(r,j,ed,dis);
+        if(ab>1)h+=`<div class="kabq">${[...Array(ab-1)].map((_,q)=>{const kb=(r.kab||[])[q+1]||{},ad=kb.adern||r.adern||'',qq=kb.qs||r.qs||'';return `<span class="kq"><b>Abgang ${q+2}</b><select data-kab="${q+1}" data-f="adern" aria-label="Adern Abgang ${q+2}"${dis}>${opt([['','–'],...SK_ADERN],ad)}</select><select data-kab="${q+1}" data-f="qs" aria-label="Querschnitt Abgang ${q+2}"${dis}>${opt([['','–'],...SK_QS],qq)}</select></span>`}).join('')}</div>`;
         return h})()}
       <input class="note" data-sk="note" value="${esc(r.note||'')}" placeholder="Notiz zur Sicherung (erscheint im Schema)" aria-label="Notiz Stromkreis ${j+1}" autocomplete="off"${dis}>
       <div class="skn" id="skn-${j}"></div>
@@ -3269,7 +3286,7 @@ function skDecor(){
       if(x.nt)h.push('<span class="nt">+ N-Trenner direkt neben der Sicherung (NIN). Gerechnet mit 1 TE, der N-Trenner hat effektiv nur 0,5 TE.</span>');
       if(rl.nt){const mixd=rl.items.some(y=>!y.sk&&!y.nt);if(!mixd)h.push('<span class="warn">Hutschiene '+rl.no+': nur Sicherungen mit N-Trenner, keine Phasen- oder Etagenschiene</span>');else if(x.nt)h.push('<span class="nt">Hutschiene '+rl.no+': Phasenschiene nur für die 2-/4-poligen, diese Sicherung wird einzeln verdrahtet</span>')}
       if(rl.siem)h.push('<span class="warn">Hutschiene '+rl.no+': Etagen- und Kammschienen von '+esc(pl.hersteller||'Hersteller')+' nicht kompatibel (Siemens FI/LS)</span>');
-      if(x.rel.length){const lr=x.rel[x.rel.length-1];h.push('<span class="nt">'+x.rel.map(k=>k.K+' '+relInfo(k.t)[1]).join(', ')+' neben der Sicherung, '+(x.abgN>1?x.abgN+' Abgänge, Abgang 1 ':'ein Kabel ')+lr.cab+'×'+qsTxt(lr.qs||'1.5')+(x.relMan||x.abgN>1?' (von Hand)':' (automatisch)')+', L und N gebrückt'+(lr.res?', '+lr.res+(lr.res===1?' Reserveklemme':' Reserveklemmen'):'')+'</span>')}
+      if(x.rel.length){const sp=x._sp||relSplit(x),nG=sp.G.length,res=sp.G.reduce((a,g)=>a+g.res,0),dd=(sp.shared?[sp.shared]:[]).concat(sp.D);h.push('<span class="nt">'+x.rel.map(k=>(k.K||'K')+' '+relInfo(k.t)[1]).join(', ')+' neben der Sicherung, Kabel '+relCabTxt(sp.G.map(g=>g.rels.length),relQs(x))+' (automatisch)'+(nG>1?', L und N per '+(nG===2?'Zwillingshülse':'Drahtbrücken')+' gebrückt':'')+(res?', '+res+(res===1?' Reserveklemme':' Reserveklemmen'):'')+(dd.length?', dazu '+dd.map(c=>c.cab+'×'+qsTxt(c.qs)+' direkt'+(c.ziel?' → '+c.ziel:'')).join(', '):'')+'</span>')}
       else if(x.res)h.push('<span class="nt">Kabel hat '+x.res+(x.res===1?' Ader':' Adern')+' mehr als nötig: '+x.res+(x.res===1?' Reserveklemme':' Reserveklemmen')+'</span>');
       if(rl.rel)h.push('<span class="warn">Hutschiene '+rl.no+': Relais mit auf der Sicherungsschiene, '+(/hager/i.test(pl.hersteller||'')?'bei Hager keine Phasenschiene möglich':'Phasenschiene beim Hersteller prüfen')+'</span>')}
     if(hzWP(pl)&&HZ_RX.test(r.name||''))h.unshift('<span class="warn">Kann es sein, dass das zur Wärmepumpe gehört? Wärmepumpe bitte im Punkt '+(stepIdx('heizung')+1)+' «Heizsystem» separat eintragen, nicht im Stromkreisplan.</span>');
@@ -3616,7 +3633,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       kab2=(cb,t)=>cb.length>1&&cb.every(c=>t(c)===t(cb[0]))?'2 Kabel: '+cb.map(c=>c.w).join(' + ')+' je '+t(cb[0]):(cb.length>1?'2 Kabel: ':'')+cb.map(c=>c.w+' '+t(c)).join(' + ');
     const cond=five?['L1','L2','L3','N','PE']:['L','N','PE'];
     const rows=cond.map((c,i)=>['-X0',String(i+1),c,pl.qs?qsTxt(pl.qs)+' mm²':'offen',col[c],'-W1 Zuleitung',klZulTyp(s)?klZulTyp(s)+(c==='PE'?'-PE':c==='N'?' BU':''):'Klemmentyp folgt'])
-      .concat((noKl(s)?[]:LL.pages.flatMap(q=>q.items)).filter(it=>it.sk?it.k===0:!it.rel.length).flatMap(r=>r.sk?(()=>{const g=r.sk.rel,last=g[g.length-1],all=g.flatMap(x=>x.cond||[]).concat(Array(last.res||0).fill('Res'));return [[r.X||'-X1',r.kl+'–'+(last.kl+last.cond.length+(last.res||0)-1),('PE '+r.cond[1]+' N · '+g.length+'× T/LA'+(last.res?' · '+last.res+' Res':'')),'1,5 mm²',r.cab===5?'gn-ge br bl sw gr':'gn-ge + nummeriert',(g.map(x=>x.K).join(', ')+' ('+r.sk.f+' '+r.sk.name+')'),kab2(r.cabs||[],c=>c.cab+'×'+qsTxt(c.qs)+(c.dir?' direkt'+(c.ziel?' '+c.ziel:''):''))+(last.res?' · '+last.res+' Res.':'')],...(last.xgrp||[]).map((gp,qi)=>[r.X||'-X1',gp.kl+'–'+(gp.kl+gp.cond.length+gp.res-1),'PE '+r.cond[1]+' N · '+g.length+'× T/LA'+(gp.res?' · '+gp.res+' Res':''),qsTxt(gp.qs)+' mm²','',(g.map(x=>x.K).join(', ')+' ('+r.sk.f+' '+r.sk.name+' '+(qi+2)+'/'+r.sk._sp.P.length+')'),kab2(gp.cabs,c=>c.cab+'×'+qsTxt(c.qs))]),...(last.dgrp||[]).map(gp=>[r.X||'-X1',gp.kl+'–'+(gp.kl+gp.cond.length+gp.res-1),gp.cond.concat(Array(gp.res||0).fill('Res')).join(' '),qsTxt(gp.qs)+' mm²',cols2(gp.cond),r.sk.f+' '+r.sk.name+' direkt ab Sicherung',kab2(gp.cabs,c=>c.cab+'×'+qsTxt(c.qs)+(c.ziel?' '+c.ziel:''))])]})():(r.grp||[{kl:r.kl,res:r.res,cabs:[{w:r.w,adern:r.adern,qs:r.qs}]}]).map((gp,q,A)=>[r.X||'-X1',gp.kl+'–'+(gp.kl+(gp.cond||r.cond).length+(gp.res||0)-1),(gp.cond||r.cond).concat(Array(gp.res||0).fill('Res')).join(' '),gp.cabs.map(c=>c.qs?qsTxt(c.qs):'?').join(' + ')+' mm²',gp.cols?gp.cols.join(' '):cols2(r.cond),(r.f+' '+r.name+(A.length>1?' ('+(q+1)+'/'+A.length+')':'')),kab2(gp.cabs,c=>cabTxt(c).replace(' mm²',''))])));
+      .concat((noKl(s)?[]:LL.pages.flatMap(q=>q.items)).filter(it=>it.sk?it.k===0:!it.rel.length).flatMap(r=>r.sk?(()=>{const par=r.sk,g=par.rel,last=g[g.length-1],sp=par._sp,nG=sp.G.length;return [...sp.G.map((gg,gi)=>{const its=g.filter(x=>x.gi===gi),cond=its.flatMap(x=>x.cond||[]).concat(Array(gg.res||0).fill('Res'));return [r.X||'-X1',gg.kl+'–'+(gg.kl+cond.length-1),cond.join(' '),qsTxt(gg.qs)+' mm²',gg.cab===5?'gn-ge br bl sw gr':'gn-ge + nummeriert',its.map(x=>x.K).join(', ')+' ('+par.f+' '+par.name+')'+(gi?' · L/N '+(nG===2?'Zwillingshülse an '+par.f:'Drahtbrücke von '+(r.X||'-X1')+':'+(sp.G[gi-1].kl+1)+'/'+(sp.G[gi-1].kl+2)):''),kab2([gg].concat(!gi&&sp.shared?[sp.shared]:[]),c=>c.cab+'×'+qsTxt(c.qs)+(c.dir?' direkt'+(c.ziel?' '+c.ziel:''):''))+(gg.res?' · '+gg.res+' Res.':'')]}),...(last.dgrp||[]).map(gp=>[r.X||'-X1',gp.kl+'–'+(gp.kl+gp.cond.length+gp.res-1),gp.cond.concat(Array(gp.res||0).fill('Res')).join(' '),qsTxt(gp.qs)+' mm²',cols2(gp.cond),r.sk.f+' '+r.sk.name+' direkt ab Sicherung',kab2(gp.cabs,c=>c.cab+'×'+qsTxt(c.qs)+(c.ziel?' '+c.ziel:''))])]})():(r.grp||[{kl:r.kl,res:r.res,cabs:[{w:r.w,adern:r.adern,qs:r.qs}]}]).map((gp,q,A)=>[r.X||'-X1',gp.kl+'–'+(gp.kl+(gp.cond||r.cond).length+(gp.res||0)-1),(gp.cond||r.cond).concat(Array(gp.res||0).fill('Res')).join(' '),gp.cabs.map(c=>c.qs?qsTxt(c.qs):'?').join(' + ')+' mm²',gp.cols?gp.cols.join(' '):cols2(r.cond),(r.f+' '+r.name+(A.length>1?' ('+(q+1)+'/'+A.length+')':'')),kab2(gp.cabs,c=>cabTxt(c).replace(' mm²',''))])));
     if(hv)pl.zl.forEach((z,k)=>{if(!k)return;const zf=five&&(z.adern||'5')==='5',c=zf?['L1','L2','L3','N','PE']:['L','N','PE'],X='-X'+(k+1)+'0';
       rows.push([X,'1–'+c.length,c.join(' '),z.qs?qsTxt(z.qs)+' mm²':'offen',zf?'br sw gr bl gn-ge':'br bl gn-ge',(z.res?'-P'+(k+1)+' Reserve':'-P'+(k+1)+' '+(z.name||'')),z.res?'':'Abgang '+(z.ziel||'')]);
       (LL.ext[z.id]||[]).forEach(r=>rows.push([X.slice(0,-1)+'1',r.kl+'–'+(r.kl+r.cond.length+(r.res||0)-1),r.cond.concat(Array(r.res||0).fill('Res')).join(' '),r.qs?qsTxt(r.qs)+' mm²':'offen',cols2(r.cond),(r.f+' '+r.name),r.w+' '+cabTxt(r)]))});
@@ -3967,14 +3984,14 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       else it.cond.forEach((cn,k)=>{const x=g.xs[k];o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(it.kl+k),'tk','middle');T(x,yK+22,cn,'tk5','middle')});
       /* Reserveklemmen für überzählige Adern */
       if(!nK)for(let q=0;q<(it.res||0);q++){const lx=g.xs[g.xs.length-1],st=it.sk?12:Math.max(10,(g.xs[1]-g.xs[0])||10),x=lx+st*(q+1),nr=it.kl+it.cond.length+q;o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(nr),'tk','middle');T(x,yK+22,'Res','tk5','middle')}
-      if(it.sk&&it.k>0)return;
-      let gw=g.w,gc=g.c;if(it.sk){const grp=it.sk.rel.filter(x=>G.has(x)),lg=G.get(grp[grp.length-1]);gw=lg.x0+lg.w-g.x0;gc=(g.xs[0]+lg.xs[lg.xs.length-1])/2}
+      if(it.sk&&!it.gFirst)return;
+      let gw=g.w,gc=g.c;if(it.sk){const grp=it.sk.rel.filter(x=>x.gi===it.gi&&G.has(x)),lg=G.get(grp[grp.length-1]);gw=lg.x0+lg.w-g.x0;gc=(g.xs[0]+lg.xs[lg.xs.length-1])/2}
       for(let m=0;m<3;m++)L(gc-7,yK+35+m*3,gc+7,yK+30+m*3,'w');
       const cb=it.cabs||[];const lx2=it.sk?g.x0+2:g.xs[0]-BL-4;
       if(cb.length>1)cb.forEach((c,m)=>T(lx2,yK+34+m*10,c.w+' '+(c.cab?c.cab+'×'+qsTxt(c.qs||'1.5'):cabTxt(c).replace(' mm²',''))+(c.dir?' direkt':''),'tk2','end'));
       else if(it.sk){T(g.x0+2,yK+34,it.w,'tm','end');T(g.x0+2,yK+44,it.cab+'×'+qsTxt(it.qs||'1.5'),'tk2','end')}else{T(g.xs[0]-BL-4,yK+34,it.w,'tm','end');T(g.xs[0]-BL-4,yK+44,cabTxt(it).replace(' mm²',''),'tk2','end')}
       g={...g,w:gw};
-      const nS=it.sk?(it.sk._sp?it.sk._sp.P.length:Math.ceil(it.sk.abgN/2)):1,nm=it.sk?it.sk.name+(nS>1?' (1/'+nS+')':''):it.name;
+      const nS=it.sk?it.sk._sp.G.length:1,nm=it.sk?it.sk.name+(nS>1?' ('+it.sk.rel.filter(x=>x.gi===it.gi).map(x=>x.K).join(', ')+')':''):it.name;
       /* ganzer Sicherungsbeschrieb, nie abschneiden: bis 2 Zeilen fett, sonst kleiner und so viele Zeilen wie nötig */
       const mxB=Math.floor(g.w/7.2);let lines=wrapTxt(nm,mxB),cls='tb',st=12.5;if(lines.length>2||String(nm).split(/\s+/).some(wd=>wd.length>mxB)){lines=wrapTxt(nm,Math.floor(g.w/5.4));cls='tnm2';st=9.5}
       lines.forEach((t,m)=>T(g.x0+g.w/2,yK+60+m*st,t,cls,'middle'));nmBot=Math.max(nmBot,yK+60+(lines.length-1)*st);
@@ -3994,6 +4011,13 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
           dot(xL,yF);dot(xN,yF+8);L(xL,yF,xL,yK,'w');L(xN,yF+8,xN,yK,'wn');
           dot(xL,yJL);L(xL,yJL,xLe,yJL,'w');dot(xN,yJN);L(xN,yJN,xTe,yJN,'wn');
           dot(xPE,busY.PE);L(xPE,busY.PE,xPE,yK,'wpe')}
+        /* Tobi 1.12.: weiteres Kabel (getrennte Kabel): eigener Klemmensatz PE L N, L und N vom Kabel davor gebrückt (2 Kabel Zwillingshülse, ab 3 Drahtbrücke) */
+        if(it.gFirst&&!first){const sp=par._sp,pv=par.rel.find(x=>x.gi===it.gi-1&&x.gFirst),gp=pv&&G.get(pv),xPE=x0+rx('PE'),xL=x0+rx('L'),xN=x0+rx('N'),yBL=480,yBN=488,nG=sp.G.length;
+          const xa=gp?gp.x0+rx('L'):x0-4,xb=gp?gp.x0+rx('N'):x0-4;if(gp){dot(xa,yBL);dot(xb,yBN)}
+          L(xa,yBL,xL,yBL,'w');L(xb,yBN,xN,yBN,'wn');if(it.gi<nG-1){dot(xL,yBL);dot(xN,yBN)}L(xL,yBL,xL,yK,'w');L(xN,yBN,xN,yK,'wn');
+          dot(xPE,busY.PE);L(xPE,busY.PE,xPE,yK,'wpe');
+          const gk=sp.G[it.gi-1],tx2=nG===2?'L/N Zwillingshülse an '+par.f:'L/N Drahtbrücke von '+(par.X||'-X1')+':'+(gk.kl+1)+'/'+(gk.kl+2);
+          o.push(`<text class="tk5" transform="translate(${x0+4} ${yK-8}) rotate(-90)">${esc(tx2)}</text>`)}
         const isLast=it===grp[grp.length-1];
         if(!isLast){dot(xLA,yJL);dot(xT,yJN)}
         L(xLA,yJL,xLA,yb0+4,'w');L(xT,yJN,xT,yb0+4,'wn');
@@ -4445,6 +4469,8 @@ document.addEventListener('change',e=>{
   if(t.dataset.doc&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.docs[t.dataset.doc]=t.checked;S.prevSel=null;touchPlan('Unterlagen angepasst');render();return}
   if(t.dataset.zsel){S.zlSel=+t.value;S.prevSel=null;render();return}
   if(t.dataset.sk&&S.site&&canEdit(S.site)){skSet(t);touchPlan('Stromkreise angepasst');const r=planOf(S.site).sk[+t.closest('.sk').dataset.i];if(t.dataset.sk==='abg'||(r&&(r.relais||[]).length&&(t.dataset.sk==='adern'||t.dataset.sk==='qs')))render();return}
+  if(t.dataset.reldir&&S.site&&canEdit(S.site)){const r=planOf(S.site).sk[+t.dataset.reldir];if(!r)return;const D=relDirs(r).slice(),n=+t.value||0;while(D.length<n)D.push({adern:'3',qs:'1.5',ziel:''});r.kabD=D.slice(0,n);touchPlan('Kabel direkt ab Sicherung bei '+(r.name||'Stromkreis'));render();return}
+  if(t.dataset.kabd&&S.site&&canEdit(S.site)){const r=planOf(S.site).sk[+t.closest('.sk').dataset.i];if(!r)return;const q=+t.dataset.kabd;r.kabD=relDirs(r).map(x=>({...x}));if(!r.kabD[q])return;r.kabD[q][t.dataset.f]=t.dataset.f==='ziel'?t.value.trim():t.value;touchPlan('Kabel direkt '+(q+1)+' bei '+(r.name||'Stromkreis'));render();return}
   if(t.dataset.kab&&S.site&&canEdit(S.site)){const r=planOf(S.site).sk[+t.closest('.sk').dataset.i];if(!r)return;const q=+t.dataset.kab;r.kab=r.kab||[];r.kab[q]=r.kab[q]||{adern:r.adern,qs:r.qs};if(t.dataset.f==='dir'){r.kab[q].dir=t.value==='1';if(r.kab[q].dir){r.kab[q].adern='3';r.kab[q].qs='1.5'}}else r.kab[q][t.dataset.f]=t.value;touchPlan('Kabel Abgang '+(q+1)+' bei '+(r.name||'Stromkreis'));render();return}
   if(t.dataset.zl&&S.site&&canEdit(S.site)){const z=zlOfEl(t),k=t.dataset.zl,pl=planOf(S.site);if(!z)return;const nm='-P'+(pl.zl.indexOf(z)+1);
     if(k==='name'||k==='ziel'||k==='arch'||k==='iwb'||k==='stock'){if(k==='arch'){const old=String(z.arch||'').trim(),nw=t.value.trim(),nm0=String(z.name||'').trim();if(!nm0||nm0==='Wohnung '+old)z.name=nw?'Wohnung '+nw:''}if(k!=='name'&&k!=='ziel')z[k]=t.value.trim();touchPlan('Zähler '+nm+' angepasst');render();return}
@@ -4729,7 +4755,7 @@ document.addEventListener('click',e=>{
     const z=zlNew(S.site,act==='zlRes'),pv=[...pl.zl].reverse().find(x=>!x.res&&pl.zl.indexOf(x)>0)||null;/* Tobi 27.11.: Wohnung für Wohnung, Bezügersicherung und Querschnitt vom vorherigen Zähler als Vorschlag */if(pv){z.bez=pv.bez;z.bezA=pv.bezA;z.qs=pv.qs;z.adern=pv.adern}
     {const ri=pl.zl.findIndex(x=>x.res);if(ri>0&&!z.res)pl.zl.splice(ri,0,z);else pl.zl.push(z)}pl.step='zaehler';S.prevSel=null;S.zaMissPg=null;S.zaI=Math.max(0,zaPages(S.site).indexOf(pl.zl.indexOf(z)));touchPlan((z.res?'Reservezählerplatz':'Zähler')+' -P'+pl.zl.length+' ergänzt');render();toStepTop();return}
   if(t.dataset.zldel&&S.site&&canEdit(S.site)){const pl=planOf(S.site),j=+t.dataset.zldel,z=pl.zl[j];if(!z||j===0)return;pl.zl.splice(j,1);pl.sk.forEach(r=>{if(String(r.zl)===String(z.id))r.zl=''});S.prevSel=null;S.zaI=Math.max(0,(S.zaI||1)-1);touchPlan('Zähler -P'+(j+1)+' entfernt');render();return}
-  if(t.dataset.relauto&&S.site&&canEdit(S.site)){const r=planOf(S.site).sk[+t.dataset.relauto];if(r){r.relMan=false;r.abg='1';r.kab=[];touchPlan('Relaiskabel wieder automatisch bei '+(r.name||'Stromkreis'));render()}return}
+  if(t.dataset.relkab&&S.site&&canEdit(S.site)){const [j,g]=t.dataset.relkab.split(':'),r=planOf(S.site).sk[+j];if(r){r.relKab=g.split(',').map(Number);delete r.relMan;const nG=r.relKab.length;touchPlan('Relaiskabel bei '+(r.name||'Stromkreis')+': '+(nG===1?'Stammkabel':nG===r.relKab.reduce((a,b)=>a+b,0)?'getrennte Kabel':'gemischt')+' '+relCabTxt(r.relKab,relQs(r)));render()}return}
   if(t.dataset.rldel&&S.site&&canEdit(S.site)){const [j,q]=t.dataset.rldel.split(':').map(Number),pl=planOf(S.site),r=pl.sk[j];if(r&&r.relais){r.relais.splice(q,1);touchPlan('Relais entfernt bei '+(r.name||'Stromkreis'));render()}return}
   if(act==='toErd'&&S.site){const pl=planOf(S.site),i=zlpL(pl).findIndex(x=>x[0]==='erd');pl.step='zuleitung';if(i>=0)S.zlp=i;render();toStepTop();return}
   if(act==='siemAck'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.siemOk={gez:S.user.name,date:new Date().toLocaleDateString('de-CH')};S.prevSel=null;touchPlan('Siemens FI/LS quittiert');render();return}
@@ -4876,7 +4902,6 @@ document.addEventListener('click',e=>{
 
 const zlOfEl=t=>{const el=t.closest('[data-zi]');return el?planOf(S.site).zl[+el.dataset.zi]:null};
 function skSet(t){const pl=planOf(S.site),row=t.closest('.sk'),r=pl.sk[+row.dataset.i];if(!r)return;const k=t.dataset.sk;if(k!=='relSame'){if(r[k]===t.value)return;
-    const nr=(r.relais||[]).length;if(nr&&!r.relMan&&(k==='adern'||k==='qs'||(k==='abg'&&+t.value>1))){r.relMan=true;r.adern=String(relCab(nr));r.qs='1.5'}
     r[k]=t.value}
   if(k==='relSame'){r.relSame=t.checked;pl.changed=now();refreshPreview();return}
   if(k==='adern'||k==='qs')r.kabAuto=false;

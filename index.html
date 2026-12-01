@@ -317,7 +317,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.1523';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2111';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -347,29 +347,37 @@ const sbMail=pid=>pid+'@'+SB.dom;
 async function sbRaw(path,o={},auth=true){
   const h={apikey:SB.key,'Content-Type':'application/json',...(o.headers||{})};
   if(auth&&SB.sess&&SB.sess.access_token)h.Authorization='Bearer '+SB.sess.access_token;
-  const r=await fetch(SB.url+path,{method:o.method||'GET',headers:h,body:o.body==null?undefined:(typeof o.body==='string'?o.body:JSON.stringify(o.body))});
+  /* Tobi 01.12.: nach langer Pause (iPad im Hintergrund) hängt die erste Verbindung oft oder bricht ab -> Zeitlimit 20 s und ein zweiter Versuch */
+  const go1=async()=>{const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac&&setTimeout(()=>ac.abort(),20000);
+    try{return await fetch(SB.url+path,{method:o.method||'GET',headers:h,cache:'no-store',signal:ac?ac.signal:undefined,body:o.body==null?undefined:(typeof o.body==='string'?o.body:JSON.stringify(o.body))})}finally{if(tm)clearTimeout(tm)}};
+  let r;try{r=await go1()}catch(e){await new Promise(f=>setTimeout(f,1500));r=await go1()}
   const tx=await r.text();let js=null;try{js=tx?JSON.parse(tx):null}catch(e){js=tx}
   if(!r.ok){const m=(js&&(js.msg||js.message||js.error_description||js.error))||('Fehler '+r.status);const er=new Error(m);er.status=r.status;er.body=js;throw er}
   return js}
 function sbSetSess(js,pid){SB.sess={access_token:js.access_token,refresh_token:js.refresh_token,expires_at:js.expires_at||(Math.floor(Date.now()/1000)+(js.expires_in||3600)),pid:pid||(SB.sess&&SB.sess.pid)};sbSave()}
-async function sbFresh(){if(!SB.sess||!SB.sess.refresh_token)return;if(SB.sess.expires_at&&Date.now()/1000<SB.sess.expires_at-60)return;
-  try{const js=await sbRaw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:SB.sess.refresh_token}},false);sbSetSess(js)}catch(e){if(e.status&&e.status<500){SB.sess=null;sbSave()}throw e}}
-async function sb(path,o={}){await sbFresh();try{return await sbRaw(path,o)}catch(e){if(e.status===401&&SB.sess){SB.sess.expires_at=0;await sbFresh();return sbRaw(path,o)}throw e}}
+/* Anmelde-Token erneuern: nur ein Erneuern gleichzeitig (sonst wird dasselbe Erneuerungs-Token doppelt benutzt); Abmelden nur, wenn die Cloud das Token wirklich ablehnt (400/401), nie bei Netzproblemen */
+async function sbFresh(force){if(!SB.sess||!SB.sess.refresh_token)return;if(!force&&SB.sess.expires_at&&Date.now()/1000<SB.sess.expires_at-120)return;
+  if(SB.refP)return SB.refP;const rt=SB.sess.refresh_token;
+  SB.refP=(async()=>{try{const js=await sbRaw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:rt}},false);sbSetSess(js)}
+    catch(e){if((e.status===400||e.status===401)&&SB.sess&&SB.sess.refresh_token===rt){SB.sess=null;sbSave();SB.state='relog'}throw e}
+    finally{SB.refP=null}})();
+  return SB.refP}
+async function sb(path,o={}){await sbFresh();try{return await sbRaw(path,o)}catch(e){if(e.status===401&&SB.sess){await sbFresh(true);return sbRaw(path,o)}throw e}}
 /* Namen aus der Cloud; lokale Namen merken (für die Übernahme alter Baustellen) */
-async function cloudBoot(){
+async function cloudBoot(noPull){
   try{const ppl=await sbRaw('/rest/v1/people?select=id,name,admin,auth_uid&order=name',{},false);if(!Array.isArray(ppl))throw new Error('keine Namen');
     SB.localUsers=D.users;D.users=ppl.map(p=>({id:p.id,name:p.name,admin:!!p.admin,hash:p.auth_uid?'cloud':undefined}));SB.on=true;SB.err=''}
   catch(e){SB.on=false;SB.err=e.message||String(e)}
-  if(SB.on&&SB.sess)try{await cloudPull()}catch(e){}}
+  if(SB.on&&SB.sess&&!noPull)try{await cloudPull()}catch(e){}}
 /* alte Besitzer (lokale Namen) auf die Cloud-Namen abbilden */
 function cloudMapId(id){if(D.users.some(u=>u.id===id))return id;const lu=(SB.localUsers||[]).find(u=>u.id===id),cu=lu&&D.users.find(u=>u.name.toLowerCase()===lu.name.toLowerCase());return cu?cu.id:null}
 const siteRow=s=>{const d=JSON.parse(JSON.stringify(s));delete d.dirty;return {id:s.id,owner:s.owner,data:d,updated_at:s.updated||now()}};
 async function cloudPush(s){await sb('/rest/v1/sites?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[siteRow(s)]})}
 const pushT={};
-function cloudQueue(s){if(!SB.on||!SB.sess)return;const id=s.id;clearTimeout(pushT[id]);pushT[id]=setTimeout(async()=>{const cur=D.sites.find(x=>x.id===id);if(!cur)return;
+function cloudQueue(s){if(!SB.on||!SB.sess)return;const id=s.id;clearTimeout(pushT[id]);pushT[id]=setTimeout(async()=>{delete pushT[id];const cur=D.sites.find(x=>x.id===id);if(!cur)return;
   try{await cloudPush(cur);if(cur.dirty){delete cur.dirty;save()}cloudStat('ok')}catch(e){cur.dirty=1;save();cloudStat('err',e)}},1200)}
-function cloudStat(k,e){SB.state=k;const el=$('#cloudInfo');if(el)el.innerHTML=cloudTxt();if(k==='err'&&e)console.warn('Cloud',e)}
-const cloudTxt=()=>!SB.on?'<span class="tag">nur auf diesem Gerät</span>':SB.state==='err'?'<span class="tag" style="background:#fde8e6;color:#b42318">Cloud nicht erreichbar, lokal gespeichert</span>':'<span class="tag ok">Cloud verbunden</span>';
+function cloudStat(k,e){if(SB.state==='relog'&&!SB.sess)k='relog';SB.state=k;if(k==='err')cloudRetry();const el=$('#cloudInfo');if(el)el.innerHTML=cloudTxt();if(k==='err'&&e)console.warn('Cloud',e)}
+const cloudTxt=()=>SB.state==='relog'?'<span class="tag" style="background:#fde8e6;color:#b42318">Cloud-Anmeldung abgelaufen, bitte abmelden und neu anmelden (lokal gespeichert)</span>':!SB.on?(SB.sess?'<span class="tag" style="background:#fff4d6;color:#7a5600">Verbinde mit der Cloud …</span>':'<span class="tag">nur auf diesem Gerät</span>'):SB.state==='err'?'<span class="tag" style="background:#fde8e6;color:#b42318">Cloud nicht erreichbar, lokal gespeichert · verbinde neu …</span>':SB.state==='sync'?'<span class="tag" style="background:#fff4d6;color:#7a5600">Verbinde mit der Cloud …</span>':'<span class="tag ok">Cloud verbunden</span>';
 /* Baustellen holen, lokale Änderungen (offline oder alte Geräte-Daten) hochladen */
 async function cloudPull(){
   if(!SB.on||!SB.sess)return false;
@@ -388,6 +396,26 @@ async function cloudLogin(u,pw,isNew){
     sbSetSess(js,u.id);await sb('/rest/v1/rpc/claim_person',{method:'POST',body:{p_id:u.id}});u.hash='cloud'}
   else{const js=await sbRaw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:sbMail(u.id),password:pw}},false);sbSetSess(js,u.id)}
   await cloudPull()}
+/* Tobi 01.12.: Cloud regelmässig und beim Zurückkehren in die App automatisch neu verbinden (ohne Neuladen).
+   Auf «Meine Baustellen» werden die Baustellen neu geholt; in einer offenen Baustelle nur liegengebliebene Änderungen hochgeladen und das Token erneuert. */
+let syncBusy=false,syncLast=0,retryT=null,retryN=0;
+function cloudRetry(){if(retryT)return;const d=[5,10,20,40,60][Math.min(retryN,4)]*1000;retryN++;retryT=setTimeout(()=>{retryT=null;cloudSync(true)},d)}
+async function cloudSync(force){
+  if(syncBusy||document.hidden)return;if(!force&&Date.now()-syncLast<15000)return;
+  if(!SB.sess)return;
+  syncBusy=true;syncLast=Date.now();const was=SB.state,wasOn=SB.on;
+  try{
+    if(!SB.on){await cloudBoot(true);if(!SB.on)throw new Error(SB.err||'Cloud nicht erreichbar')}
+    await sbFresh();
+    const pend=Object.keys(pushT).some(id=>pushT[id]);
+    if(S.screen==='liste'&&!pend){const ch=await cloudPull();if((ch||was!=='ok')&&S.screen==='liste'){const sl=$('#siteList');if(sl)sl.innerHTML=siteListHTML()}}
+    else{const dirty=D.sites.filter(s=>s.dirty&&!pushT[s.id]);for(const s of dirty){await cloudPush(s);delete s.dirty}if(dirty.length)save();cloudStat('ok')}
+    if(SB.state!=='err'){retryN=0;if(retryT){clearTimeout(retryT);retryT=null}}
+  }catch(e){cloudStat('err',e)}
+  finally{syncBusy=false;if(!wasOn&&SB.on&&S.screen==='liste'){render();return}if(was!==SB.state){const el=$('#cloudInfo');if(el)el.innerHTML=cloudTxt()}}}
+const cloudWake=()=>{if(!document.hidden){retryN=0;cloudSync(true)}};
+document.addEventListener('visibilitychange',cloudWake);window.addEventListener('focus',cloudWake);window.addEventListener('online',cloudWake);window.addEventListener('pageshow',e=>{if(e.persisted)cloudWake()});
+setInterval(()=>cloudSync(false),60*1000);
 async function cloudLogout(){if(SB.sess){try{await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}}SB.sess=null;sbSave()}
 /* WP-Schema-Bilder in der Cloud (Speicher «wp») */
 async function cloudWpPut(key,arr){if(!SB.on||!SB.sess)return;try{await sb('/storage/v1/object/wp/'+encodeURIComponent(key)+'.json',{method:'POST',headers:{'x-upsert':'true'},body:JSON.stringify(arr)})}catch(e){cloudStat('err',e)}}

@@ -119,6 +119,7 @@ input:disabled,select:disabled{opacity:1;background:var(--bg);color:var(--ink);-
 .zlflow{stroke:#f2c200;stroke-width:3.2;fill:none;stroke-dasharray:7 7;animation:zlflow 1.1s linear infinite}
 .zlcab{stroke:#6b5a3a;stroke-width:5;fill:none;stroke-linecap:round}
 .zlpop{animation:zlpop .7s ease-out both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes filsblink{0%,40%,80%{background:#ffd5d5;border-color:#e5484d;box-shadow:0 0 0 3px #e5484d55}20%,60%,100%{background:inherit}}.filsblink{animation:filsblink 1.6s ease}
 @keyframes zlflow{to{stroke-dashoffset:-14}}
 .zlmove{animation:zlmove .9s ease-in-out both}
 @keyframes zlmove{from{transform:translate(var(--dx),var(--dy))}to{transform:none}}
@@ -317,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-01.2157';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-01.2200';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1273,7 +1274,7 @@ const NB_SEL=['IWB Industrielle Werke Basel','Primeo Netz AG','EBL Genossenschaf
 const NB_LIST=['IWB Industrielle Werke Basel','Primeo Energie','EBL Genossenschaft Elektra Baselland','AEW Energie AG','BKW Energie AG','CKW AG','EKZ Elektrizitätswerke des Kantons Zürich','Netze BW GmbH','ED Netze GmbH','bnNETZE GmbH'];
 const qsNum=q=>parseFloat(String(q).replace(',','.'))||0;
 const qsTxt=q=>String(q).replace('.',',');
-function planOf(s){if(s.plan&&!s.plan.klAbg)s.plan.klAbg='ja';if(!s.plan)s.plan={step:'unterlagen',qs:'',adern:'5',nb:'',nbAuto:false,material:false,revs:[]};const pl=s.plan;if(!pl.revs)pl.revs=[];if(!pl.docs)pl.docs={deck:false,toc:false,klemmen:false,bau:true};if(!Array.isArray(pl.sk))pl.sk=[];if(pl.step==='produkte')pl.step='stromkreise';if(!Array.isArray(pl.zl)||!pl.zl.length)pl.zl=[{id:1,name:'',res:false,bez:pl.bez||(s.norm==='VDE'?'NH':'DZ'),bezA:pl.bezA||'',qs:'',adern:pl.adern||'5',ziel:''}];pl.zl[0].res=false;if(s.art==='HV'&&s.geb!=='EFH'&&pl.allg==null&&pl.zl[0].bezA)pl.allg='ja';if(pl.resAns==null&&pl.zl.some(z=>z.res))pl.resAns=String(pl.zl.filter(z=>z.res).length);if(s.geb==='MFH'&&!(zlEv(pl)&&pl.allg==='nein')&&(!pl.zl[0].name||pl.zl[0].name==='Gesamtzähler'))pl.zl[0].name='Allgemein';/* Tobi 29.11.: EFH hat keinen Allgemeinzähler, -P1 heisst dort Gesamtzähler */if(s.art==='HV'&&s.geb==='EFH'&&pl.zl[0]&&(!String(pl.zl[0].name||'').trim()||pl.zl[0].name==='Allgemein'))pl.zl[0].name='Gesamtzähler';pl.isUV=s.art!=='HV';pl.isMFH=s.geb==='MFH';pl.isEFH=s.geb==='EFH';if(s.art==='HV'){/* Tobi 30.11.: HV = Zählerschrank bis 80 A Zählerabgänge, es gibt keine HV ohne Zähler mehr. Alte «Nein» (Etagenverteiler) -> Einspeisung von anderer Verteilung */if(pl.zs!=='ja'){if(pl.zs==='nein'&&s.geb!=='EFH'&&!pl.zlHerk)pl.zlHerk='zs';pl.zs='ja'}if(s.geb!=='EFH'&&pl.step==='hvart')pl.step='gehaeuse';if(s.geb==='EFH'&&pl.zlHerk==='zs')pl.zlHerk='';/* Tobi 27.11.: Schaltschrankbauer nur mit Zählern im Schrank, sonst auch Selbstbau */pl.gehaeuse=pl.hvSelbst==='ja'&&hvSelbstOk(pl)?'hersteller':'alu';pl.montage='AP';if(zExt(pl))pl.zlHerk=pl.zOrt;pl.adern='5';/* Tobi 27.11.: HV-Zuleitung immer 5-adrig */if(s.geb==='EFH'&&pl.zs==='nein')pl.zs='';/* Tobi 29.11.: alte Bestätigung einmalig auf neue Prüfsumme umstellen (ging durchs Anschauen verloren) */if(pl.zlConf&&!pl.zlConfN){pl.zlConfN=1;if(zlpL(pl).slice(0,-1).every(x=>zlpOk(pl,x[0])))pl.zlConf=zlSig(pl)}}else{pl.adern='5';/* Tobi 29.11.: 1-phasige UV gibt es nicht mehr, immer 5-adrig */if(pl.montage==='UP')pl.gehaeuse='hersteller'}return pl}
+function planOf(s){if(s.plan&&!filsDone().has(s.plan)){filsDone().add(s.plan);filsUp(s.plan)}if(s.plan&&!s.plan.klAbg)s.plan.klAbg='ja';if(!s.plan)s.plan={step:'unterlagen',qs:'',adern:'5',nb:'',nbAuto:false,material:false,revs:[]};const pl=s.plan;if(!pl.revs)pl.revs=[];if(!pl.docs)pl.docs={deck:false,toc:false,klemmen:false,bau:true};if(!Array.isArray(pl.sk))pl.sk=[];if(pl.step==='produkte')pl.step='stromkreise';if(!Array.isArray(pl.zl)||!pl.zl.length)pl.zl=[{id:1,name:'',res:false,bez:pl.bez||(s.norm==='VDE'?'NH':'DZ'),bezA:pl.bezA||'',qs:'',adern:pl.adern||'5',ziel:''}];pl.zl[0].res=false;if(s.art==='HV'&&s.geb!=='EFH'&&pl.allg==null&&pl.zl[0].bezA)pl.allg='ja';if(pl.resAns==null&&pl.zl.some(z=>z.res))pl.resAns=String(pl.zl.filter(z=>z.res).length);if(s.geb==='MFH'&&!(zlEv(pl)&&pl.allg==='nein')&&(!pl.zl[0].name||pl.zl[0].name==='Gesamtzähler'))pl.zl[0].name='Allgemein';/* Tobi 29.11.: EFH hat keinen Allgemeinzähler, -P1 heisst dort Gesamtzähler */if(s.art==='HV'&&s.geb==='EFH'&&pl.zl[0]&&(!String(pl.zl[0].name||'').trim()||pl.zl[0].name==='Allgemein'))pl.zl[0].name='Gesamtzähler';pl.isUV=s.art!=='HV';pl.isMFH=s.geb==='MFH';pl.isEFH=s.geb==='EFH';if(s.art==='HV'){/* Tobi 30.11.: HV = Zählerschrank bis 80 A Zählerabgänge, es gibt keine HV ohne Zähler mehr. Alte «Nein» (Etagenverteiler) -> Einspeisung von anderer Verteilung */if(pl.zs!=='ja'){if(pl.zs==='nein'&&s.geb!=='EFH'&&!pl.zlHerk)pl.zlHerk='zs';pl.zs='ja'}if(s.geb!=='EFH'&&pl.step==='hvart')pl.step='gehaeuse';if(s.geb==='EFH'&&pl.zlHerk==='zs')pl.zlHerk='';/* Tobi 27.11.: Schaltschrankbauer nur mit Zählern im Schrank, sonst auch Selbstbau */pl.gehaeuse=pl.hvSelbst==='ja'&&hvSelbstOk(pl)?'hersteller':'alu';pl.montage='AP';if(zExt(pl))pl.zlHerk=pl.zOrt;pl.adern='5';/* Tobi 27.11.: HV-Zuleitung immer 5-adrig */if(s.geb==='EFH'&&pl.zs==='nein')pl.zs='';/* Tobi 29.11.: alte Bestätigung einmalig auf neue Prüfsumme umstellen (ging durchs Anschauen verloren) */if(pl.zlConf&&!pl.zlConfN){pl.zlConfN=1;if(zlpL(pl).slice(0,-1).every(x=>zlpOk(pl,x[0])))pl.zlConf=zlSig(pl)}}else{pl.adern='5';/* Tobi 29.11.: 1-phasige UV gibt es nicht mehr, immer 5-adrig */if(pl.montage==='UP')pl.gehaeuse='hersteller'}return pl}
 const initials=n=>String(n||'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join('').slice(0,3);
 /* Netzbetreiber: zuerst was auf diesem Gerät für die PLZ gemerkt wurde, sonst sichere Regel (Basel-Stadt = IWB) */
 function guessNB(s){
@@ -1690,6 +1691,13 @@ function autoKab(r){if(r.kabAuto===false)return;r.adern=+r.pol>=3?'5':'3';const 
 function skNew(s){const pl=planOf(s),l=pl.sk[pl.sk.length-1];const r=l?{zl:l.zl,pol:l.pol,char:l.char,amp:l.amp,typ:l.typ,adern:l.adern||'',qs:l.qs||'',kabAuto:true,name:''}:{pol:'1',char:s.norm==='VDE'?'B':'C',amp:s.norm==='VDE'?'16':'13',typ:'FILS',adern:'3',qs:s.norm==='VDE'?'2.5':'1.5',kabAuto:true,name:''};if(s.art==='HV')r.zl=zlSelId(s);autoKab(r);return r}
 const siemOn=pl=>!!(pl.siem&&pl.siemOk);
 /* NIN: 1- und 3-polige LS brauchen einen N-Trenner direkt daneben */
+/* Tobi 01.12.: FI/LS gibt es nur 2- oder 4-polig. 1-polig -> 2-polig, 3-polig -> 4-polig, überall im Plan (Stromkreise, Heizsystem, Smart Home). Rückgabe: Anzahl Umstellungen */
+function filsUp(o,d){let ch=0;if(!o||typeof o!=='object'||(d|0)>8)return 0;
+  if(Array.isArray(o)){o.forEach(x=>ch+=filsUp(x,(d|0)+1));return ch}
+  if(o.typ==='FILS'&&(String(o.pol)==='1'||String(o.pol)==='3')){o.pol=String(+o.pol+1);ch++}
+  Object.keys(o).forEach(k=>{if(k.length>3&&k.endsWith('Pol')){const pre=k.slice(0,-3),ty=o[pre+'Typ']||(()=>{try{return (HZ_DEF[pre]||[])[3]}catch(_){return ''}})();if(ty==='FILS'&&(String(o[k])==='1'||String(o[k])==='3')){o[k]=String(+o[k]+1);ch++}}
+    const v=o[k];if(v&&typeof v==='object'&&!(typeof v==='string'))ch+=filsUp(v,(d|0)+1)});return ch}
+function filsDone(){return filsDone.s||(filsDone.s=new WeakSet())}
 const needsNT=(s,r)=>s&&s.norm==='NIN'&&r.typ==='LS'&&(+r.pol===1||+r.pol===3);
 /* TE = Polzahl (+1 N-Trenner). Siemens-Extra: FI/LS 1P+N nur 1 TE */
 function teOf(s,pl,r){const p=+r.pol;if(r.typ==='FILS'&&p<=2&&siemOn(pl))return 1;return p+(needsNT(s,r)?1:0)}
@@ -2143,9 +2151,9 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
   let ph=0,phz=null;
   const res=pl.resOff?0:Math.max(10,+pl.resPct||10)/100,cap=RAIL_TE;
   list.forEach((r,n)=>{r.f='-F'+(n+1);const p=+r.pol;if(phz!==r.zid){phz=r.zid;ph=0}r.nt=needsNT(s,r);r.siem=r.typ==='FILS'&&p<=2&&siemOn(pl);r.te=teOf(s,pl,r);
-    r.cond=p===4?['L1','L2','L3','N','PE']:p===3?(r.nt||r.typ==='FILS'?['L1','L2','L3','N','PE']:['L1','L2','L3','PE']):[r.zf?['L1','L2','L3'][ph++%3]:'L','N','PE'];
+    r.cond=p===4?['L1','L2','L3','N','PE']:p===3?(r.nt?['L1','L2','L3','N','PE']:['L1','L2','L3','PE']):[r.zf?['L1','L2','L3'][ph++%3]:'L','N','PE'];
     if(r.liC)r.cond=r.cond.concat(r.liC[0].cond.slice(r.liB||3));
-    /* Tobi 01.12.: FI/LS 1-/3-polig = 1P+N / 3P+N (Material 2P/4P), N läuft durch das Gerät und liegt unten auf einer Klemme (nie «Res») */r.nN=r.typ==='FILS'&&(p===1||p===3);r.poles=r.nN?p+1:p;r.rel=(r.relais||[]).map((t,k)=>({t,k,te:relInfo(t)[3],sk:r,same:true}))});
+    r.poles=p===1?1:p;r.rel=(r.relais||[]).map((t,k)=>({t,k,te:relInfo(t)[3],sk:r,same:true}))});
   /* Hutschienen à 12 TE zuerst ganz gefüllt, Rest auf die letzte Schiene; Relais standardmässig auf eigenen Schienen */
   const rails=[];const newRail=(kind,zid)=>{const r={no:rails.length+1,used:0,items:[],kind,zid,nt:false,siem:false,rel:false};rails.push(r);return r};
   let cur=null;
@@ -4090,7 +4098,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       if(r.poles>1){const yc=yD+6+36*0.22;L(xs[0]-BL*0.75,yc,xs[r.poles-1]-BL*0.75,yc,'cpl')}
       /* Bezeichnung direkt links neben der Sicherung */
       const tx=xs[0]-BL-12;let ly=yD+12;const lab=(t,cl)=>{T(tx,ly,t,cl,'end');ly+=12};
-      lab(r.f,'tb');lab((r.typ==='FILS'?'FI-LS ':r.typ==='LS'?'LS ':'? ')+(r.char||'?'),r.hzOpen&&(!r.typ||!r.char)?'tred':'tk3');lab(r.amp?r.amp+' A':'? A',r.amp?'tk3':'tred');if(r.siem)lab('Siemens','tm');if(+r.pol<3)lab(r.cond[0],'ta');lab((r.polMiss?'?':r.pol)+'-polig'+(r.nN?' + N':''),r.polMiss?'tred':'tm');
+      lab(r.f,'tb');lab((r.typ==='FILS'?'FI-LS ':r.typ==='LS'?'LS ':'? ')+(r.char||'?'),r.hzOpen&&(!r.typ||!r.char)?'tred':'tk3');lab(r.amp?r.amp+' A':'? A',r.amp?'tk3':'tred');if(r.siem)lab('Siemens','tm');if(+r.pol<3)lab(r.cond[0],'ta');lab((r.polMiss?'?':r.pol)+'-polig',r.polMiss?'tred':'tm');
       if(r.nt)lab('+ N-Trenner','tm');if(r.hzOpen)wrapTxt(r.hzTxt,17).forEach(l=>lab(l,'tred'));
       {const rl=railOf(r.rail);if(rl.nt||rl.siem||rl.rel)T(tx,ly+4,'⚠','twarn','end')}
       if(hasRel){
@@ -4974,6 +4982,15 @@ function showNewVer(){if($('#newVer'))return;const d=document.createElement('div
 async function checkVersion(){try{const v=await newestV();if(v&&v!==APP_V)showNewVer()}catch(e){}}
 try{$('#appV').textContent=APP_V}catch(e){}
 checkVersion();setInterval(checkVersion,2*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});window.addEventListener('pageshow',checkVersion);window.addEventListener('focus',checkVersion);
+/* Tobi 01.12.: FI/LS 1-/3-polig automatisch auf 2-/4-polig umstellen, Polzahl kurz rot aufblinken */
+document.addEventListener('change',e=>{const t=e.target;if(!S.site||t.tagName!=='SELECT'||!canEdit(S.site))return;
+  if(!filsUp(planOf(S.site)))return;
+  const at=[...t.attributes].filter(a=>a.name.startsWith('data-')).map(a=>'['+a.name+'="'+CSS.escape(a.value)+'"]').join(''),rowSel=t.closest('.sk')?'.sk[data-i="'+t.closest('.sk').dataset.i+'"]':'';
+  planOf(S.site).changed=now();persistSite();render();
+  const fl=()=>{let el=null;try{el=document.querySelector((rowSel?rowSel+' ':'')+'select'+at)}catch(_){}const box=el&&(el.closest('.sk2')||el.closest('.row')||el.parentNode.parentNode);if(!box)return;
+    [...box.querySelectorAll('select')].filter(x=>/pol/i.test([...x.attributes].filter(a=>a.name.startsWith('data-')).map(a=>a.name+'='+a.value).join(' '))).forEach(x=>{x.classList.add('filsblink');setTimeout(()=>x.classList.remove('filsblink'),1800)})};
+  /* Ansicht wird evtl. nochmals neu gezeichnet: Blinken danach erneut anwenden, solange es nicht sichtbar ist */
+  const t0=Date.now(),iv=setInterval(()=>{if(Date.now()-t0>1500){clearInterval(iv);return}if(!document.querySelector('.filsblink'))fl()},60);fl()});
 })();
 </script>
 </body>

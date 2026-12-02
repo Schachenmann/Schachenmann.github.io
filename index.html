@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1033';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1035';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1867,6 +1867,7 @@ const LITZE={'6':{nr:'113 104 100',art:'T-Litze 6 mm²',net:1.27,bru:2.64},'10':
 /* Sammel- und Etagenschienen. Nur Hager-UV (Herstellerverteiler) bis 10 mm². Ab 16 mm² gibt es das Thema hier nicht */
 const BUS_P={
   S4:{nr:'805 998 364',art:'Kammschiene KDS463A Gabel 10 mm² 3× L1L2L3N',kurz:'KDS463A',net:12.16,bru:22.10},
+  S416:{nr:'804 998 214',art:'Kammschiene KDN480A Gabel 16 mm² 4P L1L2L3N 80 A (12 Geräte)',kurz:'KDN480A',net:15.15,bru:27.55},
   S2:{nr:'805 998 074',art:'Kammschiene KDS563A Gabel 10 mm² 6× L1N-L2N-L3N',kurz:'KDS563A',net:12.16,bru:22.10},
   E44:{nr:'805 998 304',art:'Etagenschiene KCF663S L/R 4P zu 4P',kurz:'KCF663S',net:21.70,bru:39.45},
   E444:{nr:'805 998 324',art:'Etagenschiene KCF668S L/R 4P 3 Reihen',kurz:'KCF668S',net:27.89,bru:50.70},
@@ -1892,7 +1893,7 @@ function busPlan(s,L,fresh,noFix){
     else if(!bus.length)o.why=devs.length?'nur Sicherungen mit N-Trenner':'leer';
     else if(rl.siem){o.typ='SIEM';o.part='SIEM'}
     else if(bus.some(x=>+x.pol===3)){o.why='3-polige ohne N-Trenner: keine passende Kammschiene'}
-    else{o.typ=rl.big?'4P':'2P';o.part=rl.big?'S4':'S2'}
+    else{o.typ=rl.big?'4P':'2P';o.part=rl.big?(qs10(pl)?'S4':'S416'):'S2'}/* Tobi 02.12.: bei 16 mm² 4P-Kammschiene KDN480A */
     o.n2=bus.filter(x=>+x.pol<3).length;{let n=0;for(const x of rl.items){if(x.sk||x.nt)break;n++}o.lead=n;const ls=rl.items[rl.items.length-1];o.endOk=rl.used>=RAIL_TE&&!!ls&&!ls.sk&&!ls.nt;o.full=rl.used>=RAIL_TE&&rl.items.every(x=>!x.sk&&!x.nt);o.occ=Array(RAIL_TE).fill(null);let q=0;rl.items.forEach(x=>{const t=x.sk?'rel':x.nt?'nt':x.siem?'siem':+x.pol>=3?'b4':'b2';for(let i=0;i<(x.te||1)&&q<RAIL_TE;i++)o.occ[q++]=t});o.used=Math.min(RAIL_TE,rl.used);o.occL=o.occ.slice();o.al='l'}o.on=!!o.part;return o});
   const sig=rails.map(r=>r.no+(r.typ||'-')+r.zid).join(',');
   const ov=!fresh&&pl.bus&&pl.bus.sig===sig?pl.bus:{off:{},et:{},sd:{},lz:{}};const osd=ov.sd||{},opp=x=>x==='l'?'r':'l',sdT=x=>x==='l'?'links':'rechts';
@@ -1959,7 +1960,7 @@ function busPlan(s,L,fresh,noFix){
   const nLz=rails.filter(r=>r.feed==='LITZE').length;return {rails,ets,msgs,parts,sig,side,etOn,nLz,lz,bru:parts.reduce((a,x)=>a+x.bru*x.n,0),net:parts.reduce((a,x)=>a+x.net*x.n,0)}}
 function busSet(fn){const s=S.site,pl=planOf(s),B=busPlan(s,null,false,true);if(!pl.bus||pl.bus.sig!==B.sig)pl.bus={sig:B.sig,off:{},et:{},sd:{},lz:{}};pl.bus.sd=pl.bus.sd||{};pl.bus.lz=pl.bus.lz||{};fn(pl.bus)}
 /* 2D-Ansicht: Klemmen oben, Sicherungsschienen mit Sammel- und Etagenschienen, Klemmen unten. Teile anklickbar */
-function bus2D(s,raw){
+function bus2D(s,raw){if(dispoAct(s)&&dspCab(s).v)return dispoSVG(s,raw,true);
   const pl=planOf(s),L=skLayout(s),B=busPlan(s,L),TE=24,W=12*TE,mx=250,rowH=104,side=B.side,ed=!raw&&canEdit(s);
   const CL=mx-50,CR=mx+W+50;/* Schrank innen */
   const ks=klStrips(s).filter(k=>k.mm||k.offen||k.X==='-X0'),kU=ks.filter(k=>klPos(pl,k.X)==='unten'),kO=ks.filter(k=>klPos(pl,k.X)!=='unten');
@@ -2180,7 +2181,7 @@ function dspKlUI(p,pl,dis){const P=dspPlaceOf(p),man=pl.dspKl||{},sd=x0Side(pl);
       <div class="seg" role="group">${X==='-X0'?sideB(X,'l',sd==='l','Links')+sideB(X,'r',sd==='r','Rechts'):sideB(X,'l',b.side==='l','Links')+sideB(X,'r',b.side==='r','Rechts')}</div></div>`}).join('')+`</div>`;
   if(Object.keys(man).length)h+=`<p class="sub"><button type="button" class="btn link" data-dkl-reset="1"${dis}>Alle Klemmblöcke wieder automatisch setzen</button></p>`;
   return h}
-function dispoSVG(s,raw){
+function dispoSVG(s,raw,bus){
   /* massstäblich (Tobi 02.12.): 1 mm = 4/3 px, Feld 250 mm breit, Reihe 150 mm hoch, Schrank B × H wie Hager-Katalog */
   const D=dispoData(s),C=dspCab(s),TE=24,pmm=TE/18,P=DSP_P,out=[];
   const N=C.N||dspNeed(s),L=dspL(C,N);
@@ -2199,7 +2200,7 @@ function dispoSVG(s,raw){
   const rev=D.side==='r';
   /* Schrank: Gehäuse, blaue Hager-Kante, Rahmen */
   out.push(`<rect x="${X0}" y="${Y0}" width="${CW}" height="${CH}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/><rect x="${X0}" y="${Y0}" width="${CW}" height="5" fill="#2f78c4"/><rect x="${X0+10*pmm}" y="${Y0+10*pmm}" width="${CW-20*pmm}" height="${CH-20*pmm}" fill="#fafaf8" stroke="#a9aeb4"/>`);
-  const P2=dspPlace(s,D,L,N),{KR,dslot,dev}=P2;
+  const P2=dspPlace(s,D,L,N),{KR,dslot,dev}=P2,BP=busOn(s)&&D.L.rails.length?busPlan(s,D.L):null,G={};
   /* Klemmraum über die ganze Breite */
   if(L.kr){const kx1=fx(0),kx2=fx(F-1)+FW;out.push(`<rect x="${kx1+2}" y="${ry(0)+2}" width="${kx2-kx1-4}" height="${L.kr*P-4}" fill="#eef0f2" stroke="#c3c7cc"/>`)}
   for(let f=0;f<F;f++){const x=fx(f);out.push(`<rect x="${x+2}" y="${ry(L.kr)+2}" width="${FW-4}" height="${(R-L.kr)*P-4}" fill="#f4f4f1" stroke="#c3c7cc"/>`)}
@@ -2209,17 +2210,46 @@ function dispoSVG(s,raw){
   /* Geräte: Feld für Feld von oben nach unten (bei -X0 rechts von rechts nach links) */
   dev.forEach((rl,i)=>{const sl=dslot[i];if(!sl)return;const S2={x:fx(sl.f),y:ry(sl.r)},x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
-    let x=x0;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
+    const br=BP&&BP.rails[rl.no-1],off=br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,w:rl.used*TE,teeth:[]};let x=x0+off;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
       if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,sk:true}));
-      else{const nt=it.nt?.5:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS',siem:it.siem}));if(nt)out.push(devH(x+dw,yy,TE/2,{top:'N',ntr:true}))}
-      x+=w});out.push(free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
+      else{const nt=it.nt?.5:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS',siem:it.siem}));if(!it.nt||1){const nq=it.siem?2:Math.max(np,te-nt);for(let q=0;q<nq;q++)gq.teeth.push(x+(q+.5)*dw/nq)}if(nt)out.push(devH(x+dw,yy,TE/2,{top:'N',ntr:true}))}
+      x+=w});out.push(off?free(x0,0,12-rl.used,yy):free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
+  /* Tobi 02.12.: Schritt Schienen zeigt das Dispo-Bild mit Kamm- und Etagenschienen */
+  const ovl=[];if(bus&&BP){const ed=!raw&&canEdit(s),g=(act,attrs,inner,tip)=>ed?`<g data-act="${act}" ${attrs} style="cursor:pointer"><title>${esc(tip)}</title>${inner}</g>`:inner,
+    ico=(x,y,on)=>ed?`<rect x="${x}" y="${y}" width="14" height="14" rx="2" fill="${on?'#b42318':'#2e7d32'}"/><text x="${x+7}" y="${y+11}" text-anchor="middle" class="b2t" style="fill:#fff;font-size:10px">${on?'✕':'+'}</text>`:'';
+    const by=q=>q.yy+P/2-DSP_DH/2+2+DSP_DH-11;
+    BP.rails.forEach(br=>{const q=G[br.no];if(!q)return;const y=by(q),lx=q.x+FW-m;
+      if(!br.part){ovl.push(`<text x="${lx}" y="${q.yy+P-22}" text-anchor="end" class="b2s" style="fill:#777">keine Kammschiene (${esc(br.why)})</text>`);return}
+      const P3=BUS_P[br.part],on=br.on,t=q.teeth.length?q.teeth:[q.x0+12],x1=Math.min(...t)-9,x2=Math.max(...t)+9;let h='';
+      if(on){/* Tobi 02.12.: Hager-Kammschiene wie Foto KDS563A/KDS463A/KDN480A: weisser Isolierkörper, Kupfergabeln (U) in die unteren Klemmen, Phasen aufgedruckt */
+        const ph=br.typ==='4P'?['L1','L2','L3','N']:['L1','N','L2','N','L3','N'];
+        t.forEach(tx=>{h+=`<path d="M${(tx-3.4).toFixed(1)} ${y+4}V${y-6}h2.2v6.5h2.4V${y-6}h2.2V${y+4}z" fill="#c9824a" stroke="#8a5424" stroke-width=".5"/>`});
+        h+=`<rect x="${x1}" y="${y+3}" width="${x2-x1}" height="15" rx="1.5" fill="#f4f5f6" stroke="#8e949a" stroke-width=".8"/><rect x="${x1}" y="${y+3}" width="3.5" height="15" fill="#dcdfe2" stroke="#8e949a" stroke-width=".5"/><rect x="${x2-3.5}" y="${y+3}" width="3.5" height="15" fill="#dcdfe2" stroke="#8e949a" stroke-width=".5"/>`;
+        t.forEach((tx,j)=>{h+=`<text x="${tx.toFixed(1)}" y="${y+9.2}" text-anchor="middle" style="font:700 4.4px sans-serif;fill:#333">${ph[j%ph.length]}</text>`});
+        if(x2-x1>60)h+=`<text x="${x1+6}" y="${y+16}" style="font:700 4.6px sans-serif;fill:#1a1a1a">:hager <tspan style="font-weight:400">${esc(P3.kurz)}</tspan></text>`}
+      else h+=`<rect x="${x1}" y="${y+3}" width="${x2-x1}" height="11" fill="none" stroke="#b42318" stroke-dasharray="5 4"/>`;
+      h+=ico(Math.min(x2+4,q.x+FW-18),y+1,on)+`<text x="${lx}" y="${q.yy+P-8}" text-anchor="end" class="b2s" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz)+' · '+P3.nr:'Kammschiene entfernt'}</text>`;
+      ovl.push(g('busTog',`data-no="${br.no}"`,h,on?'Kammschiene entfernen':'Kammschiene wieder einsetzen'))});
+    BP.ets.filter(()=>BP.etOn).forEach(e=>{const a=G[e.a],b=G[e.b];if(!a||!b)return;const P3=BUS_P[e.part],on=e.on,blk=e.blk;
+      if(a.f!==b.f){ovl.push(`<text x="${a.x+m}" y="${a.yy+P-22}" class="b2s" style="fill:#b42318">Hutschiene ${e.a} und ${e.b} in verschiedenen Feldern: Litzenbrücke</text>`);return}
+      const sd=e.side,vx=sd==='l'?a.x+5:a.x+FW-19,y1=by(a)+2,y2=by(b)+17,col=on?'#8e949a':'#b42318';
+      /* Tobi 02.12.: Etagenschiene wie Foto KCF863L: weisser Isolierkörper, Kupferstifte am Armende in die Kammschiene */
+      let h=`<rect x="${vx}" y="${y1}" width="14" height="${y2-y1}" rx="3" fill="${on?'#f4f5f6':'none'}" stroke="${col}" stroke-width=".9" ${on?'':'stroke-dasharray="5 4"'}/>`;
+      if(on){h+=`<line x1="${vx+4}" y1="${y1+4}" x2="${vx+4}" y2="${y2-4}" stroke="#dcdfe2" stroke-width="1.4"/><line x1="${vx+10}" y1="${y1+4}" x2="${vx+10}" y2="${y2-4}" stroke="#dcdfe2" stroke-width="1.4"/>`;
+        [a,b].forEach(q=>{const yy=by(q)+5,T=q.teeth.length?q.teeth:[q.x0],ax=sd==='l'?vx+14:Math.max(...T)+9,aw=sd==='l'?Math.min(...T)-9-(vx+14):vx-ax;if(aw>0){h+=`<rect x="${ax}" y="${yy}" width="${aw}" height="10" fill="#f4f5f6" stroke="#8e949a" stroke-width=".7"/>`;const px=sd==='l'?ax+aw-1:ax-5;h+=`<rect x="${px}" y="${yy+2.5}" width="6" height="5" fill="#c9824a" stroke="#8a5424" stroke-width=".5"/>`}})}
+      h+=`<text transform="translate(${sd==='l'?vx-3:vx+17} ${(y1+y2)/2}) rotate(-90)" text-anchor="middle" class="b2t" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz):blk?'nicht möglich':'gelöscht'}</text>`;
+      if(!blk)h+=ico(vx,(y1+y2)/2+12,on);
+      ovl.push(blk?h:g('etTog',`data-no="${e.a}"`,h,on?'Etagenschiene löschen (dann Litzenbrücke)':'Etagenschiene wieder einsetzen'))})}
   /* freie Hutschienen ohne Klemmen */
   KR.forEach(k=>{if(k.z==='f'&&!k.it.length){const S2={x:fx(k.f),y:ry(k.r)};out.push(din(S2.x+6,S2.x+FW-6,S2.y)+tag(S2.x+m,S2.y,'frei'))}});
   const VW=X0+CW+30,HH=Y0+CH+16;
   const t1=v?(v.eig?'':'Hager univers ')+v.typ+(v.B?' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'')+' · offen von vorne':(C.up?'Unterputz-Feldverteiler folgen':'Kein passender Hager-Feldverteiler')+' · offen von vorne';
   const cab=`<text x="${X0}" y="${Y0-14}" class="b2b">${esc(t1)}</text>`;
-  if(raw)return {inner:cab+out.join(''),VW,H:HH,D,C};
-  return `<svg class="b2d dsp" viewBox="0 0 ${VW} ${HH}" width="100%" role="img" aria-label="Dispo-Bild Verteiler offen von vorne"><style>.b2b{font:700 13px sans-serif}.b2s{font:11px sans-serif}.b2t{font:700 8px sans-serif}</style>${cab}${out.join('')}</svg>`}
+  if(raw)return {inner:cab+out.join('')+ovl.join(''),VW,H:HH,D,C};
+  const st='<style>.b2b{font:700 13px sans-serif}.b2s{font:11px sans-serif}.b2t{font:700 8px sans-serif}</style>',base=`<svg class="b2d dsp" viewBox="0 0 ${VW} ${HH}" width="100%" role="img" aria-label="Dispo-Bild Verteiler offen von vorne">${st}${cab}${out.join('')}</svg>`;
+  if(!bus)return base;
+  /* Schienen-Schritt: Dispo-Bild als Bild (schnell am iPhone), nur Kamm-/Etagenschienen als klickbare Ebene darüber */
+  return `<div style="position:relative">${svgImg(base)}<svg viewBox="0 0 ${VW} ${HH}" style="position:absolute;left:0;top:0;width:100%;height:100%" role="img" aria-label="Kamm- und Etagenschienen">${st}${ovl.join('')}</svg></div>`}
 /* Liste: was sitzt wo (Namen stehen nicht im Bild, damit nichts überlappt) */
 function dispoList(s){const D=dispoData(s),o=[];if(D.ein.length)o.push(['Einspeisung',D.ein.map(e=>e.f+' '+e.txt)]);
   D.L.rails.forEach(rl=>o.push(['Hutschiene '+rl.no,rl.items.length?rl.items.map(it=>it.sk?(it.K||'K')+' Relais '+((relInfo(it.t)||[])[0]||'')+' zu '+it.sk.f:(it.f+' '+(it.char||'')+(it.amp||'')+' '+(it.name||'').trim()+(it.nt?' + N-Trenner':'')).replace(/\s+/g,' ')):['leer (Reserve)']]));
@@ -2394,8 +2424,8 @@ function busBody(p,pl,dis){if(canEdit(p))pl.busSeen=true;const B=busPlan(p),tile
   <div class="tiles two-col">${tile('big4','o','Oben','auf der obersten Sicherungsschiene')}${tile('big4','u','Unten','auf der untersten Sicherungsschiene')}</div>
   <div class="legend">Einspeisung -X0</div>
   <div class="tiles two-col">${tile('x0Side','l','Links','Etagenschienen links')}${tile('x0Side','r','Rechts','Etagenschienen rechts')}</div>
-  ${shSel(planOf(p))?'<div class="sub" style="margin:6px 0">Mit Smart Home gibt es keine 2D-Verteileransicht (Stromschienen werden trotzdem gerechnet).</div>':`<div class="legend">2D-Ansicht</div>
-  <div class="b2wrap">${bus2D(p)}</div>`}
+  ${shSel(planOf(p))?'<div class="sub" style="margin:6px 0">Mit Smart Home gibt es keine 2D-Verteileransicht (Stromschienen werden trotzdem gerechnet).</div>':`<div class="legend">2D-Ansicht${dispoAct(p)?' (wie Dispo-Bild)':''}</div>
+  <div class="b2wrap${dispoAct(p)?' dspw':''}">${bus2D(p)}</div>`}
   ${busEdit(p,B,dis)}
   ${edited&&canEdit(p)?'<div><button type="button" class="btn small" data-act="busReset">Vorschlag wiederherstellen</button></div>':''}
   <div id="busMsgs">${busMsgs(B)}</div>

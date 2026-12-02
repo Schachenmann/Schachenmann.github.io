@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1123';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1135';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2304,7 +2304,16 @@ const dspPrTxt=(pl,v)=>{const q=dspPrice(pl,v);if(!q)return '';if(q.src==='liste
 /* Tobi 02.12.: freie TE-Reserve im gewählten Schrank, nur Hutschienen für Sicherungen (ohne Klemmen-Hutschienen) */
 function dspRes(s,C){if(!C||!C.v||!C.L)return null;const pl=planOf(s),D=(C.N||dspNeed(s)).D,cap=Math.max(0,C.L.dR)*C.L.F*RAIL_TE;
   const used=D.L.rails.filter(r=>r.kind!=='res').reduce((a,r)=>a+(+r.used||0),0)+D.ein.reduce((a,e)=>a+(+e.te||0),0),free=cap-used;
-  return {cap,used,free,pct:cap?free/cap:0,req:pl.resOff?0:Math.max(10,+pl.resPct||10)/100}}
+  return {cap,used,free,pct:cap?free/cap:0,req:pl.resOff?0:Math.max(20,+pl.resPct||20)/100}}
+/* Tobi 02.12.: Reserve gut sichtbar. Unter der Vorgabe (mind. 20 %) rot, mit Auswahl grösserer Schrank (innerhalb der max. Masse) oder so lassen (quittieren) */
+function dspResUI(p,pl,C,dis){const R=dspRes(p,C);if(!R||!R.cap)return '';const pc=Math.round(R.pct*100),rq=Math.round(R.req*100),f1=n=>String(Math.round(n*10)/10).replace('.',',');
+  if(R.free<0)return `<div class="msg err" style="margin-top:8px">Achtung: ${esc(C.v.typ)} ist zu klein. Platz für Sicherungen ${R.cap} TE, gebraucht ${f1(R.used)} TE.</div>`;
+  const ok=!R.req||R.pct>=R.req,ack=pl.resAck&&pl.resAck.typ===C.v.typ?pl.resAck:null;
+  const line=`<b>Reserve ${esc(C.v.typ)}: ${pc} %</b> · Platz für Sicherungen ${R.cap} TE, belegt ${f1(R.used)} TE, frei ${f1(R.free)} TE${R.req?' · Vorgabe mind. '+rq+' %':''}`;
+  if(ok)return `<div class="msg ok" style="margin-top:8px">${line}</div>`;
+  if(ack)return `<div class="msg info" style="margin-top:8px">${line}<br>Reserve unter ${rq} % quittiert von ${esc(ack.gez)} am ${esc(ack.date)}.</div>`;
+  const big=(C.fits||[]).filter(x=>x.v.typ!==C.v.typ).map(x=>({x,r:dspRes(p,{v:x.v,L:x.L,N:C.N})})).filter(o=>o.r&&o.r.free>=0&&o.r.pct>=R.req)[0];
+  return `<div class="msg err" style="margin-top:8px">${line}<br>Die Reserve von ${rq} % wird nicht eingehalten. Das ist nur ein Hinweis.<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${big?`<button type="button" class="btn primary" data-dsp="${esc(big.x.v.typ)}"${dis}>Grösseren Schrank nehmen: ${esc(big.x.v.typ)} (${Math.round(big.r.pct*100)} % Reserve)</button>`:''}<button type="button" class="btn" data-act="resAck" data-typ="${esc(C.v.typ)}"${dis}>So lassen (Hinweis quittieren)</button></div>${big?'':'<div class="sub" style="margin-top:6px">In den maximalen Massen gibt es keinen hinterlegten Hager-Verteiler mit genug Reserve.</div>'}</div>`}
 function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div class="msg info">Unterputz: Die Hager-Unterputz-Feldverteiler folgen. Das Dispo-Bild zeigt vorerst nur die Hutschienen ohne Schrank.</div>';
   const M=dspMax(pl),mx=M.B||M.H||M.T?'Maximale Masse: '+[M.B?'B '+M.B:'',M.H?'H '+M.H:'',M.T?'T '+M.T:''].filter(Boolean).join(' · ')+' mm (Schritt Gehäuse).':'Keine maximalen Masse eingegeben (freiwillig im Schritt Gehäuse).';
   const card=(v,on,sub)=>`<button type="button" class="tile" data-dsp="${esc(v.typ)}" aria-pressed="${on}"${dis}><b>${esc(v.typ)}${v.kr?' · mit Klemmraum':''}</b><span>${dspSz(v)} · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen à 12 TE</span><span>E-Nr. ${esc(v.enr)} · ${dspPrTxt(pl,v)}</span>${sub?`<span>${sub}</span>`:''}</button>`;
@@ -2319,7 +2328,7 @@ function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div
     const N=C.N||dspNeed(p),st=v=>{if((M.B&&v.B>M.B)||(M.H&&v.H>M.H)||(M.T&&v.T>M.T))return ['zu gross für die maximalen Masse','#8a6d00'];if(!dspLay(N,v).ok)return ['zu klein','#b42318'];if(v.kr&&!N.abg)return ['passt, Klemmraum aber nicht nötig','#1d6b34'];return ['passt','#1d6b34']};
     const L2=FWB.map(v=>({v,s:st(v)})).sort((a,b)=>(a.s[0].startsWith('passt')?0:1)-(b.s[0].startsWith('passt')?0:1)||a.v.H*a.v.B-b.v.H*b.v.B);
     h+=`<div class="legend">Hager-Verteiler suchen</div><p class="sub">Z. B. bei einem kleinen Verteiler mit Abgangsklemmen einen normalen Verteiler ohne Klemmraum nehmen: Die Klemmen kommen dann auf die obersten Hutschienen.</p><label class="f"><input type="search" data-dsq="1" value="${esc(DSP_QS)}" placeholder="Typ, E-Nr. oder Mass, z. B. FWB42S, 822 140 224, 650" autocomplete="off"></label><div class="dspl">${L2.map(({v,s:[t,c]})=>`<button type="button" class="dspi" data-dsp="${esc(v.typ)}" data-q="${esc((v.typ+' '+v.enr+' '+v.enr.replace(/ /g,'')+' '+v.B+'x'+v.H+' '+v.B+' '+v.H+(v.kr?' klemmraum n3':' ohne klemmraum')).toLowerCase())}" aria-pressed="${v.typ===cur&&pl.vtDsp!=='eigen'}"${dis}><b>${esc(v.typ)}</b><span>${v.B} × ${v.H} × ${v.T} mm · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen${v.kr?' · Klemmraum':''} · E-Nr. ${esc(v.enr)}</span><span style="color:${c};font-weight:700">${t}</span></button>`).join('')}</div><p class="sub dspl0" style="display:none">Nichts gefunden. Dann «Eigenen Schrank eingeben»: Typ, E-Nr. und Preis vom Grosshändler abschreiben.</p>`}
-  {const R=dspRes(p,C);if(R&&R.free<0)h+=`<div class="msg err">Achtung: ${esc(C.v.typ)} ist zu klein. Platz für Sicherungen ${R.cap} TE, gebraucht ${String(Math.round(R.used*10)/10).replace('.',',')} TE.</div>`;else if(R)h+=R.cap?`<p class="sub" style="margin-top:6px"><b>Reserve ${esc(C.v.typ)}:</b> Platz für Sicherungen ${R.cap} TE, belegt ${String(Math.round(R.used*10)/10).replace('.',',')} TE, frei ${String(Math.round(R.free*10)/10).replace('.',',')} TE (${Math.round(R.pct*100)} %)${R.req?' · verlangt mind. '+Math.round(R.req*100)+' %':''}.</p>${R.req&&R.pct<R.req&&R.free>=0?`<div class="msg err">Achtung: In ${esc(C.v.typ)} bleiben nur ${Math.round(R.pct*100)} % Reserve frei, verlangt sind ${Math.round(R.req*100)} %. Bitte einen grösseren Verteiler wählen.</div>`:''}`:''}
+  h+=dspResUI(p,pl,C,dis);
   if(C.v&&C.v.eig&&C.L&&!C.L.ok)h+=`<div class="msg err">Der eigene Schrank ist zu klein: Es braucht ${C.N.dev} Hutschienen für Geräte${C.N.ko.length?' plus Klemmen oben':''}. Bitte Felder und Reihen prüfen.</div>`;
   if(pl.vtDsp&&pl.vtDsp!=='eigen')h+=`<p class="sub"><button type="button" class="btn link" data-dsp=""${dis}>Zurück zur Empfehlung der App</button></p>`;
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},f=(k,l,t,ph)=>`<label class="f c2">${l}<input ${t==='n'?'type="number" inputmode="decimal" min="0" step="any"':'type="text"'} data-vte="${k}" value="${esc(e[k]??'')}" placeholder="${ph||''}"${dis}></label>`;
@@ -2465,7 +2474,7 @@ function ntSepOk(s,L0,L1){const k=L=>L.rails.filter(r=>r.kind!=='res').length;
   const C=dspCab(s);if(!C||!C.v||!C.L||C.up)return L1.rails.length<=L0.rails.length;
   const pl=planOf(s),ein=dispoData(s).ein,cap=Math.max(0,C.L.dR)*C.L.F*RAIL_TE,need=(ein.length?1:0)+L1.rails.filter(r=>r.kind!=='res').length;
   if(need>Math.max(0,C.L.dR)*C.L.F)return false;
-  const used=L1.rails.filter(r=>r.kind!=='res').reduce((a,r)=>a+(+r.used||0),0)+ein.reduce((a,e)=>a+(+e.te||0),0),req=pl.resOff?0:Math.max(10,+pl.resPct||10)/100;
+  const used=L1.rails.filter(r=>r.kind!=='res').reduce((a,r)=>a+(+r.used||0),0)+ein.reduce((a,e)=>a+(+e.te||0),0),req=pl.resOff?0:Math.max(20,+pl.resPct||20)/100;
   return cap>0&&(cap-used)/cap>=req}
 function skLayout0(s){
   const pl=planOf(s),five=(pl.adern||'5')==='5';
@@ -2481,7 +2490,7 @@ function skLayout0(s){
   {const FM=pl.fMan||{},blk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp;
     list.filter(r=>FM[r.fKey]).sort((a,b)=>FM[a.fKey]-FM[b.fKey]).forEach(r=>{const from=list.indexOf(r);list.splice(from,1);let to=Math.max(0,Math.min(list.length,FM[r.fKey]-1));const bi=list.map((x,i)=>blk(x)===blk(r)?i:-1).filter(i=>i>=0);if(bi.length)to=Math.max(bi[0],Math.min(bi[bi.length-1]+1,to));else to=from;list.splice(to,0,r)})}
   let ph=0,phz=null;
-  const res=pl.resOff?0:Math.max(10,+pl.resPct||10)/100,cap=RAIL_TE;
+  const res=pl.resOff?0:Math.max(20,+pl.resPct||20)/100,cap=RAIL_TE;
   list.forEach((r,n)=>{r.f='-F'+(n+1);const p=+r.pol;if(phz!==r.zid){phz=r.zid;ph=0}r.nt=needsNT(s,r);r.siem=r.typ==='FILS'&&p<=2&&siemOn(pl);r.te=teOf(s,pl,r);
     r.cond=p===4?['L1','L2','L3','N','PE']:p===3?(r.nt?['L1','L2','L3','N','PE']:['L1','L2','L3','PE']):[r.zf?['L1','L2','L3'][ph++%3]:'L','N','PE'];
     if(r.liC)r.cond=r.cond.concat(r.liC[0].cond.slice(r.liB||3));
@@ -2496,6 +2505,14 @@ function skLayout0(s){
   const rels=list.flatMap(r=>r.rel);
   if(pl.relSame){rels.forEach(x=>{let rl=rails.find(q=>q.zid===x.sk.zid&&q.used+x.te<=cap);if(!rl)rl=newRail('sk',x.sk.zid);x.rail=rl.no;rl.used+=x.te;rl.items.push(x);rl.rel=true})}
   else{let rr=null;rels.forEach(x=>{if(!rr||rr.used+x.te>cap||rr.zid!==x.sk.zid)rr=newRail('rel',x.sk.zid);x.rail=rr.no;rr.used+=x.te;rr.items.push(x)})}
+  /* Tobi 02.12.: N-Trenner-Sicherungen zuerst auf freie Plätze einer Relais-Schiene (links, Relais rechts) statt einer neuen Hutschiene, wenn danach mind. 60 % der Schiene an die Sammelschiene kann */
+  if(/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein'){
+    rails.filter(R=>R.kind==='sk').forEach(R=>{const nts=R.items.filter(x=>!x.sk&&x.nt),oth=R.items.filter(x=>!x.sk&&!x.nt);if(!nts.length)return;
+      const onlyMoved=!oth.length&&nts.every(x=>x._ntS),worth=oth.length&&!oth.some(x=>+x.pol===3)&&!R.items.some(x=>x.sk)&&oth.length/(oth.length+nts.length)>=0.6;if(!onlyMoved&&!worth)return;
+      const te=nts.reduce((a,x)=>a+x.te,0),T=rails.find(q=>q.kind==='rel'&&q.zid===R.zid&&q.used+te<=cap);if(!T)return;
+      R.items=R.items.filter(x=>!nts.includes(x));R.used-=te;R.nt=R.items.some(x=>x.nt);T.items=nts.concat(T.items);T.used+=te;T.nt=true;T.fu=true;ntMoved=true});
+    for(let k=rails.length-1;k>=0;k--)if(rails[k].kind==='sk'&&!rails[k].items.length)rails.splice(k,1);
+    rails.forEach((R,i)=>{R.no=i+1;R.items.forEach(it=>it.rail=R.no)})}
   /* Schemaseiten: 8 Plätze, eine Sicherung samt ihren Relais bleibt zusammen, sonst Zusatzseite */
   const SL=8,pages=[];let pg=null;
   /* Tobi 2.12.: pro Seite nur ein Klemmblock. Block (-X) schon hier bestimmen (gleiche Regel wie unten), neuer Block = neue Seite */
@@ -2533,7 +2550,7 @@ function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtDspS','vtEig','vtPr','dspKl'],extras:['siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtDspS','vtEig','vtPr','dspKl','resAck'],extras:['siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -3647,7 +3664,7 @@ function teBox(s,pl,dis){
   ${(()=>{const ku=klUnten(s);return row('Platz total',tf(u.place+ku.rails*12)+' TE: '+tf(u.sichTE+u.relTE)+' TE belegt, '+tf(u.resTE)+' TE Reserve'+(u.free-u.resTE>0?', '+tf(u.free-u.resTE)+' TE zusätzlich frei':'')+(ku.rails?', '+ku.rails*12+' TE Hutschiene für Klemmen unten':''),'sum')})()}</table>
   <div class="row" style="gap:14px;flex-wrap:wrap">
     <label class="chk"><input type="checkbox" data-ex="res" ${pl.resOff?'':'checked'}${dis}> Reserve einplanen</label>
-    ${pl.resOff?'':`<label class="chk">mind. <input type="number" class="pct" data-ex="resPct" min="10" step="5" value="${pct}"${dis}> %</label>`}
+    ${pl.resOff?'':`<label class="chk">mind. <input type="number" class="pct" data-ex="resPct" min="20" step="5" value="${pct}"${dis}> %</label>`}
   </div>
   ${pl.gehaeuse==='alu'?'':`<label class="f" style="max-width:340px">4-polige Sicherungen
     <select data-pl="big4"${dis}>${opt([['o','auf der obersten Sicherungsschiene'],['u','auf der untersten Sicherungsschiene']],pl.big4==='u'?'u':'o')}</select></label>
@@ -4978,8 +4995,8 @@ document.addEventListener('change',e=>{
   if(t.dataset.legc&&S.site){const k=t.dataset.legc,v=t.checked;if(canEdit(S.site)){const pl=planOf(S.site);pl.leg=Object.assign({},pl.leg,{[k]:v});touchPlan('Sicherungslegende angepasst');persistSite()}else S.legLoc=Object.assign({},S.legLoc,{[k]:v});render();return}
   if(t.dataset.ex==='litzeMag'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.litzeMag=t.checked;touchPlan('Litze '+(t.checked?'aus dem Magazin':'auf Kommission'));render();return}
   if((t.dataset.ex==='res'||t.dataset.ex==='resPct'||t.dataset.ex==='relSame')&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.ex;
-    if(k==='res')pl.resOff=!t.checked;if(k==='relSame')pl.relSame=t.checked;if(k==='resPct')pl.resPct=Math.max(10,Math.round(+t.value||10));
-    touchPlan(k==='relSame'?'Relais '+(t.checked?'auf Sicherungsschienen':'auf eigene Schiene'):'Reserve '+(pl.resOff?'abgewählt':(pl.resPct||10)+' %'));render();return}
+    if(k==='res')pl.resOff=!t.checked;if(k==='relSame')pl.relSame=t.checked;if(k==='resPct')pl.resPct=Math.max(20,Math.round(+t.value||20));
+    touchPlan(k==='relSame'?'Relais '+(t.checked?'auf Sicherungsschienen':'auf eigene Schiene'):'Reserve '+(pl.resOff?'abgewählt':Math.max(20,+pl.resPct||20)+' %'));render();return}
   if((t.dataset.ex==='hsA'||t.dataset.ex==='hsE')&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl[t.dataset.ex]=t.value;touchPlan('Hauptschalter '+hsTxt(pl));render();return}
   if(t.dataset.ex==='hs'&&S.site&&canEdit(S.site)&&S.site.art!=='HV'){const pl=planOf(S.site);pl[t.dataset.ex]=t.checked;S.prevSel={step:pl.step,idx:pagesOf(S.site).findIndex(q=>q.kind==='einspeisung')};touchPlan('Hauptschalter'+(t.checked?' ergänzt':' entfernt'));render();return}
   if(t.dataset.wpfile&&t.files&&t.files[0]&&S.site&&canEdit(S.site)){const st=$('#wpStat'),site=S.site;if(st)st.innerHTML='<div class="msg info">PDF wird eingelesen …</div>';
@@ -5198,6 +5215,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.relkab&&S.site&&canEdit(S.site)){const [j,g]=t.dataset.relkab.split(':'),r=planOf(S.site).sk[+j];if(r){r.relKab=g.split(',').map(Number);delete r.relMan;const nG=r.relKab.length;touchPlan('Relaiskabel bei '+(r.name||'Stromkreis')+': '+(nG===1?'Stammkabel':nG===r.relKab.reduce((a,b)=>a+b,0)?'getrennte Kabel':'gemischt')+' '+relCabTxt(r.relKab,relQs(r)));render()}return}
   if(t.dataset.rldel&&S.site&&canEdit(S.site)){const [j,q]=t.dataset.rldel.split(':').map(Number),pl=planOf(S.site),r=pl.sk[j];if(r&&r.relais){r.relais.splice(q,1);touchPlan('Relais entfernt bei '+(r.name||'Stromkreis'));render()}return}
   if(act==='toErd'&&S.site){const pl=planOf(S.site),i=zlpL(pl).findIndex(x=>x[0]==='erd');pl.step='zuleitung';if(i>=0)S.zlp=i;render();toStepTop();return}
+  if(act==='resAck'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.resAck={typ:t.dataset.typ,gez:S.user.name,date:new Date().toLocaleDateString('de-CH')};touchPlan('Reserve unter Vorgabe quittiert');render();return}
   if(act==='siemAck'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl.siemOk={gez:S.user.name,date:new Date().toLocaleDateString('de-CH')};S.prevSel=null;touchPlan('Siemens FI/LS quittiert');render();return}
   if(t.dataset.skdel&&S.site&&canEdit(S.site)){const pl=planOf(S.site),r=pl.sk[+t.dataset.skdel];pl.sk.splice(+t.dataset.skdel,1);touchPlan('Stromkreis '+((r&&r.name)||'')+' entfernt');render();return}
   if(act==='saveNow'){if(S.site&&canEdit(S.site)){persistSite();t.textContent='Gespeichert ✓';setTimeout(()=>{if(t.isConnected)t.textContent='Speichern'},1800)}return}

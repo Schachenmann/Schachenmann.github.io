@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0717';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0727';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2046,25 +2046,49 @@ function dispoData(s){const pl=planOf(s),L=skLayout(s),side=x0Side(pl),KM=dispoK
   const ks=klStrips(s).filter(k=>k.mm||k.offen||k.X==='-X0');
   const klRows=arr=>{const rows=[];let r=null;arr.forEach(k=>{const te=Math.max(1,k.mm?klTE(k.mm):2);if(!r||r.te+te>12){r={te:0,it:[]};rows.push(r)}r.it.push({...k,te,x:r.te,T:KM[k.X]||[]});r.te+=te});if(side==='r')rows.forEach(r=>{if(r.it.some(k=>k.X==='-X0'))r.it.forEach(k=>k.x=12-k.x-k.te)});return rows};
   const ein=[];if(spdOnP(pl)){const Q=SPD_PROD[spdKey(pl)];ein.push({f:'-F0',bot:'SPD',te:(Q&&Q.te)||4,np:4,spd:1,txt:'Überspannungsschutz '+(Q?Q.kurz:'(Produkt offen)')})}
-  if(pl.hs){const a=hsA2(pl);ein.push({f:'-Q1',bot:a?a+' A':'',te:4,np:4,hs:1,txt:'Hauptschalter '+(hsTxt(pl)||'(Strom offen)')})}
+  if(pl.hs){const a=hsA2(pl);ein.push({f:'-Q1',bot:a?a+' A':'',te:3.5,np:4,hs:1,typ:(hsProd(pl)||{}).t?(hsProd(pl).t).replace('HAB','HAB '):'',txt:'Hauptschalter '+(hsTxt(pl)||'(Strom offen)')})}
   if(side==='r')ein.reverse();
   return {pl,L,side,ko:klRows(ks.filter(k=>klPos(pl,k.X)!=='unten')),ku:klRows(ks.filter(k=>klPos(pl,k.X)==='unten')),ein,alu:busAlu(s),sh:shSel(pl)}}
-/* Reiheneinbaugerät im Hager-Look: weisses Gehäuse, Klemmen oben/unten, Beschriftungsfeld, dunkler Kipphebel, Schaltstellungsanzeige, «hager» */
-function devH(x,y,w,o){const TE=24,np=Math.max(1,o.np||1),T=y+10,H=70,big=w>TE;let h='';
-  h+=`<rect x="${x+.6}" y="${T}" width="${w-1.2}" height="${H}" rx="1.5" fill="${o.spd?'#e9ebee':'#f4f4f1'}" stroke="#8e949a" stroke-width=".8"/>`;
-  [T+1,T+H-15].forEach(yy=>{h+=`<rect x="${x+1.6}" y="${yy}" width="${w-3.2}" height="14" fill="#e3e3df"/>`;for(let q=0;q<np;q++){const cx=x+(q+.5)*w/np;h+=`<rect x="${(cx-4).toFixed(1)}" y="${yy+2}" width="8" height="5" rx="1" fill="#3b3f44"/><circle cx="${cx.toFixed(1)}" cy="${yy+10}" r="2.3" fill="#cfd3d7" stroke="#6f757c" stroke-width=".5"/><line x1="${(cx-1.6).toFixed(1)}" y1="${yy+10}" x2="${(cx+1.6).toFixed(1)}" y2="${yy+10}" stroke="#555" stroke-width=".7"/>`}});
-  /* erhöhte Front mit Beschriftungsfeld */
-  h+=`<rect x="${x+2.2}" y="${T+16}" width="${w-4.4}" height="${H-32}" rx="1" fill="${o.spd?'#f1f2f4':'#fbfbf9'}" stroke="#c9ccd0" stroke-width=".6"/>`;
-  h+=`<rect x="${x+3}" y="${T+17}" width="${w-6}" height="9" fill="#fff" stroke="#d6d9dc" stroke-width=".5"/><text x="${x+w/2}" y="${T+24.2}" text-anchor="middle" class="b2t" style="font-size:${big?8:6.6}px">${esc(o.top||'')}</text>`;
-  if(o.spd){/* Steckmodule mit Statusfenster */for(let q=0;q<np;q++){const mx=x+q*w/np;h+=`<rect x="${(mx+2.5).toFixed(1)}" y="${T+28}" width="${(w/np-5).toFixed(1)}" height="20" rx="1" fill="#d9dcdf" stroke="#9aa0a6" stroke-width=".5"/><rect x="${(mx+w/np/2-3).toFixed(1)}" y="${T+31}" width="6" height="5" fill="#3aa655"/>`}
-    h+=`<text x="${x+w/2}" y="${T+H-19}" text-anchor="middle" class="b2t" style="font-size:7px">${esc(o.bot||'')}</text>`;return h}
-  const lw=np>1?w-12:Math.min(9,w-10),lx=x+w/2-lw/2,lc=o.lever||'#2b2e33';
-  h+=`<rect x="${lx-1.5}" y="${T+27}" width="${lw+3}" height="12" rx="1" fill="#55595e"/><rect x="${lx}" y="${T+28}" width="${lw}" height="7" rx="1" fill="${lc}"/><rect x="${lx}" y="${T+28}" width="${lw}" height="2" fill="${o.hs?'#d0312d':'#5a5e64'}"/>`;
-  if(!o.nt)h+=`<rect x="${x+3.5}" y="${T+41}" width="4" height="3.5" fill="#d0312d"/>`;
-  if(o.fi)h+=`<circle cx="${x+w-7}" cy="${T+44}" r="3" fill="#c9ccd0" stroke="#7d838a" stroke-width=".5"/><text x="${x+w-7}" y="${T+46.1}" text-anchor="middle" class="b2t" style="font-size:4.6px">T</text>`;
-  h+=`<text x="${x+w/2}" y="${T+53}" text-anchor="middle" class="b2t" style="font-size:${big?8:6.6}px">${esc(o.bot||'')}</text>`;
-  if(!o.nt||o.hs)h+=`<text x="${x+w/2}" y="${T+45}" text-anchor="middle" style="font:italic 700 ${big?5.6:4.6}px sans-serif;fill:#0b5ea8">hager</text>`;
-  return h}
+/* Reiheneinbaugeräte massstäblich (1 TE = 18 mm = 24 px, Höhe 85 mm), Aussehen nach Tobis Fotos 02.12.: Hager LS/FI-LS, Hager HAB Drehschalter, DEHNguard rot.
+   y = Oberkante der Reihe (150 mm), Hutschiene in der Mitte, Gerät um die Schiene zentriert. Bezeichnung (-F3) auf Schildchen über dem Gerät */
+const DSP_P=200,DSP_DH=113;
+function devH(x,y,w,o){const np=Math.max(1,o.np||1),H=DSP_DH,T=y+DSP_P/2-H/2+2,pw=w/np;let h='';
+  const ttl=o.hs&&o.bot?o.top+' · '+o.bot:o.top,lbl=o.top?`<rect x="${x+1.5}" y="${T-15}" width="${w-3}" height="11" rx="1" fill="#fff" stroke="#9aa0a6" stroke-width=".5"/><text x="${x+w/2}" y="${T-6.7}" text-anchor="middle" class="b2t">${esc(ttl)}</text>`:'';
+  const screw=(cx,cy,r,bg)=>`<circle cx="${cx.toFixed(1)}" cy="${cy}" r="${r}" fill="${bg||'#33373b'}"/><circle cx="${cx.toFixed(1)}" cy="${cy}" r="${(r*.62).toFixed(2)}" fill="#c9cdd1" stroke="#6f757c" stroke-width=".4"/><line x1="${(cx-r*.5).toFixed(1)}" y1="${cy-r*.3}" x2="${(cx+r*.5).toFixed(1)}" y2="${cy+r*.3}" stroke="#555" stroke-width=".7"/>`;
+  if(o.spd){/* DEHNguard: rotes Unterteil mit Klemmen L1 L2 L3 N oben, PE unten, 4 rote Steckmodule mit weissem Etikett und grünem Fenster */
+    h+=`<rect x="${x+.6}" y="${T}" width="${w-1.2}" height="${H}" rx="2" fill="#d42430" stroke="#7d0a1c" stroke-width=".8"/><rect x="${x+1.5}" y="${T+2}" width="${w-3}" height="7" fill="#d9dcdf"/>`;
+    ['L1','L2','L3','N'].slice(0,np).forEach((t,q)=>{const cx=x+(q+.5)*pw;h+=`<text x="${cx.toFixed(1)}" y="${T+7.6}" text-anchor="middle" style="font:italic 700 5.5px sans-serif;fill:#333">${t}</text>`+screw(cx,T+17,4.6,'#4a0710')});
+    for(let q=0;q<np;q++){const mx=x+q*pw;h+=`<rect x="${(mx+1.4).toFixed(1)}" y="${T+26}" width="${(pw-2.8).toFixed(1)}" height="${H-48}" rx="2" fill="#e02a36" stroke="#8a0d18" stroke-width=".6"/><rect x="${(mx+3.5).toFixed(1)}" y="${T+31}" width="${(pw-7).toFixed(1)}" height="${H-66}" fill="#f6f6f4"/><rect x="${(mx+5).toFixed(1)}" y="${T+33}" width="9" height="3.6" fill="#d42430"/><text transform="translate(${(mx+pw/2+2.6).toFixed(1)} ${T+H-38}) rotate(-90)" style="font:700 6.2px sans-serif;fill:#222">DEHNguard</text><rect x="${(mx+3.5).toFixed(1)}" y="${T+H-31}" width="${(pw-7).toFixed(1)}" height="6" rx="1" fill="#5fd35a" stroke="#7b8288" stroke-width=".6"/>`}
+    [2,3].filter(q=>q<np).forEach(q=>{h+=screw(x+(q+.5)*pw,T+H-12,4.6,'#4a0710')});h+=`<rect x="${x+1.5}" y="${T+H-5}" width="${w-3}" height="3.5" fill="#d9dcdf"/>`;
+    return lbl+h}
+  if(o.hs){/* Hager HAB Lasttrennschalter: Drehgriff grau, ON oben, O OFF links, Pole 1/3/5 + separater Pol 7/8 rechts */
+    const mw=w*.74,nx=x+mw;h+=`<rect x="${x+.6}" y="${T}" width="${w-1.2}" height="${H}" rx="2" fill="#f3f4f4" stroke="#8e949a" stroke-width=".8"/><line x1="${nx}" y1="${T+2}" x2="${nx}" y2="${T+H-2}" stroke="#a9aeb4" stroke-width=".8"/>`;
+    [[x+mw/6,'1','2'],[x+mw/2,'3','4'],[x+mw*5/6,'5','6'],[nx+(w-mw)/2,'7','8']].forEach(([cx,a,b])=>{h+=screw(cx,T+11,4.4)+screw(cx,T+H-11,4.4)+`<text x="${(cx-6.4).toFixed(1)}" y="${T+21}" style="font:italic 5px sans-serif;fill:#888">${a}</text><text x="${(cx-6.4).toFixed(1)}" y="${T+H-1.5}" style="font:italic 5px sans-serif;fill:#888">${b}</text>`});
+    h+=`<line x1="${x+2}" y1="${T+23}" x2="${x+w-2}" y2="${T+23}" stroke="#c5c9cd" stroke-width=".6"/><line x1="${x+2}" y1="${T+H-23}" x2="${x+w-2}" y2="${T+H-23}" stroke="#c5c9cd" stroke-width=".6"/>`;
+    h+=`<text x="${x+4}" y="${T+32}" style="font:700 8px sans-serif;fill:#2f7fc8">hager</text><rect x="${x+30}" y="${T+27.6}" width="${mw-34}" height="2.6" fill="#2f7fc8"/><rect x="${nx+3}" y="${T+27.6}" width="${w-mw-6}" height="2.6" fill="#2f7fc8"/><text x="${x+4}" y="${T+40}" style="font:6px sans-serif;fill:#555">${esc(o.typ||'HAB')}</text>`;
+    const cx=x+mw/2+3,cy=T+H/2+8,r=Math.min(19,mw*.31);
+    h+=`<path d="M${(cx-r-6).toFixed(1)} ${cy-4} A${r+6} ${r+6} 0 0 1 ${(cx-r*.55).toFixed(1)} ${(cy-r*.95).toFixed(1)}" fill="none" stroke="#9aa0a6" stroke-width="1"/><rect x="${cx-1}" y="${(cy-r-11).toFixed(1)}" width="2" height="5" fill="#777"/><text x="${cx+3}" y="${(cy-r-6.5).toFixed(1)}" style="font:5.5px sans-serif;fill:#555">ON</text><circle cx="${x+5.5}" cy="${cy+2}" r="2.3" fill="none" stroke="#666" stroke-width=".9"/><text x="${x+2.6}" y="${cy+10}" style="font:4.6px sans-serif;fill:#555">OFF</text>`;
+    h+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#a3a8ad" stroke="#70767c" stroke-width=".8"/><rect x="${cx-5.5}" y="${(cy-r-2).toFixed(1)}" width="11" height="${(2*r+8).toFixed(1)}" rx="5" fill="#8b9096" stroke="#666b71" stroke-width=".7"/><rect x="${cx-2.5}" y="${(cy-r).toFixed(1)}" width="3" height="${(2*r).toFixed(1)}" rx="1.5" fill="#a9aeb3"/>`;
+    h+=`<rect x="${nx+(w-mw)/2-1.5}" y="${cy-5}" width="3" height="10" fill="#333"/>`;
+    return lbl+h}
+  /* Hager LS / FI-LS / Relais / N-Trenner: weiss, Schraubklemmen, blauer Strich mit :hager, grauer Kipphebel, Beschriftungsfenster */
+  h+=`<rect x="${x+.6}" y="${T}" width="${w-1.2}" height="${H}" rx="1.5" fill="#eef0f0" stroke="#8e949a" stroke-width=".8"/><rect x="${x+1.6}" y="${T+23}" width="${w-3.2}" height="${H-46}" fill="#fafafa" stroke="#c5c9cd" stroke-width=".6"/>`;
+  for(let q=0;q<np;q++){const cx=x+(q+.5)*pw;h+=screw(cx,T+11,Math.min(4.6,pw*.22))+screw(cx,T+H-11,Math.min(4.6,pw*.22));if(q)h+=`<line x1="${(x+q*pw).toFixed(1)}" y1="${T+2}" x2="${(x+q*pw).toFixed(1)}" y2="${T+22}" stroke="#c5c9cd" stroke-width=".5"/><line x1="${(x+q*pw).toFixed(1)}" y1="${T+H-22}" x2="${(x+q*pw).toFixed(1)}" y2="${T+H-2}" stroke="#c5c9cd" stroke-width=".5"/>`}
+  const wide=w>=40,blue=o.nt&&!o.sk;
+  if(wide)h+=`<rect x="${x+4}" y="${T+27}" width="${w-34}" height="2.4" fill="#2f7fc8"/><text x="${x+w-3.5}" y="${T+30.6}" text-anchor="end" style="font:700 6.6px sans-serif;fill:#2f7fc8">:hager</text>`;
+  else h+=`<rect x="${x+3}" y="${T+26.5}" width="${w-6}" height="2.2" fill="#2f7fc8"/><text x="${x+w/2}" y="${T+35}" text-anchor="middle" style="font:700 5px sans-serif;fill:#2f7fc8">:hager</text>`;
+  h+=`<text x="${x+(wide?4:w/2)}" y="${T+(wide?41:44)}" ${wide?'':'text-anchor="middle"'} style="font:${wide?7.5:6.8}px sans-serif;fill:#666">${esc(o.bot||'')}</text>`;
+  if(o.sk){/* Relais: kleiner Handschalter 1-Auto-0 */h+=`<rect x="${x+w/2-5}" y="${T+52}" width="10" height="14" rx="1.5" fill="#3d4146"/><rect x="${x+w/2-3.5}" y="${T+53.5}" width="7" height="6" rx="1" fill="#9aa0a6"/>`}
+  else if(np>=3||(np>=2&&!o.fi)){/* 4-polig FI/LS: breiter grauer Hebelbalken, Prüftaste T im blauen Strich */
+    if(o.fi)h+=`<rect x="${x+w/2-4.5}" y="${T+25.5}" width="9" height="7" rx="1" fill="#3f86d3" stroke="#1d4f86" stroke-width=".5"/><text x="${x+w/2}" y="${T+31}" text-anchor="middle" style="font:700 5px sans-serif;fill:#fff">T</text>`;
+    h+=`<rect x="${x+3}" y="${T+48}" width="${w-6}" height="13" rx="1.5" fill="#9aa0a6" stroke="#70767c" stroke-width=".6"/><rect x="${x+4}" y="${T+49}" width="${w-8}" height="3" fill="#b9bec3"/>`;
+    [x+pw*.5,x+w-pw*.5].forEach(cx=>{h+=`<rect x="${(cx-4).toFixed(1)}" y="${T+61}" width="8" height="8" fill="#555b61"/>`})}
+  else{const lw=Math.min(pw-7,15),lx=x+(np>1?pw/2:w/2)-lw/2;
+    h+=`<rect x="${lx-1.5}" y="${T+46}" width="${lw+3}" height="24" rx="1.5" fill="#d3d6d9" stroke="#9aa0a6" stroke-width=".5"/><rect x="${lx}" y="${T+47}" width="${lw}" height="12" rx="1.2" fill="${blue?'#2f78c4':'#8e9399'}" stroke="#6b7076" stroke-width=".5"/><rect x="${lx+1}" y="${T+48}" width="${lw-2}" height="2.4" fill="#fff" opacity=".45"/>`;
+    if(o.fi&&np>1)h+=`<rect x="${x+w-pw/2-6}" y="${T+H-37}" width="12" height="9" rx="1" fill="#3f86d3" stroke="#1d4f86" stroke-width=".5"/><text x="${x+w-pw/2}" y="${T+H-30.5}" text-anchor="middle" style="font:700 6px sans-serif;fill:#fff">T</text><rect x="${x+w-pw+3}" y="${T+52}" width="${pw-6}" height="3" fill="#ddd2a8" stroke="#aaa" stroke-width=".3"/>`;
+    else if(o.fi)h+=`<rect x="${x+w-8}" y="${T+H-35}" width="6" height="6" rx="1" fill="#3f86d3"/>`}
+  if(!o.sk&&!o.nt)h+=`<rect x="${x+2.5}" y="${T+H-34}" width="${(np>1&&o.fi&&np<3?pw:w)-5}" height="10" fill="#cfe7ec" opacity=".85" stroke="#9cc4cc" stroke-width=".5"/>`;
+  return lbl+h}
 /* Tobi 02.12.: Hager univers Feldverteiler Aufputz (FWB, mit Tür, IP44). Aus Tobis Screenshots hager.ch: Typ, E-Nr, PLE, H, B, T, Hager-Listenpreis CHF (unverbindlich, NICHT unser Preis).
    kr = Reihen Klemmraum oben (N3: über die ganze Breite, 2 Reihenhöhen). son = Sonepar netto/brutto falls bekannt. Andere Serien folgen */
 const FWB=[['FWB31S','822 130 214',36,500,300,295],['FWB32S','822 130 224',72,500,550,448],['FWB33S','822 130 234',108,500,800,588],['FWB34S','822 130 244',144,500,1050,782],
@@ -2101,49 +2125,76 @@ function dspVt(s){try{if(!dispoOn(s)||!vtSelf(s)||planOf(s).montage==='UP')retur
   if(q.net==null&&q.bru==null)return {miss:'Verteiler '+v.typ,art};const o=DSP_VT[art+q.lf+q.net+q.bru]||(DSP_VT[art+q.lf+q.net+q.bru]={lf:q.lf,hst:'Hager',k:'VT',nr:v.enr?'E-Nr. '+v.enr:'',enr:v.enr,art:art+(q.src==='liste'?' (Hager-Listenpreis, nicht unser Preis)':''),net:q.net??q.bru,bru:q.bru??q.net});return o}catch(_){return null}}
 const DSP_VT={};
 function dispoSVG(s,raw){
-  const D=dispoData(s),C=dspCab(s),TE=24,W=12*TE,m=14,FW=W+2*m,gap=12,P=100,pmm=TE/18,out=[];
+  /* massstäblich (Tobi 02.12.): 1 mm = 4/3 px, Feld 250 mm breit, Reihe 150 mm hoch, Schrank B × H wie Hager-Katalog */
+  const D=dispoData(s),C=dspCab(s),TE=24,pmm=TE/18,P=DSP_P,out=[];
   const N=C.N||dspNeed(s);const L=C.L||dspLay(N,{F:1,R:Math.max(1,N.dev+Math.ceil(N.ko.length?dspPack(N.ko,12).length:0)+dspPack(N.ku,12).length),kr:0});
-  const F=L.F,R=L.R,X0=40,Y0=58,innerW=F*FW+(F-1)*gap,fx=f=>X0+f*(FW+gap),ry=r=>Y0+r*P;
-  const din=(x1,x2,yy)=>{let h=`<rect x="${x1}" y="${yy-9}" width="${x2-x1}" height="18" fill="#c7cbcf" stroke="#959ba1" stroke-width=".8"/><line x1="${x1}" y1="${yy-5.5}" x2="${x2}" y2="${yy-5.5}" stroke="#eceef0" stroke-width="1"/><line x1="${x1}" y1="${yy+5.5}" x2="${x2}" y2="${yy+5.5}" stroke="#a3a8ae" stroke-width="1"/>`;for(let xx=x1+10;xx<x2-14;xx+=30)h+=`<rect x="${xx}" y="${yy-2.5}" width="12" height="5" rx="2.5" fill="#8d9399"/>`;return h};
-  const tag=(x,yy,t)=>`<text x="${x}" y="${yy+93}" class="b2s" style="fill:#555">${esc(t)}</text>`;
-  const free=(x0,from,to,yy)=>{let h='';for(let t=from;t<to;t++)h+=`<rect x="${x0+t*TE+.5}" y="${yy+10}" width="${TE-1}" height="70" fill="none" stroke="#b9bec4" stroke-dasharray="3 3"/>`;return h};
-  const term=(x,yy,w,t)=>{if(t.c==='EH')return `<rect x="${x}" y="${yy+6}" width="${w}" height="60" fill="#7c8288" stroke="#5f656b" stroke-width=".4"/>`;if(t.c==='D')return `<rect x="${x}" y="${yy+10}" width="${w}" height="52" fill="#8f959b"/>`;
-    const c=DSP_KC[t.c];let h=`<rect x="${x}" y="${yy+8}" width="${w}" height="56" fill="${c}" stroke="#5f656b" stroke-width=".35"/>`;const cx=x+w/2;
-    [yy+13,yy+21,yy+51,yy+59].forEach((hy,i)=>{h+=`<rect x="${(cx-w*.3).toFixed(2)}" y="${hy-2.2}" width="${(w*.6).toFixed(2)}" height="4.4" rx="1" fill="${i%3?'#e68a2e':'#2b2e33'}"/>`});
-    return h+`<rect x="${x+.4}" y="${yy+31}" width="${w-.8}" height="10" fill="#fff"/>`};
+  const F=L.F,R=L.R,v=C.v,Bm=Math.max(v&&v.B||0,F*250+30),Hm=Math.max(v&&v.H||0,R*150+30),FW=250*pmm,m=(FW-12*TE)/2;
+  const X0=30,Y0=46,CW=Bm*pmm,CH=Hm*pmm,fx=f=>X0+((Bm-F*250)/2+f*250)*pmm,ry=r=>Y0+((Hm-R*150)/2+r*150)*pmm;
+  const din=(x1,x2,yy)=>{const c=yy+P/2,hh=35*pmm;let h=`<rect x="${x1}" y="${c-hh/2}" width="${x2-x1}" height="${hh}" fill="#c7cbcf" stroke="#959ba1" stroke-width=".8"/><rect x="${x1}" y="${c-hh/2+5}" width="${x2-x1}" height="${hh-10}" fill="#b4b9be"/><line x1="${x1}" y1="${c-hh/2+2.5}" x2="${x2}" y2="${c-hh/2+2.5}" stroke="#eceef0" stroke-width="1.2"/>`;for(let xx=x1+10;xx<x2-20;xx+=34)h+=`<rect x="${xx}" y="${c-3.5}" width="16" height="7" rx="3.5" fill="#7d838a"/>`;return h};
+  const tag=(x,yy,t)=>`<text x="${x}" y="${yy+P-8}" class="b2s" style="fill:#555">${esc(t)}</text>`;
+  const free=(x0,from,to,yy)=>{let h='';for(let t=Math.ceil(from);t<to;t++)h+=`<rect x="${x0+t*TE+.5}" y="${yy+P/2-DSP_DH/2+2}" width="${TE-1}" height="${DSP_DH}" fill="none" stroke="#b9bec4" stroke-dasharray="3 3"/>`;return h};
+  const KH=1.75;/* Klemmen ca. 98 mm hoch */
+  const term=(x,yy,w,t)=>{let h;if(t.c==='EH')h=`<rect x="${x}" y="6" width="${w}" height="60" fill="#7c8288" stroke="#5f656b" stroke-width=".4"/>`;else if(t.c==='D')h=`<rect x="${x}" y="10" width="${w}" height="52" fill="#8f959b"/>`;
+    else{const c=DSP_KC[t.c],cx=x+w/2;h=`<rect x="${x}" y="8" width="${w}" height="56" fill="${c}" stroke="#5f656b" stroke-width=".35"/>`;[13,21,51,59].forEach((hy,i)=>{h+=`<rect x="${(cx-w*.3).toFixed(2)}" y="${hy-2.2}" width="${(w*.6).toFixed(2)}" height="4.4" rx="1" fill="${i%3?'#e68a2e':'#2b2e33'}"/>`});h+=`<rect x="${x+.4}" y="31" width="${w-.8}" height="10" fill="#fff"/>`}
+    return `<g transform="translate(0 ${(yy+P/2-36*KH).toFixed(1)}) scale(1 ${KH})">${h}</g>`};
   const klRail=(x0,yy,row,capTE,rev)=>{let h='';row.it.forEach(k=>{const kx=rev?capTE-k.x-k.te:k.x;let x=x0+kx*TE;const w=k.te*TE;
-      if(k.T&&k.T.length)k.T.forEach(t=>{const tw=t.mm*pmm;h+=term(x,yy,tw,t);x+=tw});else h+=`<rect x="${x}" y="${yy+8}" width="${w}" height="56" fill="#c9ccd0" stroke="#8a9097" stroke-dasharray="3 2"/>`;
-      const bx=x0+kx*TE;h+=`<rect x="${bx}" y="${yy+66}" width="${w}" height="12" fill="${k.X==='-X0'?'#ffd400':'#fff'}" stroke="#6b7076" stroke-width=".6"/><text x="${bx+w/2}" y="${yy+75}" text-anchor="middle" class="b2t">${k.X}${w>=3*TE?' · '+(k.mm?k.te+' TE':'folgt'):''}</text>`});return h};
+      if(k.T&&k.T.length)k.T.forEach(t=>{const tw=t.mm*pmm;h+=term(x,yy,tw,t);x+=tw});else h+=`<rect x="${x}" y="${yy+P/2-48}" width="${w}" height="96" fill="#c9ccd0" stroke="#8a9097" stroke-dasharray="3 2"/>`;
+      const bx=x0+kx*TE,by=yy+P/2+36*KH+4;h+=`<rect x="${bx}" y="${by}" width="${w}" height="12" fill="${k.X==='-X0'?'#ffd400':'#fff'}" stroke="#6b7076" stroke-width=".6"/><text x="${bx+w/2}" y="${by+9}" text-anchor="middle" class="b2t">${k.X}${w>=3*TE?' · '+(k.mm?k.te+' TE':'folgt'):''}</text>`});return h};
   const rev=D.side==='r';
+  /* Schrank: Gehäuse, blaue Hager-Kante, Rahmen */
+  out.push(`<rect x="${X0}" y="${Y0}" width="${CW}" height="${CH}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/><rect x="${X0}" y="${Y0}" width="${CW}" height="5" fill="#2f78c4"/><rect x="${X0+10*pmm}" y="${Y0+10*pmm}" width="${CW-20*pmm}" height="${CH-20*pmm}" fill="#fafaf8" stroke="#a9aeb4"/>`);
   /* Klemmraum über die ganze Breite */
-  if(L.kr){const kx1=fx(0),kx2=fx(F-1)+FW;out.push(`<rect x="${kx1}" y="${ry(0)+2}" width="${kx2-kx1}" height="${L.kr*P-4}" fill="#eef0f2" stroke="#c3c7cc"/>`);
-    for(let r=0;r<L.kr;r++){const yy=ry(r);out.push(din(kx1+4,kx2-4,yy+44));const row=L.krR[r];if(row){const rv=rev&&row.it.some(k=>k.X==='-X0');out.push(klRail(kx1+m,yy,row,F*12,rv))}out.push(tag(kx1+m,yy,'Klemmraum'))}}
-  /* Felder */
-  for(let f=0;f<F;f++){const x=fx(f);out.push(`<rect x="${x}" y="${ry(L.kr)+2}" width="${FW}" height="${(R-L.kr)*P-4}" fill="#f4f4f1" stroke="#c3c7cc"/>`)}
-  const slot=(f,r)=>({x:fx(f),y:ry(r)});
-  /* oben Klemmen-Reihen (Reihe für Reihe über die Felder) */
-  L.top.forEach((row,i)=>{const f=i%F,r=L.kr+Math.floor(i/F),S2=slot(f,r);out.push(din(S2.x+4,S2.x+FW-4,S2.y+44)+klRail(S2.x+m,S2.y,row,12,rev&&row.it.some(k=>k.X==='-X0'))+tag(S2.x+m,S2.y,'Klemmen'))});
-  L.bot.forEach((row,i)=>{const f=i%F,r=R-L.bR+Math.floor(i/F),S2=slot(f,r);out.push(din(S2.x+4,S2.x+FW-4,S2.y+44)+klRail(S2.x+m,S2.y,row,12,rev&&row.it.some(k=>k.X==='-X0'))+tag(S2.x+m,S2.y,'Klemmen unten'))});
+  if(L.kr){const kx1=fx(0),kx2=fx(F-1)+FW;out.push(`<rect x="${kx1+2}" y="${ry(0)+2}" width="${kx2-kx1-4}" height="${L.kr*P-4}" fill="#eef0f2" stroke="#c3c7cc"/>`);
+    for(let r=0;r<L.kr;r++){const yy=ry(r);out.push(din(kx1+6,kx2-6,yy));const row=L.krR[r];if(row){const rv=rev&&row.it.some(k=>k.X==='-X0');out.push(klRail(kx1+m,yy,row,F*12,rv))}out.push(tag(kx1+m,yy,'Klemmraum'))}}
+  for(let f=0;f<F;f++){const x=fx(f);out.push(`<rect x="${x+2}" y="${ry(L.kr)+2}" width="${FW-4}" height="${(R-L.kr)*P-4}" fill="#f4f4f1" stroke="#c3c7cc"/>`)}
+  const slot=(f,r)=>({x:fx(f),y:ry(r)}),used=new Set();
+  L.top.forEach((row,i)=>{const f=i%F,r=L.kr+Math.floor(i/F),S2=slot(f,r);used.add(f+':'+r);out.push(din(S2.x+6,S2.x+FW-6,S2.y)+klRail(S2.x+m,S2.y,row,12,rev&&row.it.some(k=>k.X==='-X0'))+tag(S2.x+m,S2.y,'Klemmen'))});
+  L.bot.forEach((row,i)=>{const f=i%F,r=R-L.bR+Math.floor(i/F),S2=slot(f,r);used.add(f+':'+r);out.push(din(S2.x+6,S2.x+FW-6,S2.y)+klRail(S2.x+m,S2.y,row,12,rev&&row.it.some(k=>k.X==='-X0'))+tag(S2.x+m,S2.y,'Klemmen unten'))});
   /* Geräte: Feld für Feld von oben nach unten */
-  const dev=[...(D.ein.length?[{ein:1}]:[]),...D.L.rails];const r0=L.kr+L.tR,nR=Math.max(1,L.dR),used=new Set();
-  dev.forEach((rl,i)=>{const f=Math.floor(i/nR),r=r0+i%nR;if(f>=F)return;used.add(f+':'+r);const S2=slot(f,r),x0=S2.x+m,yy=S2.y;out.push(din(S2.x+4,S2.x+FW-4,yy+44));
-    if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs}));x+=e.te*TE});out.push(rev?free(x0,0,off,yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
+  const dev=[...(D.ein.length?[{ein:1}]:[]),...D.L.rails];const r0=L.kr+L.tR,nR=Math.max(1,L.dR);
+  dev.forEach((rl,i)=>{const f=Math.floor(i/nR),r=r0+i%nR;if(f>=F)return;used.add(f+':'+r);const S2=slot(f,r),x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
+    if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
     let x=x0;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
-      if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,lever:'#8d9399'}));
-      else{const nt=it.nt?1:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS'}));if(nt)out.push(devH(x+dw,yy,TE,{np:1,top:'N',bot:'',nt:true,lever:'#2f78c4'}))}
+      if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,sk:true}));
+      else{const nt=it.nt?1:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS'}));if(nt)out.push(devH(x+dw,yy,TE,{np:1,top:'N',bot:'N',nt:true}))}
       x+=w});out.push(free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
-  /* leere Schienen im Schrank */
-  for(let f=0;f<F;f++)for(let r=r0;r<r0+L.dR;r++)if(!used.has(f+':'+r)){const S2=slot(f,r);out.push(din(S2.x+4,S2.x+FW-4,S2.y+44)+tag(S2.x+m,S2.y,'frei'))}
-  const H=ry(R)+10,VW=X0+innerW+40;
-  const v=C.v,t1=v?(v.eig?'':'Hager univers ')+v.typ+(v.B?' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'')+' · offen von vorne':(C.up?'Unterputz-Feldverteiler folgen':'Kein passender Hager-Feldverteiler')+' · offen von vorne';
-  const cab=`<rect x="${X0-26}" y="${Y0-22}" width="${innerW+52}" height="${H-Y0+26}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/><rect x="${X0-26}" y="${Y0-22}" width="${innerW+52}" height="5" fill="#2f78c4"/><rect x="${X0-8}" y="${Y0-6}" width="${innerW+16}" height="${H-Y0}" fill="#fafaf8" stroke="#a9aeb4"/><text x="${X0-26}" y="${Y0-30}" class="b2b">${esc(t1)}</text>`;
-  const HH=H+30;
+  /* alle übrigen Hutschienen im Schrank (auch neben Klemmen unten) */
+  for(let f=0;f<F;f++)for(let r=L.kr;r<R;r++)if(!used.has(f+':'+r)){const S2=slot(f,r);out.push(din(S2.x+6,S2.x+FW-6,S2.y)+tag(S2.x+m,S2.y,'frei'))}
+  const VW=X0+CW+30,HH=Y0+CH+16;
+  const t1=v?(v.eig?'':'Hager univers ')+v.typ+(v.B?' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'')+' · offen von vorne':(C.up?'Unterputz-Feldverteiler folgen':'Kein passender Hager-Feldverteiler')+' · offen von vorne';
+  const cab=`<text x="${X0}" y="${Y0-14}" class="b2b">${esc(t1)}</text>`;
   if(raw)return {inner:cab+out.join(''),VW,H:HH,D,C};
-  return `<svg class="b2d dsp" viewBox="0 0 ${VW} ${HH}" width="100%" role="img" aria-label="Dispo-Bild Verteiler offen von vorne"><style>.b2b{font:700 11px sans-serif}.b2s{font:10px sans-serif}.b2t{font:700 8px sans-serif}</style>${cab}${out.join('')}</svg>`}
+  return `<svg class="b2d dsp" viewBox="0 0 ${VW} ${HH}" width="100%" role="img" aria-label="Dispo-Bild Verteiler offen von vorne"><style>.b2b{font:700 13px sans-serif}.b2s{font:11px sans-serif}.b2t{font:700 8px sans-serif}</style>${cab}${out.join('')}</svg>`}
 /* Liste: was sitzt wo (Namen stehen nicht im Bild, damit nichts überlappt) */
 function dispoList(s){const D=dispoData(s),o=[];if(D.ein.length)o.push(['Einspeisung',D.ein.map(e=>e.f+' '+e.txt)]);
   D.L.rails.forEach(rl=>o.push(['Hutschiene '+rl.no,rl.items.length?rl.items.map(it=>it.sk?(it.K||'K')+' Relais '+((relInfo(it.t)||[])[0]||'')+' zu '+it.sk.f:(it.f+' '+(it.char||'')+(it.amp||'')+' '+(it.name||'').trim()+(it.nt?' + N-Trenner':'')).replace(/\s+/g,' ')):['leer (Reserve)']]));
   return o}
+/* Tobi 02.12.: Ansichten «zu von vorne» und «seitlich» massstäblich mit technischer Bemassung (Masslinien in der Zeichnung) */
+function dspDim(x1,y1,x2,y2,txt,side){/* Masslinie mit Hilfslinien und Pfeilen; side: Abstand der Masslinie (+/-) */
+  const hz=y1===y2,o=side,c='#111';let h='';
+  if(hz){const y=y1+o;h+=`<line x1="${x1}" y1="${y1}" x2="${x1}" y2="${y+(o>0?4:-4)}" stroke="${c}" stroke-width=".6"/><line x1="${x2}" y1="${y2}" x2="${x2}" y2="${y+(o>0?4:-4)}" stroke="${c}" stroke-width=".6"/><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width=".8"/><path d="M${x1} ${y}l7 -2.5v5zM${x2} ${y}l-7 -2.5v5z" fill="${c}"/>`;
+    const w=txt.length*6.4+8;h+=`<rect x="${(x1+x2)/2-w/2}" y="${y-8}" width="${w}" height="13" fill="#fff"/><text x="${(x1+x2)/2}" y="${y+3.5}" text-anchor="middle" class="b2b">${esc(txt)}</text>`}
+  else{const x=x1+o;h+=`<line x1="${x1}" y1="${y1}" x2="${x+(o>0?4:-4)}" y2="${y1}" stroke="${c}" stroke-width=".6"/><line x1="${x2}" y1="${y2}" x2="${x+(o>0?4:-4)}" y2="${y2}" stroke="${c}" stroke-width=".6"/><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width=".8"/><path d="M${x} ${y1}l-2.5 7h5zM${x} ${y2}l-2.5 -7h5z" fill="${c}"/>`;
+    const w=txt.length*6.4+8,cy=(y1+y2)/2;h+=`<g transform="rotate(-90 ${x} ${cy})"><rect x="${x-w/2}" y="${cy-8}" width="${w}" height="13" fill="#fff"/><text x="${x}" y="${cy+3.5}" text-anchor="middle" class="b2b">${esc(txt)}</text></g>`}
+  return h}
+function dspViews(s,raw){const C=dspCab(s),v=C.v;if(!v||!v.B||!v.H||!v.T)return raw?null:'';
+  const sc=Math.min(0.5,560/v.H),W=v.B*sc,H=v.H*sc,T=v.T*sc,x0=70,y0=40,xs=x0+W+150,o=[];
+  const lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" class="b2b">${esc(t)}</text>`;
+  /* zu von vorne: weisses Gehäuse, Tür mit Spalt, Schloss rechts, Typenschild */
+  o.push(`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#f2f3f1" stroke="#555" stroke-width="1.2"/><rect x="${x0+5}" y="${y0+5}" width="${W-10}" height="${H-10}" fill="#fbfbfa" stroke="#888" stroke-width=".8"/><rect x="${x0}" y="${y0}" width="${W}" height="3" fill="#2f78c4"/>`);
+  if(v.F>1&&v.F%2===0){/* Doppeltür ab 2 Feldern nicht bei allen, hier nur Teilungsstrich bei 4 Feldern */if(v.F>=4)o.push(`<line x1="${x0+W/2}" y1="${y0+5}" x2="${x0+W/2}" y2="${y0+H-5}" stroke="#888" stroke-width=".8"/>`)}
+  const lx=x0+W-16;o.push(`<rect x="${lx-4}" y="${y0+H/2-22}" width="8" height="44" rx="3" fill="#d5d8dc" stroke="#777" stroke-width=".7"/><circle cx="${lx}" cy="${y0+H/2}" r="3" fill="#555"/>`);
+  o.push(`<text x="${x0+16}" y="${y0+24}" style="font:italic 700 11px sans-serif;fill:#0b5ea8">hager</text><rect x="${x0+W/2-46}" y="${y0+H-40}" width="92" height="22" fill="#fff" stroke="#999" stroke-width=".6"/><text x="${x0+W/2}" y="${y0+H-25}" text-anchor="middle" class="b2t">${esc(v.typ)}</text>`);
+  o.push(dspDim(x0,y0+H,x0+W,y0+H,'B '+v.B+' mm',28)+dspDim(x0,y0,x0,y0+H,'H '+v.H+' mm',-30)+lab(x0+W/2,y0+H+66,'Zu von vorne'));
+  /* seitlich: Rückwand an der Wand, Tür vorne, Leitungseinführungen oben/unten */
+  o.push(`<rect x="${xs-6}" y="${y0-14}" width="6" height="${H+28}" fill="url(#dspHatch)" stroke="#777" stroke-width=".5"/><rect x="${xs}" y="${y0}" width="${T}" height="${H}" fill="#f2f3f1" stroke="#555" stroke-width="1.2"/><rect x="${xs+T-4}" y="${y0+2}" width="4" height="${H-4}" fill="#e3e5e7" stroke="#888" stroke-width=".6"/>`);
+  [y0,y0+H-6].forEach(yy=>o.push(`<rect x="${xs+T*0.2}" y="${yy}" width="${T*0.5}" height="6" fill="#c9ccd0" stroke="#777" stroke-width=".5"/>`));
+  o.push(`<text x="${xs-12}" y="${y0-20}" text-anchor="middle" class="b2s">Wand</text>`);
+  o.push(dspDim(xs,y0+H,xs+T,y0+H,'T '+v.T+' mm',28)+dspDim(xs+T,y0,xs+T,y0+H,'H '+v.H+' mm',30)+lab(xs+T/2,y0+H+66,'Seitlich'));
+  const VW=xs+T+60,VH=y0+H+80;
+  const inner=`<defs><pattern id="dspHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#999" stroke-width="1"/></pattern></defs>`+o.join('');
+  if(raw)return {inner,VW,H:VH,v};
+  return `<svg class="b2d dspv" viewBox="0 0 ${VW} ${VH}" width="100%" role="img" aria-label="Verteiler zu von vorne und seitlich mit Massen"><style>.b2b{font:700 11px sans-serif}.b2s{font:10px sans-serif}.b2t{font:700 8px sans-serif}</style>${inner}</svg>`}
 const DSP_HINT='Vorerst können Verteiler nur mit Hager-Verteilern mit DIN-Hutschienen geplant werden: 12 TE pro Hutschiene.';
 const dspSz=v=>v.B?'B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'Masse offen';
 const dspPrTxt=(pl,v)=>{const q=dspPrice(pl,v);if(!q)return '';if(q.src==='liste')return 'Hager-Listenpreis CHF '+chf(q.bru)+' (unverbindlich, nicht unser Preis)';return (q.net!=null?'netto '+chf(q.net):'netto offen')+(q.bru!=null?' / brutto '+chf(q.bru):'')+' CHF · '+esc(q.lf)+(q.src==='eigen'?' (eingetragen)':'')};
@@ -2167,7 +2218,8 @@ function dispoBody(p,pl,dis){const L=skLayout(p),D=dispoData(p);
   <div class="msg info">${DSP_HINT}</div>
   ${D.alu?'<div class="msg info">Schaltschrankbauer (extern): Das Bild ist ein Vorschlag. Die genaue Anordnung im Schrank macht der Schaltschrankbauer.</div>':''}
   ${D.sh?'<div class="msg info">Die Smart-Home-Geräte (Loxone) sind noch nicht im Dispo-Bild. Sie folgen in einem nächsten Schritt.</div>':''}
-  ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`${dspCabUI(p,pl,dis)}<div class="b2wrap dspw">${dispoSVG(p)}</div>
+  ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`${dspCabUI(p,pl,dis)}<div class="legend">Offen von vorne</div><div class="b2wrap dspw">${dispoSVG(p)}</div>
+  ${(()=>{const V=dspViews(p);return V?`<div class="legend">Zu von vorne und seitlich</div><div class="b2wrap">${V}</div>`:(dspCab(p).v?'<p class="sub">Für die Ansichten zu und seitlich bitte Breite, Höhe und Tiefe des Schranks eingeben.</p>':'')})()}
   <p class="sub">Klemmen: grau = Aussenleiter (L), blau = Neutralleiter (N), hellgrün = Schutzleiter (PE). Sammel- und Etagenschienen kommen erst im nächsten Schritt «Schienen».</p>
   <div class="legend">Belegung</div><table class="te">${dispoList(p).map(([a,b])=>`<tr><td style="white-space:nowrap;vertical-align:top"><b>${esc(a)}</b></td><td>${b.map(esc).join('<br>')}</td></tr>`).join('')}</table>`}`}
 /* Hager-AP-Verteiler (nur UV + Hager + Aufputz + Herstellerverteiler). f = Felder mit Hutschienen, r = Reihen, kr = Reihen Klemmraum oben, mm = Multimedia-Feld, te = TE pro Reihe, p = Reihenabstand mm */
@@ -3535,7 +3587,7 @@ function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   if(d.deck)a.push({kind:'deck',title:'Deckblatt',sub:'Planmappe'});
   if(d.toc)a.push({kind:'toc',title:'Inhaltsverzeichnis',sub:'Übersicht der Blätter'});
   if(d.bau!==false){const B=bauPages(s);B.forEach((cols,k)=>a.push({kind:'bau',k,cols,title:'Info Verteilerbauer',sub:B.length>1?'Teil '+(k+1)+' von '+B.length:'Klemmen, TE, Platz, Hinweise'}))}
-  if(dispoOn(s)&&(skLayout(s).list.length||dispoData(s).ein.length))a.push({kind:'dispo',title:'Dispo-Bild',sub:'Frontansicht Verteiler'});
+  if(dispoOn(s)&&(skLayout(s).list.length||dispoData(s).ein.length)){a.push({kind:'dispo',title:'Dispo-Bild',sub:'Offen von vorne'});if(dspViews(s,true))a.push({kind:'dispov',title:'Dispo-Bild',sub:'Zu von vorne und seitlich, Masse'})}
   a.push({kind:'einspeisung',title:'Einspeisung',sub:hv?[pl.qs?'5×'+qsTxt(pl.qs)+' mm²':'',zlEv(pl)?(String(pl.evName||'').trim()?'von '+zlSrc(pl):''):pl.zlHerk==='saeule'?'Energiesäule':pl.zlHerk?'Hausanschlusskasten':'',spdOnP(pl)?'SPD':''].filter(Boolean).join(', '):(five?'5×':'3×')+qs+(String(pl.evName||'').trim()?', von '+zlSrc(pl):'')+((spdOnP(pl)?', SPD':'')+(pl.hs?', -Q1':'')+(spdOnP(pl)||pl.hs?'':', ohne Zähler'))});
   if(hv&&erdPage(pl)){const e=pl.erd;a.push({kind:'erd',title:'Erdung',sub:[(ERD_T.find(x=>x[0]===e.typ)||['',''])[1],(()=>{const n=erdPts(erdOf(pl)).length;return n+(n===1?' Erdungspunkt':' Erdungspunkte')})(),e.sch.length+(e.sch.length===1?' PA-Schiene':' PA-Schienen')].join(', ')});
     /* Tobi 28.11.: weitere geerdete Teile auf eigenem Blatt */
@@ -3558,7 +3610,7 @@ function prevIdx(pages){
   const pl=planOf(S.site);
   if(S.prevSel&&S.prevSel.step===pl.step&&S.prevSel.idx<pages.length)return S.prevSel.idx;
   const zs=S.site.art==='HV'&&pl.step==='stromkreise'&&zlSelId(S.site)!==(zlAct(S.site)[0]||{}).id;
-  const want=pl.step==='dispo'?['dispo']:pl.step==='unterlagen'?['deck','toc']:pl.step==='zaehler'||zs?['zm','za']:pl.step==='stromkreise'||pl.step==='extras'?['sk','za']:[];
+  const want=pl.step==='dispo'?['dispo','dispov']:pl.step==='unterlagen'?['deck','toc']:pl.step==='zaehler'||zs?['zm','za']:pl.step==='stromkreise'||pl.step==='extras'?['sk','za']:[];
   for(const k of want){const i=pages.findIndex(p=>p.kind===k);if(i>=0)return k==='sk'&&pl.step==='stromkreise'?pages.map(p=>p.kind).lastIndexOf('sk'):i}
   return pages.findIndex(p=>p.kind==='einspeisung');
 }
@@ -3815,11 +3867,20 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     T(ix0+40,iy0+50,'Dispo-Bild · Frontansicht Verteiler','tdeck2');
     T(ix0+40,iy0+70,(R.D.alu?'Schaltschrankbauer (extern), Vorschlag':'Hager Selbstbau')+', offen von vorne, DIN-Hutschienen à 12 TE, Einspeisung -X0 '+(R.D.side==='r'?'rechts':'links'),'tk4');
     o.push(`<g transform="translate(${ix0+30} ${iy0+86}) scale(${sc.toFixed(3)})">${R.inner}</g>`);
-    const rx=ix0+30+R.VW*sc+30;let yy=iy0+100;T(rx,yy,'Belegung','tb');yy+=8;L(rx,yy,ix1-30,yy,'fr2');const mxc=Math.max(20,Math.floor((ix1-30-rx)/5.4));
+    const rx=ix0+30+R.VW*sc+30;let yy=iy0+100;T(rx,yy,'Belegung','tb');yy+=8;L(rx,yy,ix1-30,yy,'fr2');const mxc=Math.max(20,Math.floor((ix1-30-rx)/6.3));
     {const DL=dispoList(s),nL=DL.reduce((q,[a,b])=>q+b.reduce((r,t)=>r+wrapTxt(t,mxc).length,0),0),avail=iy1-60-yy-DL.length*20,st=Math.max(7,Math.min(13,avail/Math.max(1,nL))),fc=st<11?'tk5':'tk4',gh=st<11?14:20;
     DL.forEach(([a,b])=>{yy+=gh;T(rx,yy,a,'tb');b.forEach(t=>wrapTxt(t,mxc).forEach(ln=>{yy+=st;T(rx+8,yy,ln,fc)}))})}
     if(R.D.sh){yy+=24;T(rx,yy,'Smart-Home-Geräte folgen','tm')}
-    yy+=28;wrapTxt(DSP_HINT,mxc).forEach(ln=>{yy+=13;T(rx,yy,ln,'tm')})
+    yy+=28;wrapTxt(DSP_HINT,Math.floor((ix1-30-rx)/5.2)).forEach(ln=>{yy+=13;T(rx,yy,ln,'tm')})
+  }else if(pg.kind==='dispov'){
+    const R=dspViews(s,true),C=dspCab(s),v=R.v,aw=ix1-ix0-420,ah=iy1-iy0-110,sc=Math.min(aw/R.VW,ah/R.H,2);
+    T(ix0+40,iy0+50,'Dispo-Bild · Zu von vorne und seitlich','tdeck2');
+    T(ix0+40,iy0+70,(v.eig?'':'Hager univers ')+v.typ+' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm'+(v.enr?' · E-Nr. '+v.enr:''),'tk4');
+    o.push(`<g transform="translate(${ix0+40} ${iy0+90}) scale(${sc.toFixed(3)})">${R.inner}</g>`);
+    const rx=ix1-360;let yy=iy0+110;T(rx,yy,'Verteiler','tb');yy+=8;L(rx,yy,ix1-30,yy,'fr2');
+    [['Typ',(v.eig?'':'Hager univers ')+v.typ],['E-Nr.',v.enr||'–'],['Breite',v.B+' mm'],['Höhe',v.H+' mm'],['Tiefe',v.T+' mm'],['Felder',String(v.F)],['Reihen pro Feld',String(v.R-(v.kr||0))+' à 12 TE'],['Klemmanschlussraum',v.kr?'ja, oben':'nein'],['Montage','Aufputz'+(v.eig?'':', mit Tür, IP44')]].forEach(([a,b])=>{yy+=20;T(rx,yy,a,'tm');T(rx+120,yy,b,'tk4')});
+    {const q=dspPrice(pl,v);if(q){yy+=20;T(rx,yy,'Preis','tm');wrapTxt(q.src==='liste'?'Hager-Liste CHF '+chf(q.bru)+' (nicht unser Preis)':(q.net!=null?'netto '+chf(q.net):'')+(q.bru!=null?' / brutto '+chf(q.bru):'')+' · '+q.lf,Math.floor((ix1-30-rx-120)/6.3)).forEach((ln,i)=>{if(i)yy+=14;T(rx+120,yy,ln,'tk4')})}}
+    if(R.D)0;
   }else if(pg.kind==='bus2d'){
     const R=bus2D(s,true),B=busPlan(s),aw=640,ah=iy1-iy0-80,sc=Math.min(aw/R.VW,ah/R.H,1.6);
     T(ix0+40,iy0+50,'Verteileransicht · Sammel- und Etagenschienen','tdeck2');

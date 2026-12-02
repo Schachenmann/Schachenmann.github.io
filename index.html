@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1135';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1138';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2486,7 +2486,7 @@ function skLayout0(s){
   /* Tobi 02.12.: Sicherungen mit N-Trenner ans Ende ihres Blocks und auf eine eigene Hutschiene, damit die anderen eine Kammschiene bekommen (nur Hager mit Schienen) */
   const ntSep=!NTSEP_OFF&&/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein';let ntMoved=false;
   if(ntSep){const gk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp,out=[];let i=0;while(i<list.length){let j=i;while(j<list.length&&gk(list[j])===gk(list[i]))j++;const g=list.slice(i,j),a=g.filter(r=>!needsNT(s,r)),b=g.filter(r=>needsNT(s,r));
-      /* Tobi 02.12.: nur wenn danach deutlich mehr als die Hälfte (mind. 60 %) der Sicherungen an eine Sammelschiene kann, sonst lohnt die extra Reihe nicht */const okG=a.length&&b.length&&!a.some(r=>+r.pol===3)&&a.length/g.length>=0.6;if(okG)g.forEach(r=>r._ntS=1);const ng=okG?a.concat(b):g;if(ng.some((r,k)=>r!==g[k]))ntMoved=true;out.push(...ng);i=j}list.splice(0,list.length,...out)}
+      /* Tobi 02.12.: ab 4 FI/LS auf der Schiene lohnt sich eine Etagenschiene immer -> N-Trenner-LS darf weg; sonst nur wenn danach deutlich mehr als die Hälfte (mind. 60 %) der Sicherungen an eine Sammelschiene kann, sonst lohnt die extra Reihe nicht */const okG=a.length&&b.length&&!a.some(r=>+r.pol===3)&&(a.length>=4||a.length/g.length>=0.6);if(okG)g.forEach(r=>r._ntS=1);const ng=okG?a.concat(b):g;if(ng.some((r,k)=>r!==g[k]))ntMoved=true;out.push(...ng);i=j}list.splice(0,list.length,...out)}
   {const FM=pl.fMan||{},blk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp;
     list.filter(r=>FM[r.fKey]).sort((a,b)=>FM[a.fKey]-FM[b.fKey]).forEach(r=>{const from=list.indexOf(r);list.splice(from,1);let to=Math.max(0,Math.min(list.length,FM[r.fKey]-1));const bi=list.map((x,i)=>blk(x)===blk(r)?i:-1).filter(i=>i>=0);if(bi.length)to=Math.max(bi[0],Math.min(bi[bi.length-1]+1,to));else to=from;list.splice(to,0,r)})}
   let ph=0,phz=null;
@@ -2500,7 +2500,7 @@ function skLayout0(s){
   let cur=null;
   /* 3-/4-polige und 1-/2-polige nie auf derselben Hutschiene: leerer Platz bleibt frei (Kammschiene läuft durch, mit Abdeckung) */
   /* Tobi 02.12.: extra Reihe nur, wenn auf der Schiene mind. 60 % der Sicherungen an die Sammelschiene kämen (sonst bleibt die N-Trenner-Sicherung dort, ohne Sammelschiene) */
-  const ntWorth=(idx,cur)=>{let u=cur.used,n=0;for(let k=idx;k<list.length;k++){const q=list[k];if(!q.nt||q.zid!==cur.zid||(+q.pol>=3)!==cur.big||u+q.te>cap)break;u+=q.te;n++}return cur.items.length/(cur.items.length+n)>=0.6};
+  const ntWorth=(idx,cur)=>{let u=cur.used,n=0;for(let k=idx;k<list.length;k++){const q=list[k];if(!q.nt||q.zid!==cur.zid||(+q.pol>=3)!==cur.big||u+q.te>cap)break;u+=q.te;n++}return cur.items.length>=4||cur.items.length/(cur.items.length+n)>=0.6};
   list.forEach((r,idx)=>{const bg=+r.pol>=3;if(!cur||cur.used+r.te>cap||cur.zid!==r.zid||cur.big!==bg||(ntSep&&r._ntS&&r.nt&&!cur.nt&&cur.items.length&&!cur.items.some(x=>+x.pol===3)&&ntWorth(idx,cur))){if(cur&&ntSep&&r.nt&&!cur.nt&&cur.used+r.te<=cap&&cur.zid===r.zid&&cur.big===bg)ntMoved=true;cur=newRail('sk',r.zid);cur.big=bg}r.rail=cur.no;cur.used+=r.te;cur.items.push(r);if(r.nt)cur.nt=true;if(r.siem)cur.siem=true});
   const rels=list.flatMap(r=>r.rel);
   if(pl.relSame){rels.forEach(x=>{let rl=rails.find(q=>q.zid===x.sk.zid&&q.used+x.te<=cap);if(!rl)rl=newRail('sk',x.sk.zid);x.rail=rl.no;rl.used+=x.te;rl.items.push(x);rl.rel=true})}
@@ -2508,7 +2508,7 @@ function skLayout0(s){
   /* Tobi 02.12.: N-Trenner-Sicherungen zuerst auf freie Plätze einer Relais-Schiene (links, Relais rechts) statt einer neuen Hutschiene, wenn danach mind. 60 % der Schiene an die Sammelschiene kann */
   if(/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein'){
     rails.filter(R=>R.kind==='sk').forEach(R=>{const nts=R.items.filter(x=>!x.sk&&x.nt),oth=R.items.filter(x=>!x.sk&&!x.nt);if(!nts.length)return;
-      const onlyMoved=!oth.length&&nts.every(x=>x._ntS),worth=oth.length&&!oth.some(x=>+x.pol===3)&&!R.items.some(x=>x.sk)&&oth.length/(oth.length+nts.length)>=0.6;if(!onlyMoved&&!worth)return;
+      const onlyMoved=!oth.length&&nts.every(x=>x._ntS),worth=oth.length&&!oth.some(x=>+x.pol===3)&&!R.items.some(x=>x.sk)&&(oth.length>=4||oth.length/(oth.length+nts.length)>=0.6);if(!onlyMoved&&!worth)return;
       const te=nts.reduce((a,x)=>a+x.te,0),T=rails.find(q=>q.kind==='rel'&&q.zid===R.zid&&q.used+te<=cap);if(!T)return;
       R.items=R.items.filter(x=>!nts.includes(x));R.used-=te;R.nt=R.items.some(x=>x.nt);T.items=nts.concat(T.items);T.used+=te;T.nt=true;T.fu=true;ntMoved=true});
     for(let k=rails.length-1;k>=0;k--)if(rails[k].kind==='sk'&&!rails[k].items.length)rails.splice(k,1);

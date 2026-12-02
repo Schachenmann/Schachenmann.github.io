@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0727';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0735';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2110,7 +2110,7 @@ function dspLay(N,v){const F=v.F,R=v.R,kr=v.kr||0;let ko=N.ko,krR=[];
   return {F,R,kr,krR,top,bot,tR,bR,dR,ok:dR>=0&&dR*F>=N.dev&&(!N.D.ku.length||true),one:dR>=N.dev}}
 function dspFits(s){const pl=planOf(s),N=dspNeed(s),M=dspMax(pl);
   return FWB.filter(v=>(!v.kr||N.abg)&&(!M.B||v.B<=M.B)&&(!M.H||v.H<=M.H)&&(!M.T||v.T<=M.T)).map(v=>({v,L:dspLay(N,v)})).filter(x=>x.L.ok)
-    .sort((a,b)=>(N.abg?(b.v.kr?1:0)-(a.v.kr?1:0):0)||(b.L.one-a.L.one)||((a.v.son?a.v.son[1]:a.v.lp)-(b.v.son?b.v.son[1]:b.v.lp))||a.v.H*a.v.B-b.v.H*b.v.B)}
+    .sort((a,b)=>(N.abg?(b.v.kr?1:0)-(a.v.kr?1:0):0)||(a.v.H*a.v.B-b.v.H*b.v.B)||((a.v.son?a.v.son[1]:a.v.lp)-(b.v.son?b.v.son[1]:b.v.lp)))}
 /* gewählter Schrank: Vorschlag, anderer Hager-Schrank oder eigener Schrank des Planers */
 function dspCab(s){const pl=planOf(s);if(pl.montage==='UP')return {up:1};const N=dspNeed(s),fits=dspFits(s);
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},v={typ:e.typ||'Eigener Schrank',enr:e.enr||'',B:+e.B||0,H:+e.H||0,T:+e.T||0,F:Math.max(1,+e.F||1),R:Math.max(1,+e.R||1),kr:Math.max(0,+e.kr||0),eig:1};return {v,L:dspLay(N,v),fits,N}}
@@ -2201,7 +2201,7 @@ const dspPrTxt=(pl,v)=>{const q=dspPrice(pl,v);if(!q)return '';if(q.src==='liste
 function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div class="msg info">Unterputz: Die Hager-Unterputz-Feldverteiler folgen. Das Dispo-Bild zeigt vorerst nur die Hutschienen ohne Schrank.</div>';
   const M=dspMax(pl),mx=M.B||M.H||M.T?'Maximale Masse: '+[M.B?'B '+M.B:'',M.H?'H '+M.H:'',M.T?'T '+M.T:''].filter(Boolean).join(' · ')+' mm (Schritt Gehäuse).':'Keine maximalen Masse eingegeben (freiwillig im Schritt Gehäuse).';
   const card=(v,on,sub)=>`<button type="button" class="tile" data-dsp="${esc(v.typ)}" aria-pressed="${on}"${dis}><b>${esc(v.typ)}${v.kr?' · mit Klemmraum':''}</b><span>${dspSz(v)} · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen à 12 TE</span><span>E-Nr. ${esc(v.enr)} · ${dspPrTxt(pl,v)}</span>${sub?`<span>${sub}</span>`:''}</button>`;
-  let h=`<div class="legend">Verteiler${alu?' (Vorschlag für den Schaltschrankbauer)':''}</div><p class="sub">Die App sucht den passenden Hager univers Feldverteiler Aufputz (mit Tür, IP44): genug Hutschienen für alle Geräte, Klemmen immer über den Sicherungen, Zuleitungsklemme -X0 immer dabei. Verteiler mit Klemmraum nur, wenn Abgangsklemmen gewählt sind. ${mx}</p>`;
+  let h=`<div class="legend">Verteiler${alu?' (Vorschlag für den Schaltschrankbauer)':''}</div><p class="sub">Die App sucht den kleinsten passenden Hager univers Feldverteiler Aufputz (mit Tür, IP44) und passt ihn bei jeder Änderung automatisch an: genug Hutschienen für alle Geräte (zuerst linkes Feld, dann rechts), Klemmen immer über den Sicherungen, Zuleitungsklemme -X0 immer dabei. Verteiler mit Klemmraum nur, wenn Abgangsklemmen gewählt sind. ${mx}</p>`;
   const pr=x=>x.v.son?x.v.son[1]:x.v.lp,top=C.fits.slice(0,1).concat(C.fits.slice(1).sort((a,b)=>pr(a)-pr(b)).slice(0,3)),cur=C.v&&!C.v.eig?C.v.typ:'';
   if(C.none&&pl.vtDsp!=='eigen')h+=`<div class="msg err">Kein Hager-Feldverteiler passt${M.B||M.H||M.T?' in die maximalen Masse':''}. Bitte die Masse prüfen oder einen eigenen Schrank eingeben.</div>`;
   if(C.man&&!C.fits.some(x=>x.v.typ===cur))h+=`<div class="msg err">Achtung: ${esc(cur)} ist zu klein oder grösser als die maximalen Masse. Bitte einen anderen Verteiler wählen.</div>`;

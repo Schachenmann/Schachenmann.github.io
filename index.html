@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0646';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0705';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1651,7 +1651,7 @@ const zSkNb=(s,d)=>{if(s.art!=='HV'||planOf(s).step!=='stromkreise')return null;
 function zlSelId(s){const act=zlAct(s),z=act.find(z=>z.id===S.zlSel)||act[0];return z?z.id:''}
 const rowZid=(s,r)=>{const act=zlAct(s),z=act.find(z=>String(z.id)===String(r.zl))||act[0];return z?z.id:''};
 /* Tobi 26.11.: HV (EFH und MFH): Smart Home erst nach Unterlagen, Hersteller, Gehäuse, Zuleitung und Zähler */
-const stepsOf=s=>{const b=s&&s.art==='HV'?[STEPS[1],...(s.geb==='EFH'?[['hvart','Zählerort']]:[]),STEPS[2],STEPS[3],STEPS[4],/* Tobi 28.11.: Stromkreise erst nach Smart Home und Heizsystem (dort werden schon Sicherungen erfasst) */...((s.plan||{}).zs==='nein'||zExt(s.plan)?[]:[['zaehler','Zähler']]),STEPS[0],STEPS[5],((s.plan||{}).zs==='nein'||zExt(s.plan)?STEPS[6]:['stromkreise','Stromkreise pro Zähler']),...STEPS.slice(7)]:[...STEPS.slice(1,5),STEPS[0],['klemmen','Klemmen'],...STEPS.slice(5)];if(s&&busOn(s))b.splice(b.findIndex(x=>x[0]==='extras'),0,['schienen','Schienen']);return b};
+const stepsOf=s=>{const b=s&&s.art==='HV'?[STEPS[1],...(s.geb==='EFH'?[['hvart','Zählerort']]:[]),STEPS[2],STEPS[3],STEPS[4],/* Tobi 28.11.: Stromkreise erst nach Smart Home und Heizsystem (dort werden schon Sicherungen erfasst) */...((s.plan||{}).zs==='nein'||zExt(s.plan)?[]:[['zaehler','Zähler']]),STEPS[0],STEPS[5],((s.plan||{}).zs==='nein'||zExt(s.plan)?STEPS[6]:['stromkreise','Stromkreise pro Zähler']),...STEPS.slice(7)]:[...STEPS.slice(1,5),STEPS[0],['klemmen','Klemmen'],...STEPS.slice(5)];if(s&&busOn(s))b.splice(b.findIndex(x=>x[0]==='extras'),0,['schienen','Schienen']);if(dispoOn(s)){const q=b.findIndex(x=>x[0]==='schienen');b.splice(q>=0?q:b.findIndex(x=>x[0]==='extras'),0,['dispo','Dispo-Bild'])}return b};
 /* UV ohne Abgangsklemmen: Kabel direkt an der Sicherung, -X0 bleibt immer */
 const noKl=s=>!!s&&s.art!=='HV'&&planOf(s).klAbg==='nein';
 /* harte Sperre ohne Abgangsklemmen: höchstens 2 Kabel pro Sicherung, alle mit gleichem Querschnitt */
@@ -2025,6 +2025,89 @@ function devSVG(x,y,w,o){const TE=24;const np=Math.max(1,o.np||1),T=y+10,Hh=70;l
     if(o.fi)h+=`<rect x="${x+w-11}" y="${T+46}" width="7" height="7" fill="#e3c34a" stroke="#9c8424" stroke-width=".5"/><text x="${x+w-7.5}" y="${T+52}" text-anchor="middle" class="b2t" style="font-size:5.5px">T</text>`;
     h+=`<text x="${x+w/2}" y="${T+22}" text-anchor="middle" class="${w>TE?'b2b':'b2t'}" style="font-size:${w>TE?9:7}px">${esc(o.top||'')}</text><text x="${x+w/2}" y="${T+Hh-19}" text-anchor="middle" class="b2t" style="font-size:${w>TE?8:6.5}px">${esc(o.bot||'')}</text>`;
     return h}
+/* Tobi 02.12.: Dispo-Bild (Frontansicht, wie die Geräte im Verteiler sitzen). Nur UV + Hager, Selbstbau und Schaltschrankbauer.
+   Kommt VOR den Schienen, darum ohne Sammel-/Etagenschienen. Stück 1: offen von vorne (ohne Tür und Abdeckung), DIN-Hutschienen à 12 TE.
+   Reihenfolge von oben: Klemmen oben, Einspeisung (Überspannungsschutz -F0, Hauptschalter -Q1), Sicherungsschienen, Klemmen unten. Smart Home folgt */
+const dispoOn=s=>!!s&&s.art!=='HV'&&/hager/i.test(planOf(s).hersteller||'');
+const DSP_KC={L:'#a3a8ae',N:'#2f78c4',PE:'#9fd36a',R:'#a3a8ae'};
+/* Klemmen pro Klemmblock in Reihenfolge mit Farbe und Breite (mm), passend zur Materialliste */
+function dispoKl(s){const pl=planOf(s),L=skLayout(s),M={},five=(pl.adern||'5')==='5';
+  const z=klZul(s);if(z){const k=z.it.find(x=>/grau/.test(x.art)),b=z.it.find(x=>/BU/.test(x.art)),e=z.it.find(x=>/PE/.test(x.art)),d=z.it.find(x=>/Deckel/.test(x.art)),eh=z.it.find(x=>/Endhalter/.test(x.art)),A=[];
+    if(eh)A.push({c:'EH',mm:eh.mm});(five?['L1','L2','L3']:['L']).forEach(c=>A.push({c:'L',t:c,mm:k?k.mm:8.2,big:1}));A.push({c:'N',mm:b?b.mm:8.2,big:1});A.push({c:'PE',mm:e?e.mm:8.2,big:1});if(d)A.push({c:'D',mm:d.mm});if(eh)A.push({c:'EH',mm:eh.mm});M['-X0']=A}
+  if(!noKl(s)){const t6=new Set();const add=(X,cond,res,qs)=>{const mx=Math.max(0,...qs.map(q=>q?qsNum(q):0)),w=mx>4?KL.PT6T.mm:KL.Q.mm;if(mx>4)t6.add(X);const A=M[X]=M[X]||[];cond.forEach(c=>A.push({c:c==='N'?'N':c==='PE'?'PE':'L',t:c,mm:w,big:mx>4}));for(let i=0;i<(res||0);i++)A.push({c:'R',mm:w,big:mx>4})};
+    L.pages.forEach(q=>q.items.forEach(it=>{if(it.sk){add(it.X,it.cond||[],it.res||0,[it.qs]);(it.dgrp||[]).forEach(g=>add(it.X,g.cond,g.res,g.cabs.map(x=>x.qs)))}else if(!it.rel.length)(it.grp||[]).forEach(g=>add(it.X,it.cond,g.res,g.cabs.map(x=>x.qs)))}));
+    Object.keys(M).filter(X=>X!=='-X0').forEach(X=>{M[X].push({c:'D',mm:t6.has(X)?KL.DPT6T.mm:KL.TP.mm});M[X].push({c:'EH',mm:KL.EH.mm})})}
+  return M}
+function dispoData(s){const pl=planOf(s),L=skLayout(s),side=x0Side(pl),KM=dispoKl(s);
+  const ks=klStrips(s).filter(k=>k.mm||k.offen||k.X==='-X0');
+  const klRows=arr=>{const rows=[];let r=null;arr.forEach(k=>{const te=Math.max(1,k.mm?klTE(k.mm):2);if(!r||r.te+te>12){r={te:0,it:[]};rows.push(r)}r.it.push({...k,te,x:r.te,T:KM[k.X]||[]});r.te+=te});if(side==='r')rows.forEach(r=>{if(r.it.some(k=>k.X==='-X0'))r.it.forEach(k=>k.x=12-k.x-k.te)});return rows};
+  const ein=[];if(spdOnP(pl)){const Q=SPD_PROD[spdKey(pl)];ein.push({f:'-F0',bot:'SPD',te:(Q&&Q.te)||4,np:4,spd:1,txt:'Überspannungsschutz '+(Q?Q.kurz:'(Produkt offen)')})}
+  if(pl.hs){const a=hsA2(pl);ein.push({f:'-Q1',bot:a?a+' A':'',te:4,np:4,hs:1,txt:'Hauptschalter '+(hsTxt(pl)||'(Strom offen)')})}
+  if(side==='r')ein.reverse();
+  return {pl,L,side,ko:klRows(ks.filter(k=>klPos(pl,k.X)!=='unten')),ku:klRows(ks.filter(k=>klPos(pl,k.X)==='unten')),ein,alu:busAlu(s),sh:shSel(pl)}}
+/* Reiheneinbaugerät im Hager-Look: weisses Gehäuse, Klemmen oben/unten, Beschriftungsfeld, dunkler Kipphebel, Schaltstellungsanzeige, «hager» */
+function devH(x,y,w,o){const TE=24,np=Math.max(1,o.np||1),T=y+10,H=70,big=w>TE;let h='';
+  h+=`<rect x="${x+.6}" y="${T}" width="${w-1.2}" height="${H}" rx="1.5" fill="${o.spd?'#e9ebee':'#f4f4f1'}" stroke="#8e949a" stroke-width=".8"/>`;
+  [T+1,T+H-15].forEach(yy=>{h+=`<rect x="${x+1.6}" y="${yy}" width="${w-3.2}" height="14" fill="#e3e3df"/>`;for(let q=0;q<np;q++){const cx=x+(q+.5)*w/np;h+=`<rect x="${(cx-4).toFixed(1)}" y="${yy+2}" width="8" height="5" rx="1" fill="#3b3f44"/><circle cx="${cx.toFixed(1)}" cy="${yy+10}" r="2.3" fill="#cfd3d7" stroke="#6f757c" stroke-width=".5"/><line x1="${(cx-1.6).toFixed(1)}" y1="${yy+10}" x2="${(cx+1.6).toFixed(1)}" y2="${yy+10}" stroke="#555" stroke-width=".7"/>`}});
+  /* erhöhte Front mit Beschriftungsfeld */
+  h+=`<rect x="${x+2.2}" y="${T+16}" width="${w-4.4}" height="${H-32}" rx="1" fill="${o.spd?'#f1f2f4':'#fbfbf9'}" stroke="#c9ccd0" stroke-width=".6"/>`;
+  h+=`<rect x="${x+3}" y="${T+17}" width="${w-6}" height="9" fill="#fff" stroke="#d6d9dc" stroke-width=".5"/><text x="${x+w/2}" y="${T+24.2}" text-anchor="middle" class="b2t" style="font-size:${big?8:6.6}px">${esc(o.top||'')}</text>`;
+  if(o.spd){/* Steckmodule mit Statusfenster */for(let q=0;q<np;q++){const mx=x+q*w/np;h+=`<rect x="${(mx+2.5).toFixed(1)}" y="${T+28}" width="${(w/np-5).toFixed(1)}" height="20" rx="1" fill="#d9dcdf" stroke="#9aa0a6" stroke-width=".5"/><rect x="${(mx+w/np/2-3).toFixed(1)}" y="${T+31}" width="6" height="5" fill="#3aa655"/>`}
+    h+=`<text x="${x+w/2}" y="${T+H-19}" text-anchor="middle" class="b2t" style="font-size:7px">${esc(o.bot||'')}</text>`;return h}
+  const lw=np>1?w-12:Math.min(9,w-10),lx=x+w/2-lw/2,lc=o.lever||'#2b2e33';
+  h+=`<rect x="${lx-1.5}" y="${T+27}" width="${lw+3}" height="12" rx="1" fill="#55595e"/><rect x="${lx}" y="${T+28}" width="${lw}" height="7" rx="1" fill="${lc}"/><rect x="${lx}" y="${T+28}" width="${lw}" height="2" fill="${o.hs?'#d0312d':'#5a5e64'}"/>`;
+  if(!o.nt)h+=`<rect x="${x+3.5}" y="${T+41}" width="4" height="3.5" fill="#d0312d"/>`;
+  if(o.fi)h+=`<circle cx="${x+w-7}" cy="${T+44}" r="3" fill="#c9ccd0" stroke="#7d838a" stroke-width=".5"/><text x="${x+w-7}" y="${T+46.1}" text-anchor="middle" class="b2t" style="font-size:4.6px">T</text>`;
+  h+=`<text x="${x+w/2}" y="${T+53}" text-anchor="middle" class="b2t" style="font-size:${big?8:6.6}px">${esc(o.bot||'')}</text>`;
+  if(!o.nt||o.hs)h+=`<text x="${x+w/2}" y="${T+45}" text-anchor="middle" style="font:italic 700 ${big?5.6:4.6}px sans-serif;fill:#0b5ea8">hager</text>`;
+  return h}
+function dispoSVG(s,raw){
+  const D=dispoData(s),{L}=D,TE=24,W=12*TE,mx=150,CL=mx-24,CR=mx+W+24,pmm=TE/18;let y=50,out='';
+  const din=yy=>{let h=`<rect x="${CL+6}" y="${yy-9}" width="${CR-CL-12}" height="18" fill="#c7cbcf" stroke="#959ba1" stroke-width=".8"/><line x1="${CL+6}" y1="${yy-5.5}" x2="${CR-6}" y2="${yy-5.5}" stroke="#eceef0" stroke-width="1"/><line x1="${CL+6}" y1="${yy+5.5}" x2="${CR-6}" y2="${yy+5.5}" stroke="#a3a8ae" stroke-width="1"/>`;for(let xx=CL+16;xx<CR-14;xx+=30)h+=`<rect x="${xx}" y="${yy-2.5}" width="12" height="5" rx="2.5" fill="#8d9399"/>`;return h};
+  const lbl=(yy,a,b)=>`<text x="${CL-22}" y="${yy-2}" text-anchor="end" class="b2b">${esc(a)}</text>`+(b?`<text x="${CL-22}" y="${yy+11}" text-anchor="end" class="b2s">${esc(b)}</text>`:'');
+  const free=(from,to,yy)=>{let h='';for(let t=from;t<to;t++)h+=`<rect x="${mx+t*TE+.5}" y="${yy+10}" width="${TE-1}" height="70" fill="none" stroke="#b9bec4" stroke-dasharray="3 3"/>`;return h};
+  /* Klemmen wie auf Tobis Foto: grau = L, blau = N, hellgrün = PE, Push-in-Öffnungen mit orangen Drückern */
+  const term=(x,yy,w,t)=>{if(t.c==='EH')return `<rect x="${x}" y="${yy+6}" width="${w}" height="60" fill="#7c8288" stroke="#5f656b" stroke-width=".4"/>`;if(t.c==='D')return `<rect x="${x}" y="${yy+10}" width="${w}" height="52" fill="#8f959b"/>`;
+    const c=DSP_KC[t.c];let h=`<rect x="${x}" y="${yy+8}" width="${w}" height="56" fill="${c}" stroke="#5f656b" stroke-width=".35"/>`;const cx=x+w/2;
+    [yy+13,yy+21,yy+51,yy+59].forEach((hy,i)=>{if(!t.big&&(i===0||i===3)||t.big&&(i===1||i===2)||!t.big)h+=`<rect x="${(cx-w*.3).toFixed(2)}" y="${hy-2.2}" width="${(w*.6).toFixed(2)}" height="4.4" rx="1" fill="${i%3?'#e68a2e':'#2b2e33'}"/>`});
+    h+=`<rect x="${x+.4}" y="${yy+31}" width="${w-.8}" height="10" fill="#fff"/>`;return h};
+  const klRow=r=>{const cy=y+36;let h=din(cy)+lbl(cy,'Klemmen','');
+    r.it.forEach(k=>{let x=mx+k.x*TE;const w=k.te*TE;
+      if(k.T.length){k.T.forEach(t=>{const tw=t.mm*pmm;h+=term(x,y,tw,t);x+=tw})}else h+=`<rect x="${x}" y="${y+8}" width="${w}" height="56" fill="#c9ccd0" stroke="#8a9097" stroke-dasharray="3 2"/>`;
+      const bx=mx+k.x*TE;h+=`<rect x="${bx}" y="${y+66}" width="${w}" height="12" fill="${k.X==='-X0'?'#ffd400':'#fff'}" stroke="#6b7076" stroke-width=".6"/><text x="${bx+w/2}" y="${y+75}" text-anchor="middle" class="b2t">${k.X}${w>=3*TE?' · '+(k.mm?k.te+' TE':'folgt'):''}</text>`});y+=92;return h};
+  D.ko.forEach(r=>out+=klRow(r));
+  if(D.ein.length){const cy=y+44,used=D.ein.reduce((a,e)=>a+e.te,0),off=D.side==='r'?12-used:0;out+=din(cy)+lbl(cy,'Einspeisung','');let x=mx+off*TE;
+    D.ein.forEach(e=>{out+=devH(x,y,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,lever:e.hs?'#2b2e33':''});x+=e.te*TE});
+    out+=D.side==='r'?free(0,off,y):free(used,12,y);y+=96}
+  L.rails.forEach(rl=>{const cy=y+44;out+=din(cy)+lbl(cy,'Hutschiene '+rl.no,rl.kind==='res'?'Reserve':rl.kind==='rel'?'Relais':'');let x=mx;
+    rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
+      if(it.sk)out+=devH(x,y,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,lever:'#8d9399'});
+      else{const nt=it.nt?1:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);
+        out+=devH(x,y,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS'});
+        if(nt)out+=devH(x+dw,y,TE,{np:1,top:'N',bot:'',nt:true,lever:'#2f78c4'})}
+      x+=w});
+    out+=free(rl.used,12,y);y+=96});
+  D.ku.forEach(r=>out+=klRow(r));
+  const H=y+18;
+  const t1=D.alu?'Schaltschrankbauer (extern) · offen von vorne':'Hager Selbstbau · offen von vorne';
+  const cab=`<rect x="${CL-14}" y="26" width="${CR-CL+28}" height="${H-28}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/><rect x="${CL}" y="40" width="${CR-CL}" height="${H-56}" fill="#f4f4f1" stroke="#a9aeb4"/><rect x="${CL-14}" y="26" width="${CR-CL+28}" height="5" fill="#2f78c4"/><text x="${CL-14}" y="17" class="b2b">${esc(t1)}</text><text x="${CR+14}" y="17" text-anchor="end" class="b2s">-X0 ${D.side==='r'?'rechts':'links'}</text>`;
+  const VW=CR+18,HH=H+4;
+  if(raw)return {inner:cab+out,VW,H:HH,D};
+  return `<svg class="b2d dsp" viewBox="0 0 ${VW} ${HH}" width="100%" role="img" aria-label="Dispo-Bild Verteiler offen von vorne"><style>.b2b{font:700 11px sans-serif}.b2s{font:10px sans-serif}.b2t{font:700 8px sans-serif}</style>${cab}${out}</svg>`}
+/* Liste: was sitzt wo (Namen stehen nicht im Bild, damit nichts überlappt) */
+function dispoList(s){const D=dispoData(s),o=[];if(D.ein.length)o.push(['Einspeisung',D.ein.map(e=>e.f+' '+e.txt)]);
+  D.L.rails.forEach(rl=>o.push(['Hutschiene '+rl.no,rl.items.length?rl.items.map(it=>it.sk?(it.K||'K')+' Relais '+((relInfo(it.t)||[])[0]||'')+' zu '+it.sk.f:(it.f+' '+(it.char||'')+(it.amp||'')+' '+(it.name||'').trim()+(it.nt?' + N-Trenner':'')).replace(/\s+/g,' ')):['leer (Reserve)']]));
+  return o}
+const DSP_HINT='Vorerst können Verteiler nur mit Hager-Verteilern mit DIN-Hutschienen geplant werden: 12 TE pro Hutschiene.';
+function dispoBody(p,pl,dis){const L=skLayout(p),D=dispoData(p);
+  const leer=!L.list.length&&!D.ein.length;
+  return `<h2>Dispo-Bild</h2><p class="sub">Frontansicht: So sitzen die Geräte im Verteiler, offen von vorne (ohne Tür und Abdeckung). Hutschienen à 12 TE, von oben nach unten. Wird aus der Planung automatisch gezeichnet und kommt als eigenes Blatt in die Planmappe.</p>
+  <div class="msg info">${DSP_HINT}</div>
+  ${D.alu?'<div class="msg info">Schaltschrankbauer (extern): Das Bild ist ein Vorschlag. Die genaue Anordnung im Schrank macht der Schaltschrankbauer.</div>':''}
+  ${D.sh?'<div class="msg info">Die Smart-Home-Geräte (Loxone) sind noch nicht im Dispo-Bild. Sie folgen in einem nächsten Schritt.</div>':''}
+  ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`<div class="b2wrap">${dispoSVG(p)}</div>
+  <p class="sub">Klemmen: grau = Aussenleiter (L), blau = Neutralleiter (N), hellgrün = Schutzleiter (PE). Sammel- und Etagenschienen kommen erst im nächsten Schritt «Schienen».</p>
+  <div class="legend">Belegung</div><table class="te">${dispoList(p).map(([a,b])=>`<tr><td style="white-space:nowrap;vertical-align:top"><b>${esc(a)}</b></td><td>${b.map(esc).join('<br>')}</td></tr>`).join('')}</table>`}`}
 /* Hager-AP-Verteiler (nur UV + Hager + Aufputz + Herstellerverteiler). f = Felder mit Hutschienen, r = Reihen, kr = Reihen Klemmraum oben, mm = Multimedia-Feld, te = TE pro Reihe, p = Reihenabstand mm */
 const VT=[
   {id:'mg1',ser:'mini gamma',nr:'822 112 114',art:'AP-Kleinverteiler mini gamma 1-reihig 4TE IP30',B:110,H:180,T:82,f:1,r:1,te:4,p:125,net:8.33,bru:15.15},
@@ -2197,7 +2280,7 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],extras:['hs','hsA','hsE','siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:[],extras:['siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -2291,7 +2374,7 @@ function missGo(t,smooth){document.querySelectorAll('.missHl').forEach(e=>e.clas
 const missBox=(items,st)=>`<div class="msg err" id="missBox">${items.some(t=>/^Fehler: /.test(t))?'<b>Gesperrt, zuerst beheben:</b>':''}${items.filter(t=>/^Fehler: /.test(t)).map(t=>`<div class="missRow"><span>${esc(t.slice(8))}</span><button type="button" class="btn small" data-goto="${esc(st+'|'+t)}">Hinführen</button></div>`).join('')}${items.some(t=>!/^Fehler: /.test(t))?'<b>Achtung, noch auswählen:</b>':''}${items.filter(t=>!/^Fehler: /.test(t)).map(t=>`<div class="missRow"><span>${esc(t)}</span><button type="button" class="btn small" data-goto="${esc(st+'|'+t)}">Hinführen</button></div>`).join('')}</div>`;
 /* Tobi 26.11.: bei Weiter/Zurück nicht ganz nach oben springen, sondern auf den Kopf des Schritts (Titel, Unterpunkte, Animation sichtbar) */
 function toStepTop(){const e=document.getElementById('stepTop');if(!e){window.scrollTo(0,0);return}const y=e.getBoundingClientRect().top+window.scrollY-8;window.scrollTo(0,Math.max(0,y))}
-function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,legende:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:!pl.isEFH||!!pl.zOrt,zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
+function stepOk(pl,k){return {smarthome:!!(pl.sh&&(pl.sh.on==='nein'||(pl.sh.on==='ja'&&pl.sh.sys))),matliste:true,legende:true,dispo:true,heizung:true,verteiler:true,schienen:true,klemmen:true,unterlagen:true,hersteller:!!pl.hersteller,gehaeuse:!!pl.gehaeuse&&!!pl.montage&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||(!!pl.hvBau&&(!hvSelbstOk(pl)||!!pl.hvSelbst))),zuleitung:!!pl.qs&&qsNum(pl.qs)<=QS_MAX&&(!(plSite(pl)||{}).art||plSite(pl).art!=='HV'||zlpL(pl).every(x=>zlpOk(pl,x[0]))),stromkreise:(pl.sk||[]).some(r=>(r.name||'').trim())||(pl.zl||[]).length>1,hvart:!pl.isEFH||!!pl.zOrt,zaehler:(!(plSite(pl)&&zlAllgQ(plSite(pl)))||!!pl.allg)&&(pl.zl||[]).some(z=>!z.res)&&!(pl.zl||[]).some(z=>+z.bezA>80),extras:true}[k]}
 /* Heizsystem (Tobi 23.11.): Fragen; Sicherungen der Wärmepumpe kommen automatisch ins Schema (Schütz-Steuerung folgt) */
 /* Tobi 28.11.: zuerst das Heizsystem wählen. Alte Werte wp-fbh/wp-hk bleiben gültig (= Wärmepumpe) */
 const HZ_ART=[['wp','Wärmepumpe','Ausseneinheit und Inneneinheit'],['fw','Fernwärme','Station absichern'],['gas','Gasheizung','Brenner absichern'],['andere','Anderes','folgt']];
@@ -2924,6 +3007,15 @@ function stepper(pl){
     return `<button type="button" class="st${k===pl.step?' on':''}${dn?' done':''}" data-step="${k}"${reach?'':' disabled'}${dn?' title="Erledigt"':''}><b>${dn?'✓':i+1}</b><span>${l}</span></button>`}).join('')}</nav>`;
 }
 /* Tobi 29.11.: Überspannungsschutz im Schritt Schutzgeräte: zuerst äusserer Blitzschutz, dann Auswahl mit Vorschlag (überschreibbar) */
+/* Tobi 02.12.: Hauptschalter-Frage im Schritt Schutzgeräte zwischen Hersteller und Überspannungsschutz (wird fürs Dispo-Bild gebraucht) */
+function hsUI(p,pl,dis){const hv=p.art==='HV';if(hv)return '';return `<div class="legend">Hauptschalter</div>
+<label class="chk"><input type="checkbox" data-ex="hs" ${pl.hs?'checked':''}${dis}> Hauptschalter einbauen</label>
+    ${pl.hs&&!hv?`<label class="f" style="max-width:320px">Hauptschalter
+      <select data-ex="hsA"${dis}><option value="">wählen …</option>${opt(hsHager(pl)?HS_A.map(a=>[a,hsLbl(a)]).concat([['eigen','Eigenen Hauptschalter benutzen']]):HS_A.map(a=>[a,a+' A']),pl.hsA||'')}</select></label>
+      ${pl.hsA==='eigen'&&hsHager(pl)?`<label class="f" style="max-width:260px">Bemessungsstrom eigener Hauptschalter<select data-ex="hsE"${dis}><option value="">wählen …</option>${opt(HS_A.map(a=>[a,a+' A']),pl.hsE||'')}</select></label><p class="sub">Preis und Produkt unten bei «Material und Preise» eintragen.</p>`:''}
+      ${hsA2(pl)&&(hsHager(pl)?pl.hsA==='eigen'||HS_PROD[pl.hsA]:HS_A.includes(pl.hsA))?'':'<div class="msg err">Bitte den Hauptschalter (Bemessungsstrom) wählen. Er wird für Material und Preis gebraucht.</div>'}`:''}
+    ${spdOnP(pl)&&pl.hs?'<div class="msg info">Der Überspannungsschutz sitzt vor dem Hauptschalter.</div>':''}
+`}
 function spdUI(p,pl,dis){const bld=spdBld(pl),sug=spdSug(pl),key=spdKey(pl),five=(pl.adern||'5')==='5';
   const tb=(v,l,sub)=>`<button type="button" class="tile" data-plv="blitz" data-v="${v}" aria-pressed="${pl.blitz===v}"${dis}><b>${l}</b>${sub?`<span>${sub}</span>`:''}</button>`;
   let h=`<div class="legend" style="margin-top:22px">Überspannungsschutz</div><p class="sub">Hat das Gebäude einen äusseren Blitzschutz (Fangstangen, Ableitungen auf dem Dach)?</p><div class="tiles two-col">${tb('ja','Ja','mit Blitzschutzanlage')}${tb('nein','Nein','ohne Blitzschutzanlage')}</div>`;
@@ -2937,7 +3029,7 @@ function spdUI(p,pl,dis){const bld=spdBld(pl),sug=spdSug(pl),key=spdKey(pl),five
   return h}
 function vPlan(){
   const p=S.site,pl=planOf(p),ed=canEdit(p),dis=ed?'':' disabled';
-  if(stepIdx(pl.step)<0)pl.step=pl.step==='zaehler'?'zuleitung':pl.step==='hvart'?'gehaeuse':pl.step==='schienen'?'stromkreise':pl.step==='verteiler'?'extras':'unterlagen';
+  if(stepIdx(pl.step)<0)pl.step=pl.step==='zaehler'?'zuleitung':pl.step==='hvart'?'gehaeuse':pl.step==='schienen'?'stromkreise':pl.step==='verteiler'||pl.step==='dispo'?'stromkreise':'unterlagen';
   const k=pl.step,i=stepIdx(k),hv=p.art==='HV';
   const tile=(key,val,label,sub)=>`<button type="button" class="tile" data-plv="${key}" data-v="${esc(val)}" aria-pressed="${pl[key]===val}"${dis}><b>${esc(label)}</b>${sub?`<span>${esc(sub)}</span>`:''}</button>`;
   let body='';
@@ -2956,7 +3048,7 @@ function vPlan(){
     body=`<h2>Schutzgeräte</h2><div class="legend">Auswahl Hersteller</div><p class="sub">Hier wählst du den <b>Sicherungshersteller</b>: LS, FI/LS, FI, Hauptschalter und die übrigen Reiheneinbaugeräte. Das Verteilergehäuse kommt im nächsten Schritt.</p>
     <div class="tiles">${HERSTELLER.map(h=>h==='Hager'?tile('hersteller',h,h):`<button type="button" class="tile" aria-pressed="${pl.hersteller===h}" disabled style="opacity:.45;cursor:not-allowed"><b>${esc(h)}</b><span>Hersteller folgen</span></button>`).join('')}</div>
     <p class="sub">Aktuell ist nur Hager hinterlegt. Die anderen Hersteller folgen.</p>
-    <label class="f" style="opacity:.45">Anderer Hersteller <span class="hint">folgt</span><input id="p-hother" value="${other?esc(pl.hersteller):''}" placeholder="Hersteller folgen" autocomplete="off" disabled></label>${spdUI(p,pl,dis)}`;
+    <label class="f" style="opacity:.45">Anderer Hersteller <span class="hint">folgt</span><input id="p-hother" value="${other?esc(pl.hersteller):''}" placeholder="Hersteller folgen" autocomplete="off" disabled></label>${hsUI(p,pl,dis)}${spdUI(p,pl,dis)}`;
   }else if(k==='hvart'){
     /* Tobi 30.11.: HV ist immer ein Zählerschrank (keine Ja/Nein-Frage mehr). Nur beim EFH: wo sitzt der Zähler? */
     body=`<h2>Zählerort</h2><div class="legend">Ein Einfamilienhaus hat immer einen Zähler. Wo befindet er sich?</div><div class="tiles two-col">${Object.entries(Z_ORT).map(([v,[t,su]])=>tile('zOrt',v,t,su)).join('')}</div>
@@ -3179,6 +3271,8 @@ function vPlan(){
     body=busBody(p,pl,dis);
   }else if(k==='legende'){
     body=legBody(p,pl,dis);
+  }else if(k==='dispo'){
+    body=dispoBody(p,pl,dis);
   }else if(k==='matliste'){
     body=matBody(p,pl,dis);
   }else{
@@ -3190,12 +3284,8 @@ function vPlan(){
     <p class="sub">Betrifft ${n1} ${n1===1?'Stromkreis':'Stromkreise'} mit FI/LS (1- und 2-polig).</p>`:''}
     <div class="legend">Einspeisung</div>
     <p class="sub">Überspannungsschutz: ${spdOnP(pl)?'<b>'+esc(SPD_PROD[spdKey(pl)]?SPD_PROD[spdKey(pl)].kurz+' ('+SPD_PROD[spdKey(pl)].typ+')':'ja, Produkt offen')+'</b> direkt nach der Einspeisung':'keiner'}. Ändern im Schritt «Schutzgeräte».</p>
-    ${hv?'':`<label class="chk"><input type="checkbox" data-ex="hs" ${pl.hs?'checked':''}${dis}> Hauptschalter</label>`}
-    ${pl.hs&&!hv?`<label class="f" style="max-width:320px">Hauptschalter
-      <select data-ex="hsA"${dis}><option value="">wählen …</option>${opt(hsHager(pl)?HS_A.map(a=>[a,hsLbl(a)]).concat([['eigen','Eigenen Hauptschalter benutzen']]):HS_A.map(a=>[a,a+' A']),pl.hsA||'')}</select></label>
-      ${pl.hsA==='eigen'&&hsHager(pl)?`<label class="f" style="max-width:260px">Bemessungsstrom eigener Hauptschalter<select data-ex="hsE"${dis}><option value="">wählen …</option>${opt(HS_A.map(a=>[a,a+' A']),pl.hsE||'')}</select></label><p class="sub">Preis und Produkt unten bei «Material und Preise» eintragen.</p>`:''}
-      ${hsA2(pl)&&(hsHager(pl)?pl.hsA==='eigen'||HS_PROD[pl.hsA]:HS_A.includes(pl.hsA))?'':'<div class="msg err">Bitte den Hauptschalter (Bemessungsstrom) wählen. Er wird für Material und Preis gebraucht.</div>'}`:''}
-    ${hv?'<p class="sub">Der Hauptschalter folgt bei Hauptverteilungen später.</p>':spdOnP(pl)&&pl.hs?'<div class="msg info">Der Überspannungsschutz sitzt vor dem Hauptschalter.</div>':''}
+    <p class="sub">Hauptschalter: ${hv?'folgt bei Hauptverteilungen später':pl.hs?'<b>'+esc(hsTxt(pl)||'Strom offen')+'</b>':'keiner'}. Ändern im Schritt «Schutzgeräte».</p>
+    ${!hv&&spdOnP(pl)&&pl.hs?'<div class="msg info">Der Überspannungsschutz sitzt vor dem Hauptschalter.</div>':''}
     ${teBox(p,pl,dis)}`;
   }
   const ST=stepsOf(p),last=i===ST.length-1,pk2=stepPrev(p,k);
@@ -3377,6 +3467,7 @@ function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   if(d.deck)a.push({kind:'deck',title:'Deckblatt',sub:'Planmappe'});
   if(d.toc)a.push({kind:'toc',title:'Inhaltsverzeichnis',sub:'Übersicht der Blätter'});
   if(d.bau!==false){const B=bauPages(s);B.forEach((cols,k)=>a.push({kind:'bau',k,cols,title:'Info Verteilerbauer',sub:B.length>1?'Teil '+(k+1)+' von '+B.length:'Klemmen, TE, Platz, Hinweise'}))}
+  if(dispoOn(s)&&(skLayout(s).list.length||dispoData(s).ein.length))a.push({kind:'dispo',title:'Dispo-Bild',sub:'Frontansicht Verteiler'});
   a.push({kind:'einspeisung',title:'Einspeisung',sub:hv?[pl.qs?'5×'+qsTxt(pl.qs)+' mm²':'',zlEv(pl)?(String(pl.evName||'').trim()?'von '+zlSrc(pl):''):pl.zlHerk==='saeule'?'Energiesäule':pl.zlHerk?'Hausanschlusskasten':'',spdOnP(pl)?'SPD':''].filter(Boolean).join(', '):(five?'5×':'3×')+qs+(String(pl.evName||'').trim()?', von '+zlSrc(pl):'')+((spdOnP(pl)?', SPD':'')+(pl.hs?', -Q1':'')+(spdOnP(pl)||pl.hs?'':', ohne Zähler'))});
   if(hv&&erdPage(pl)){const e=pl.erd;a.push({kind:'erd',title:'Erdung',sub:[(ERD_T.find(x=>x[0]===e.typ)||['',''])[1],(()=>{const n=erdPts(erdOf(pl)).length;return n+(n===1?' Erdungspunkt':' Erdungspunkte')})(),e.sch.length+(e.sch.length===1?' PA-Schiene':' PA-Schienen')].join(', ')});
     /* Tobi 28.11.: weitere geerdete Teile auf eigenem Blatt */
@@ -3399,7 +3490,7 @@ function prevIdx(pages){
   const pl=planOf(S.site);
   if(S.prevSel&&S.prevSel.step===pl.step&&S.prevSel.idx<pages.length)return S.prevSel.idx;
   const zs=S.site.art==='HV'&&pl.step==='stromkreise'&&zlSelId(S.site)!==(zlAct(S.site)[0]||{}).id;
-  const want=pl.step==='unterlagen'?['deck','toc']:pl.step==='zaehler'||zs?['zm','za']:pl.step==='stromkreise'||pl.step==='extras'?['sk','za']:[];
+  const want=pl.step==='dispo'?['dispo']:pl.step==='unterlagen'?['deck','toc']:pl.step==='zaehler'||zs?['zm','za']:pl.step==='stromkreise'||pl.step==='extras'?['sk','za']:[];
   for(const k of want){const i=pages.findIndex(p=>p.kind===k);if(i>=0)return k==='sk'&&pl.step==='stromkreise'?pages.map(p=>p.kind).lastIndexOf('sk'):i}
   return pages.findIndex(p=>p.kind==='einspeisung');
 }
@@ -3650,6 +3741,15 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
         if(sec.note){T(x,y+2,sec.note,'tk5');y+=16}
         if(sec.list){if(sec.hl){const hh=sec.list.reduce((a,t)=>a+wrapTxt(t,78).length*14+4,0)+8;o.push(`<rect x="${x}" y="${y-11}" width="${w}" height="${hh+2}" fill="#fff6c7" stroke="#f2d200" stroke-width="1"/>`);y+=2}sec.list.forEach(t=>{wrapTxt(t,sec.hl?78:80).forEach((ln,j)=>{if(!j)o.push(`<rect x="${x+(sec.hl?6:0)}" y="${y-6}" width="4" height="4" fill="#111"/>`);T(x+12+(sec.hl?6:0),y,ln,'tk4');y+=14});y+=4});if(sec.hl)y+=8}
         y+=14})});
+  }else if(pg.kind==='dispo'){
+    const R=dispoSVG(s,true),aw=560,ah=iy1-iy0-90,sc=Math.min(aw/R.VW,ah/R.H,1.6);
+    T(ix0+40,iy0+50,'Dispo-Bild · Frontansicht Verteiler','tdeck2');
+    T(ix0+40,iy0+70,(R.D.alu?'Schaltschrankbauer (extern), Vorschlag':'Hager Selbstbau')+', offen von vorne, DIN-Hutschienen à 12 TE, Einspeisung -X0 '+(R.D.side==='r'?'rechts':'links'),'tk4');
+    o.push(`<g transform="translate(${ix0+30} ${iy0+86}) scale(${sc.toFixed(3)})">${R.inner}</g>`);
+    const rx=ix0+30+R.VW*sc+30;let yy=iy0+100;T(rx,yy,'Belegung','tb');yy+=8;L(rx,yy,ix1-30,yy,'fr2');const mxc=Math.max(20,Math.floor((ix1-30-rx)/5.4));
+    dispoList(s).forEach(([a,b])=>{yy+=20;T(rx,yy,a,'tb');b.forEach(t=>wrapTxt(t,mxc).forEach(ln=>{yy+=13;T(rx+8,yy,ln,'tk4')}))});
+    if(R.D.sh){yy+=24;T(rx,yy,'Smart-Home-Geräte folgen','tm')}
+    yy+=28;wrapTxt(DSP_HINT,mxc).forEach(ln=>{yy+=13;T(rx,yy,ln,'tm')})
   }else if(pg.kind==='bus2d'){
     const R=bus2D(s,true),B=busPlan(s),aw=640,ah=iy1-iy0-80,sc=Math.min(aw/R.VW,ah/R.H,1.6);
     T(ix0+40,iy0+50,'Verteileransicht · Sammel- und Etagenschienen','tdeck2');

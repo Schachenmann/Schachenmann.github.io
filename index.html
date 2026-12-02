@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0716';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0717';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -882,7 +882,11 @@ const LOXIMG={};
 /* eigene Produktauswahl mit Bild (Tobi 23.11.: kein natives Dropdown) */
 function pickUI(key,cur,list,dis){const o=list.find(x=>x.id===cur),open=S.pick===key,im=x=>x&&x.img?`<img src="${x.img}" alt="">`:'<span class="ph">Bild folgt</span>';
   return `<div class="pk"><button type="button" class="pkb" data-pickopen="${esc(key)}"${dis||''}>${o&&o.id?im(o):'<span class="ph">?</span>'}<span class="t"><b>${o?esc(o.label):'Auswählen …'}</b>${o&&o.sub?`<small>${esc(o.sub)}</small>`:''}</span><span aria-hidden="true">${open?'▴':'▾'}</span></button>${open?`<div class="pkg">${list.map(x=>`<button type="button" class="pkc${x.id===cur?' on':''}" data-pick="${esc(key)}" data-v="${esc(x.id)}"${x.off&&x.id!==cur?' disabled style="opacity:.45"':dis||''}>${x.id?im(x):'<span class="ph">wie Stockwerk</span>'}<b>${esc(x.label)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}${x.off&&x.id!==cur?`<small style="color:#b42318">${esc(x.off)}</small>`:''}</button>`).join('')}</div>`:''}</div>`}
-function loxImg(id){if(LOXIMG[id]===undefined){LOXIMG[id]='load';wpGet('lox-'+id).then(async v=>{if(!v){v=await cloudWpGet('lox-'+id);if(v)wpPut('lox-'+id,v).catch(()=>{})}LOXIMG[id]=v&&v[0]||null;if(LOXIMG[id])render()})}return typeof LOXIMG[id]==='string'&&LOXIMG[id]!=='load'?LOXIMG[id]:null}
+/* Tobi 02.12.: leeren Rand (transparent oder weiss) vom Logo abschneiden, damit es auf dem Deckblatt links genau auf der Achse steht wie Texte und Linie. Gilt fürs gespeicherte und für jedes neu hochgeladene Logo.
+   IMGWH merkt sich Breite/Höhe, damit das Deckblatt die Logo-Box im echten Seitenverhältnis zeichnet (svg2pdf ignoriert preserveAspectRatio und würde das Logo im PDF verzerren) */
+const IMGWH={};
+function imgTrim(url){return new Promise(ok=>{const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,done=(u,a,b)=>{IMGWH[u]=[a,b];ok(u)};try{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h).data,ink=i=>d[i+3]>16&&(d[i]<236||d[i+1]<236||d[i+2]<236);let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(ink((y*w+x)*4)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}if(x1<0||(!x0&&!y0&&x1===w-1&&y1===h-1))return done(url,w,h);const r=document.createElement('canvas');r.width=x1-x0+1;r.height=y1-y0+1;r.getContext('2d').drawImage(c,x0,y0,r.width,r.height,0,0,r.width,r.height);done(r.toDataURL('image/png'),r.width,r.height)}catch(e){done(url,w,h)}};im.onerror=()=>ok(url);im.src=url})}
+function loxImg(id){if(LOXIMG[id]===undefined){LOXIMG[id]='load';wpGet('lox-'+id).then(async v=>{if(!v){v=await cloudWpGet('lox-'+id);if(v)wpPut('lox-'+id,v).catch(()=>{})}let u=v&&v[0]||null;if(u&&id==='logo')u=await imgTrim(u);LOXIMG[id]=u;if(LOXIMG[id])render()})}return typeof LOXIMG[id]==='string'&&LOXIMG[id]!=='load'?LOXIMG[id]:null}
 let CATR=null;
 function catReg(){if(CATR)return CATR;const R=[],add=(g,id,o,grp)=>{o._b=o._b||{net:o.net,bru:o.bru};R.push({key:g+':'+id,grp,o})};
   PROD.forEach(o=>add('PROD',o.nr,o,o.k==='FILS'||o.k==='LS'||o.k==='NT'?'Sicherungen und N-Trenner':o.k==='REL'?'Relais':'Zubehör'));
@@ -3783,7 +3787,8 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     T(lx,y1+158,cut(s.bauherr||'Bauherrschaft offen',52),'tdeck3');
     T(lx,y1+178,cut([s.adr,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse offen',70),'tcovs');
     /* Tobi 24.11.: keine Kennzahlen aufs Deckblatt. Smart Home nur wenn gewählt, mit Loxone-Logo */
-    if(lox){const ty=iy0+452,lg=loxImg('logo');T(lx,ty,'SMART HOME','tkv');if(lg)o.push(`<image href="${lg}" x="${lx}" y="${ty+10}" width="220" height="44" preserveAspectRatio="xMinYMid meet"/>`);else T(lx,ty+40,'LOXONE','tcov2')}
+    /* Tobi 02.12.: Logo ist randlos (imgTrim) und beginnt genau auf der Achse lx. Höhe 19 (max. 220 breit), Mitte ty+29.5 = Grösse und Lage wie bisher sichtbar. Box im Seitenverhältnis des Bildes -> auch im PDF unverzerrt */
+    if(lox){const ty=iy0+452,lg=loxImg('logo');T(lx,ty,'SMART HOME','tkv');if(lg){const wh=IMGWH[lg],ar=wh&&wh[1]?wh[0]/wh[1]:0,lh=ar?Math.min(19,220/ar):19,lw=ar?lh*ar:220;o.push(`<image href="${lg}" x="${lx}" y="${+(ty+29.5-lh/2).toFixed(2)}" width="${+lw.toFixed(2)}" height="${+lh.toFixed(2)}" preserveAspectRatio="xMinYMid meet"/>`)}else T(lx,ty+40,'LOXONE','tcov2')}
     /* Planung */
     {const R=[['PLANER',userName(s.owner)],['ERSTELLT',s.created?fmtDate(s.created).slice(0,10):'–'],['STAND'+(last?' · INDEX '+last.idx:''),fmtDate(pl.changed||s.updated).slice(0,10)],['GEPRÜFT','–']],yy=iy0+548,cw2=(px-50-lx)/R.length;
       L(lx,yy-18,px-50,yy-18,'fr2');R.forEach((r,i)=>{const x=lx+i*cw2;if(i)L(x-10,yy-6,x-10,yy+22,'fr3');T(x,yy,r[0],'tkv');T(x,yy+18,cut(r[1],Math.floor((cw2-16)/7.6)),'tkvb')})}
@@ -4761,7 +4766,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.loxds&&S.user&&S.user.admin){const id=t.dataset.loxds,f=t.files&&t.files[0];if(!f)return;const m=$('#dsmsg-'+id);if(m)m.textContent=' wird verarbeitet …';
     pdfImgs(f,20,1600).then(async({out,tot})=>{const key='loxds-'+id+'-'+Date.now();await wpPut(key,out).catch(()=>{});WPIMG[key]=out;await cloudWpPut(key,out);const L=loxDs(id);L.push({key,name:f.name.replace(/\.pdf$/i,''),n:out.length});await cfgSet('CFG:loxds:'+id,null,JSON.stringify(L));}).catch(e=>{if(m)m.textContent=' Fehler: '+(e.message||e)});return}
   if(t.dataset.loxr&&S.user&&S.user.admin&&SB.on){const v=t.value.trim();cfgSet('CFG:loxRabatt',v===''?0:Math.min(100,Math.max(0,+v.replace(',','.')||0)));return}
-  if(t.dataset.loximg&&S.user&&S.user.admin){const id=t.dataset.loximg,f=t.files&&t.files[0];if(f)(id==='logo'?imgPng(f):imgSmall(f)).then(u=>{LOXIMG[id]=u;wpPut('lox-'+id,[u]).catch(()=>{});cloudWpPut('lox-'+id,[u]);render()});return}
+  if(t.dataset.loximg&&S.user&&S.user.admin){const id=t.dataset.loximg,f=t.files&&t.files[0];if(f)(id==='logo'?imgPng(f).then(imgTrim):imgSmall(f)).then(u=>{LOXIMG[id]=u;wpPut('lox-'+id,[u]).catch(()=>{});cloudWpPut('lox-'+id,[u]);render()});return}
   if(t.dataset.pedit&&S.user&&S.user.admin){const x=partsAll().find(q=>q.id===t.dataset.pedit);if(!x)return;const v=t.value.trim();x[t.dataset.pk]=v===''?null:Math.max(0,+v.replace(',','.')||0);partSave(x);return}
   if(t.dataset.preis&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.preis;pl.preise=pl.preise||{};const o=pl.preise[k]=pl.preise[k]||{},v=t.value.trim();if(v==='')delete o[t.dataset.pk];else o[t.dataset.pk]=Math.max(0,+v.replace(',','.')||0);if(o.net==null&&o.bru==null)delete pl.preise[k];touchPlan('Preis von Hand: '+manTxt(k));render();return}
   if(t.dataset.legc&&S.site){const k=t.dataset.legc,v=t.checked;if(canEdit(S.site)){const pl=planOf(S.site);pl.leg=Object.assign({},pl.leg,{[k]:v});touchPlan('Sicherungslegende angepasst');persistSite()}else S.legLoc=Object.assign({},S.legLoc,{[k]:v});render();return}

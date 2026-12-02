@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1555';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1601';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1895,7 +1895,7 @@ function busPlan(s,L,fresh,noFix){
     else if(rl.rel)o.why='Relais auf der Sicherungsschiene';
     else if(!bus.length)o.why=devs.length?'nur Sicherungen mit N-Trenner':'leer';
     else if(rl.nt)o.why='N-Trenner auf der Hutschiene';/* Tobi 02.12. (sehr wichtig): sobald ein N-Trenner auf der Hutschiene sitzt, keine Kamm-, Sammel- oder Etagenschiene */
-    else if(bus.length<3)o.why='weniger als 3 Sicherungen';/* Tobi 02.12.: unter 3 FI/LS keine Sammelschiene */
+    else if(bus.length<(rl.big?2:3))o.why=rl.big?'nur 1 Sicherung':'weniger als 3 Sicherungen';/* Tobi 02.12.: 2-polige unter 3 Stück keine Sammelschiene, 3-/4-polige schon ab 2 */
     else if(rl.siem){o.typ='SIEM';o.part='SIEM'}
     else if(bus.some(x=>+x.pol===3)){o.why='3-polige ohne N-Trenner: keine passende Kammschiene'}
     else{o.typ=rl.big?'4P':'2P';o.part=rl.big?(qs10(pl)?'S4':'S416'):'S2'}/* Tobi 02.12.: bei 16 mm² 4P-Kammschiene KDN480A */

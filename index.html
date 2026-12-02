@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1103';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1113';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1894,6 +1894,7 @@ function busPlan(s,L,fresh,noFix){
     if(rl.kind==='rel')o.why='Relais-Schiene';else if(rl.kind==='res')o.why='leere Reserveschiene';
     else if(rl.rel)o.why='Relais auf der Sicherungsschiene';
     else if(!bus.length)o.why=devs.length?'nur Sicherungen mit N-Trenner':'leer';
+    else if(rl.nt)o.why='N-Trenner auf der Hutschiene';/* Tobi 02.12. (sehr wichtig): sobald ein N-Trenner auf der Hutschiene sitzt, keine Kamm-, Sammel- oder Etagenschiene */
     else if(rl.siem){o.typ='SIEM';o.part='SIEM'}
     else if(bus.some(x=>+x.pol===3)){o.why='3-polige ohne N-Trenner: keine passende Kammschiene'}
     else{o.typ=rl.big?'4P':'2P';o.part=rl.big?(qs10(pl)?'S4':'S416'):'S2'}/* Tobi 02.12.: bei 16 mm² 4P-Kammschiene KDN480A */
@@ -2140,7 +2141,9 @@ function dspFits(s){const pl=planOf(s),N=dspNeed(s),M=dspMax(pl);
 /* gewählter Schrank: Vorschlag, anderer Hager-Schrank oder eigener Schrank des Planers */
 function dspCab(s){const pl=planOf(s);if(pl.montage==='UP')return {up:1};const N=dspNeed(s),fits=dspFits(s);
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},v={typ:e.typ||'Eigener Schrank',enr:e.enr||'',B:+e.B||0,H:+e.H||0,T:+e.T||0,F:Math.max(1,+e.F||1),R:Math.max(1,+e.R||1),kr:Math.max(0,+e.kr||0),eig:1};return {v,L:dspLay(N,v),fits,N}}
-  const sel=pl.vtDsp&&FWB.find(v=>v.typ===pl.vtDsp);if(sel)return {v:sel,L:dspLay(N,sel),fits,N,man:1};
+  const sel0=pl.vtDsp&&FWB.find(v=>v.typ===pl.vtDsp);
+  /* Tobi 02.12.: alte Handwahl ohne Klemmraum (aus den früheren Vorschlagskacheln) gilt bei Abgangsklemmen nicht mehr. Nur bewusst über die Suche gewählt bleibt sie */
+  const sel=sel0&&!(N.abg&&!sel0.kr&&!pl.vtDspS&&fits.length&&!fits.noKr)?sel0:null;if(sel)return {v:sel,L:dspLay(N,sel),fits,N,man:1};
   const f=fits[0];return f?{v:f.v,L:f.L,fits,N,auto:1}:{fits,N,none:1}}
 /* Preis des Schranks: eigene Eingabe > Sonepar > Hager-Listenpreis (nicht unser Preis) */
 function dspPrice(pl,v){if(!v)return null;if(v.eig){const e=pl.vtEig||{};return {net:e.net!==''&&e.net!=null?+e.net:null,bru:e.bru!==''&&e.bru!=null?+e.bru:null,lf:e.lf||'Sonepar',src:'eigen'}}
@@ -2509,7 +2512,7 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtEig','vtPr','dspKl'],extras:['siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtDspS','vtEig','vtPr','dspKl'],extras:['siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -5067,7 +5070,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,g[data-act]');if(!t)return;
   if(t.dataset.dks&&S.site&&canEdit(S.site)){const pl=planOf(S.site),X=t.dataset.dks,v=t.dataset.v;if(X==='-X0'){if(x0Side(pl)!==v){(pl.busSeen&&(pl.x0Moved=true));pl.x0Side=v}}else{const P=dspPlaceOf(S.site),b=P.B.find(q=>q.X===X);if(b&&b.rail){pl.dspKl=pl.dspKl||{};pl.dspKl[X]={r:b.rail,s:v}}}touchPlan('Dispo: '+X+' '+(v==='r'?'rechts':'links'));render();return}
   if(t.dataset.dklReset&&S.site&&canEdit(S.site)){const pl=planOf(S.site);delete pl.dspKl;touchPlan('Dispo: Klemmblöcke automatisch');render();return}
-  if(t.dataset.dsp!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),v=t.dataset.dsp;if(v)pl.vtDsp=v;else delete pl.vtDsp;if(v==='eigen'&&!pl.vtEig)pl.vtEig={lf:'Sonepar',F:'1',kr:'0'};touchPlan(v==='eigen'?'Eigener Schrank':v?'Verteiler '+v:'Verteiler: Empfehlung der App');render();return}
+  if(t.dataset.dsp!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),v=t.dataset.dsp;if(v)pl.vtDsp=v;else delete pl.vtDsp;if(t.classList.contains('dspi'))pl.vtDspS=1;else delete pl.vtDspS;if(v==='eigen'&&!pl.vtEig)pl.vtEig={lf:'Sonepar',F:'1',kr:'0'};touchPlan(v==='eigen'?'Eigener Schrank':v?'Verteiler '+v:'Verteiler: Empfehlung der App');render();return}
   if(t.dataset.dzv!=null){e.preventDefault();const sl=t.closest('label').querySelector('select');if(sl&&!sl.disabled&&S.site&&canEdit(S.site)){sl.value=t.dataset.dzv;sl.dispatchEvent(new Event('change',{bubbles:true}))}return}
   if(t.dataset.zlstk!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),z=pl.zl[+t.dataset.zlstk];if(!z)return;const F=flList(pl),v=t.dataset.v,cur=zStks(z);let nw=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];nw.sort((a,b)=>(F.indexOf(a)<0?99:F.indexOf(a))-(F.indexOf(b)<0?99:F.indexOf(b)));z.stks=nw;z.stock=nw[0]||'';touchPlan('Zähler -P'+(+t.dataset.zlstk+1)+' Stockwerk '+(zStkTxt(z)||'offen'));S.prevSel=null;render();return}
   if(t.dataset.sg&&S.site&&canEdit(S.site)){const f=t.dataset.sg,v=t.dataset.v;setField(f,v);if(f==='plz')onPlz();if(f==='ort')onOrtDone();const b=$('#sg-'+f);if(b)b.innerHTML='';persistSoon();return}

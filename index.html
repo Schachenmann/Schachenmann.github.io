@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1049';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1051';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2213,7 +2213,7 @@ function dispoSVG(s,raw,bus){
   /* Geräte: Feld für Feld von oben nach unten (bei -X0 rechts von rechts nach links) */
   dev.forEach((rl,i)=>{const sl=dslot[i];if(!sl)return;const S2={x:fx(sl.f),y:ry(sl.r)},x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
-    const br=BP&&BP.rails[rl.no-1],off=br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,w:rl.used*TE,teeth:[]};let x=x0+off;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
+    const br=BP&&BP.rails[rl.no-1],off=br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,b:x0,used:rl.used,al:br&&br.al,w:rl.used*TE,teeth:[]};let x=x0+off;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
       if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,sk:true}));
       else{const nt=it.nt?.5:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS',siem:it.siem}));if(!it.nt||1){const nq=it.siem?2:Math.max(np,te-nt);for(let q=0;q<nq;q++)gq.teeth.push(x+(q+.5)*dw/nq)}if(nt)out.push(devH(x+dw,yy,TE/2,{top:'N',ntr:true}))}
       x+=w});out.push(off?free(x0,0,12-rl.used,yy):free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
@@ -2223,15 +2223,19 @@ function dispoSVG(s,raw,bus){
     const by=q=>q.yy+P/2-DSP_DH/2+2+DSP_DH-11;
     BP.rails.forEach(br=>{const q=G[br.no];if(!q)return;const y=by(q),lx=q.x+FW-m;
       if(!br.part){ovl.push(`<text x="${lx}" y="${q.yy+P-22}" text-anchor="end" class="b2s" style="fill:#777">keine Kammschiene (${esc(br.why)})</text>`);return}
-      const P3=BUS_P[br.part],on=br.on,t=q.teeth.length?q.teeth:[q.x0+12],x1=Math.min(...t)-9,x2=Math.max(...t)+9;let h='';
+      const P3=BUS_P[br.part],on=br.on;
+      /* Tobi 02.12.: Kammschiene immer über die ganze Hutschiene (12 TE), freie Kupfergabeln mit gelber Berührungsschutzkappe KZ059 */
+      const fr=[],nf=Math.floor(RAIL_TE-q.used+1e-9);for(let i=0;i<nf;i++)fr.push(q.al==='r'?q.b+(i+.5)*TE:q.b+(RAIL_TE-nf+i+.5)*TE);
+      const t=[...q.teeth,...fr].sort((a,b)=>a-b),isF=new Set(fr),x1=Math.min(...t)-9,x2=Math.max(...t)+9;let h='';
       if(on){/* Tobi 02.12.: Hager-Kammschiene wie Foto KDS563A/KDS463A/KDN480A: weisser Isolierkörper, Kupfergabeln (U) in die unteren Klemmen, Phasen aufgedruckt */
         const ph=br.typ==='4P'?['L1','L2','L3','N']:['L1','N','L2','N','L3','N'];
-        t.forEach(tx=>{h+=`<path d="M${(tx-3.4).toFixed(1)} ${y+4}V${y-6}h2.2v6.5h2.4V${y-6}h2.2V${y+4}z" fill="#c9824a" stroke="#8a5424" stroke-width=".5"/>`});
+        t.forEach(tx=>{h+=`<path d="M${(tx-3.4).toFixed(1)} ${y+4}V${y-6}h2.2v6.5h2.4V${y-6}h2.2V${y+4}z" fill="#c9824a" stroke="#8a5424" stroke-width=".5"/>`;
+          if(isF.has(tx))h+=`<rect x="${(tx-5.5).toFixed(1)}" y="${y-9}" width="11" height="13" rx="1.2" fill="#f5c400" stroke="#9a7b00" stroke-width=".6"/><path d="M${tx} ${y-6.5}l3.4 6h-6.8z" fill="none" stroke="#1a1a1a" stroke-width=".7"/><path d="M${tx+.4} ${y-5}l-1 2h1.3l-.8 2" fill="none" stroke="#1a1a1a" stroke-width=".5"/>`});
         h+=`<rect x="${x1}" y="${y+3}" width="${x2-x1}" height="15" rx="1.5" fill="#f4f5f6" stroke="#8e949a" stroke-width=".8"/><rect x="${x1}" y="${y+3}" width="3.5" height="15" fill="#dcdfe2" stroke="#8e949a" stroke-width=".5"/><rect x="${x2-3.5}" y="${y+3}" width="3.5" height="15" fill="#dcdfe2" stroke="#8e949a" stroke-width=".5"/>`;
         t.forEach((tx,j)=>{h+=`<text x="${tx.toFixed(1)}" y="${y+9.2}" text-anchor="middle" style="font:700 4.4px sans-serif;fill:#333">${ph[j%ph.length]}</text>`});
         if(x2-x1>60)h+=`<text x="${x1+6}" y="${y+16}" style="font:700 4.6px sans-serif;fill:#1a1a1a">:hager <tspan style="font-weight:400">${esc(P3.kurz)}</tspan></text>`}
       else h+=`<rect x="${x1}" y="${y+3}" width="${x2-x1}" height="11" fill="none" stroke="#b42318" stroke-dasharray="5 4"/>`;
-      h+=ico(Math.min(x2+4,q.x+FW-18),y+1,on)+`<text x="${lx}" y="${q.yy+P-8}" text-anchor="end" class="b2s" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz)+' · '+P3.nr:'Kammschiene entfernt'}</text>`;
+      h+=ico(Math.max(q.x+3,x1-17),y+2,on)+`<text x="${lx}" y="${q.yy+P-8}" text-anchor="end" class="b2s" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz)+' · '+P3.nr:'Kammschiene entfernt'}</text>`;
       ovl.push(g('busTog',`data-no="${br.no}"`,h,on?'Kammschiene entfernen':'Kammschiene wieder einsetzen'))});
     BP.ets.filter(()=>BP.etOn).forEach(e=>{const a=G[e.a],b=G[e.b];if(!a||!b)return;const P3=BUS_P[e.part],on=e.on,blk=e.blk;
       if(a.f!==b.f){ovl.push(`<text x="${a.x+m}" y="${a.yy+P-22}" class="b2s" style="fill:#b42318">Hutschiene ${e.a} und ${e.b} in verschiedenen Feldern: Litzenbrücke</text>`);return}

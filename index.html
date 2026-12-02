@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0929';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1007';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1879,12 +1879,13 @@ const BUS_P={
   SIEM:{nr:'806 998 283',art:'Siemens Kammschiene 5ST3673-0 10 mm² (12 Geräte)',kurz:'Siemens 5ST3',net:23.72,bru:31.62,hst:'Siemens'}};
 const qs10=pl=>!!pl.qs&&qsNum(pl.qs)<=10;
 const busAlu=s=>planOf(s).gehaeuse==='alu';
-const busOn=s=>{const pl=planOf(s);return !busAlu(s)&&/hager/i.test(pl.hersteller||'')&&qs10(pl)};
+/* Tobi 02.12.: Schritt Schienen immer bei Hager-Selbstbau (Kammschienen gehen immer); Etagenschienen nur bis 10 mm² */
+const busOn=s=>{const pl=planOf(s);return !busAlu(s)&&/hager/i.test(pl.hersteller||'')};
 const busPausch=s=>busAlu(s)&&qs10(planOf(s));
 const x0Side=pl=>pl.x0Side==='r'?'r':'l';
 /* Vorschlag + Änderungen des Bedieners + elektrische Prüfung */
 function busPlan(s,L,fresh,noFix){
-  const pl=planOf(s);L=L||skLayout(s);const side=x0Side(pl),etOn=pl.etag!=='nein';
+  const pl=planOf(s);L=L||skLayout(s);const side=x0Side(pl),etOn=pl.etag!=='nein'&&qs10(pl);
   const rails=L.rails.map(rl=>{const devs=rl.items.filter(x=>!x.sk),bus=devs.filter(x=>!x.nt),o={no:rl.no,kind:rl.kind,zid:rl.zid,typ:null,why:'',part:null,on:false,devs:devs.length};
     if(rl.kind==='rel')o.why='Relais-Schiene';else if(rl.kind==='res')o.why='leere Reserveschiene';
     else if(rl.rel)o.why='Relais auf der Sicherungsschiene';
@@ -2366,9 +2367,10 @@ function busList(B){const row=(a,b,cl)=>`<tr${cl?` class="${cl}"`:''}><td>${a}</
 function busMsgs(B){return B.msgs.map(m=>`<div class="msg ${m.e?'err':'info'}">${m.warn?'⚠ ':''}${esc(m.t)}${m.warn&&canEdit(S.site)?' <button type="button" class="btn small" data-act="x0Ok">Geprüft</button>':''}${m.fix&&m.fix.length&&canEdit(S.site)?'<div class="fixes">'+m.fix.map((f,k)=>`<button type="button" class="btn small" data-act="busFix" data-k="${f.k}" data-no="${f.no||''}" data-i="${f.i==null?'':f.i}" data-n="${f.n||''}"><b>Lösung ${String.fromCharCode(65+k)}:</b> ${esc(f.lbl)}</button>`).join('')+'</div>':''}</div>`).join('')}
 function busBody(p,pl,dis){if(canEdit(p))pl.busSeen=true;const B=busPlan(p),tile=(key,val,label,sub)=>`<button type="button" class="tile" data-plv="${key}" data-v="${esc(val)}" aria-pressed="${(pl[key]||(key==='etag'?'ja':key==='x0Side'?'l':'o'))===val}"${dis}><b>${esc(label)}</b>${sub?`<span>${esc(sub)}</span>`:''}</button>`;
   const edited=pl.bus&&pl.bus.sig===B.sig&&(Object.keys(pl.bus.off).length||Object.keys(pl.bus.et).length);
-  return `<h2>Sammel- und Etagenschienen</h2><p class="sub">Hager-Verteiler bis 10 mm². Die App macht einen Vorschlag und prüft ihn laufend. Du kannst ihn unten in der Ansicht ändern.</p>
+  const q10=qs10(pl);
+  return `<h2>Sammel- und Etagenschienen</h2><p class="sub">Phasen-/Kammschienen gibt es immer. Etagenschienen nur bis 10 mm² Zuleitung. Die App macht einen Vorschlag und prüft ihn laufend. Du kannst ihn unten in der Ansicht ändern.</p>
   <div class="legend">Etagenschienen verwenden?</div>
-  <div class="tiles two-col">${tile('etag','ja','Ja','Schienen untereinander verbinden')}${tile('etag','nein','Nein','Verbindung über Litzenbrücken')}</div>
+  ${q10?`<div class="tiles two-col">${tile('etag','ja','Ja','Schienen untereinander verbinden')}${tile('etag','nein','Nein','Verbindung über Litzenbrücken')}</div>`:`<div class="msg info">Etagenschienen sind nicht möglich: Die Zuleitung hat ${pl.qs?esc(qsTxt(pl.qs)):'?'} mm², Etagenschienen gibt es nur bis 10 mm². Die Hutschienen werden über Litzenbrücken im Zuleitungsquerschnitt verbunden. Die Phasen-/Kammschienen auf den Hutschienen bleiben.</div>`}
   <div class="legend">4-polige Sicherungen</div>
   <div class="tiles two-col">${tile('big4','o','Oben','auf der obersten Sicherungsschiene')}${tile('big4','u','Unten','auf der untersten Sicherungsschiene')}</div>
   <div class="legend">Einspeisung -X0</div>

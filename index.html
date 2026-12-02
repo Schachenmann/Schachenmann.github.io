@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1012';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1015';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2059,6 +2059,10 @@ const DSP_P=200,DSP_DH=113;
 function devH(x,y,w,o){const np=Math.max(1,o.np||1),H=DSP_DH,T=y+DSP_P/2-H/2+2,pw=w/np;let h='';
   const ttl=o.hs&&o.bot?o.top+' · '+o.bot:o.top,lbl=o.top?`<rect x="${x+1.5}" y="${T-15}" width="${w-3}" height="11" rx="1" fill="#fff" stroke="#9aa0a6" stroke-width=".5"/><text x="${x+w/2}" y="${T-6.7}" text-anchor="middle" class="b2t">${esc(ttl)}</text>`:'';
   const screw=(cx,cy,r,bg)=>`<circle cx="${cx.toFixed(1)}" cy="${cy}" r="${r}" fill="${bg||'#33373b'}"/><circle cx="${cx.toFixed(1)}" cy="${cy}" r="${(r*.62).toFixed(2)}" fill="#c9cdd1" stroke="#6f757c" stroke-width=".4"/><line x1="${(cx-r*.5).toFixed(1)}" y1="${cy-r*.3}" x2="${(cx+r*.5).toFixed(1)}" y2="${cy+r*.3}" stroke="#555" stroke-width=".7"/>`;
+  if(o.ntr){/* Tobi 02.12.: Hager Neutralleitertrenner MZN173, komplett blau, 0,5 TE, Schraube oben/unten, Trennlasche, Logo senkrecht */
+    h+=`<rect x="${x+.4}" y="${T}" width="${w-.8}" height="${H}" rx="1.2" fill="#3f86d3" stroke="#1d4f86" stroke-width=".7"/><rect x="${x+w*.55}" y="${T+30}" width="${w*.45-.4}" height="${H-60}" fill="#5a9be0" stroke="#1d4f86" stroke-width=".5"/>`+screw(x+w*.62,T+11,3.6,'#1d4f86')+screw(x+w*.62,T+H-11,3.6,'#1d4f86');
+    h+=`<rect x="${x+w*.5}" y="${T+48}" width="${w*.5}" height="7" rx="1" fill="#6aa8ea" stroke="#1d4f86" stroke-width=".5"/><text transform="translate(${(x+w*.36).toFixed(1)} ${T+70}) rotate(90)" style="font:700 5.4px sans-serif;fill:#103a66">:hager</text>`;
+    return lbl+h}
   if(o.spd){/* DEHNguard: rotes Unterteil mit Klemmen L1 L2 L3 N oben, PE unten, 4 rote Steckmodule mit weissem Etikett und grünem Fenster */
     h+=`<rect x="${x+.6}" y="${T}" width="${w-1.2}" height="${H}" rx="2" fill="#d42430" stroke="#7d0a1c" stroke-width=".8"/><rect x="${x+1.5}" y="${T+2}" width="${w-3}" height="7" fill="#d9dcdf"/>`;
     ['L1','L2','L3','N'].slice(0,np).forEach((t,q)=>{const cx=x+(q+.5)*pw;h+=`<text x="${cx.toFixed(1)}" y="${T+7.6}" text-anchor="middle" style="font:italic 700 5.5px sans-serif;fill:#333">${t}</text>`+screw(cx,T+17,4.6,'#4a0710')});
@@ -2198,7 +2202,7 @@ function dispoSVG(s,raw){
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
     let x=x0;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
       if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,sk:true}));
-      else{const nt=it.nt?1:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS'}));if(nt)out.push(devH(x+dw,yy,TE,{np:1,top:'N',bot:'N',nt:true}))}
+      else{const nt=it.nt?1:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS'}));if(nt)out.push(devH(x+dw,yy,TE/2,{top:'N',ntr:true}))}
       x+=w});out.push(free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
   /* freie Hutschienen ohne Klemmen */
   KR.forEach(k=>{if(k.z==='f'&&!k.it.length){const S2={x:fx(k.f),y:ry(k.r)};out.push(din(S2.x+6,S2.x+FW-6,S2.y)+tag(S2.x+m,S2.y,'frei'))}});

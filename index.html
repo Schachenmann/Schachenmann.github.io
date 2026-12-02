@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1118';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1119';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2464,6 +2464,10 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
   const nk=noKl(s);list.forEach(r=>{r.fKey=skFKey(r);r.kp=nk||r.ext?'o':kposGet(pl,r)});
   /* Tobi 27.11.: Sicherungen mit Klemmen unten nach denen mit Klemmen oben, damit jeder Klemmblock nur oben oder nur unten ist */
   const b4=pl.big4==='u'?-1:1;list.sort((a,b)=>a.zi-b.zi||b4*((+b.pol>=3)-(+a.pol>=3))||(a.kp==='u')-(b.kp==='u')||(+b.pol)-(+a.pol)||a.i-b.i);
+  /* Tobi 02.12.: Sicherungen mit N-Trenner ans Ende ihres Blocks und auf eine eigene Hutschiene, damit die anderen eine Kammschiene bekommen (nur Hager mit Schienen) */
+  const ntSep=/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein';
+  if(ntSep){const gk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp,out=[];let i=0;while(i<list.length){let j=i;while(j<list.length&&gk(list[j])===gk(list[i]))j++;const g=list.slice(i,j),a=g.filter(r=>!needsNT(s,r)),b=g.filter(r=>needsNT(s,r));
+      out.push(...(a.length&&b.length&&!a.some(r=>+r.pol===3)?a.concat(b):g));i=j}list.splice(0,list.length,...out)}
   {const FM=pl.fMan||{},blk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp;
     list.filter(r=>FM[r.fKey]).sort((a,b)=>FM[a.fKey]-FM[b.fKey]).forEach(r=>{const from=list.indexOf(r);list.splice(from,1);let to=Math.max(0,Math.min(list.length,FM[r.fKey]-1));const bi=list.map((x,i)=>blk(x)===blk(r)?i:-1).filter(i=>i>=0);if(bi.length)to=Math.max(bi[0],Math.min(bi[bi.length-1]+1,to));else to=from;list.splice(to,0,r)})}
   let ph=0,phz=null;
@@ -2476,7 +2480,7 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
   const rails=[];const newRail=(kind,zid)=>{const r={no:rails.length+1,used:0,items:[],kind,zid,nt:false,siem:false,rel:false};rails.push(r);return r};
   let cur=null;
   /* 3-/4-polige und 1-/2-polige nie auf derselben Hutschiene: leerer Platz bleibt frei (Kammschiene läuft durch, mit Abdeckung) */
-  list.forEach(r=>{const bg=+r.pol>=3;if(!cur||cur.used+r.te>cap||cur.zid!==r.zid||cur.big!==bg){cur=newRail('sk',r.zid);cur.big=bg}r.rail=cur.no;cur.used+=r.te;cur.items.push(r);if(r.nt)cur.nt=true;if(r.siem)cur.siem=true});
+  list.forEach(r=>{const bg=+r.pol>=3;if(!cur||cur.used+r.te>cap||cur.zid!==r.zid||cur.big!==bg||(ntSep&&r.nt&&!cur.nt&&cur.items.length&&!cur.items.some(x=>+x.pol===3))){cur=newRail('sk',r.zid);cur.big=bg}r.rail=cur.no;cur.used+=r.te;cur.items.push(r);if(r.nt)cur.nt=true;if(r.siem)cur.siem=true});
   const rels=list.flatMap(r=>r.rel);
   if(pl.relSame){rels.forEach(x=>{let rl=rails.find(q=>q.zid===x.sk.zid&&q.used+x.te<=cap);if(!rl)rl=newRail('sk',x.sk.zid);x.rail=rl.no;rl.used+=x.te;rl.items.push(x);rl.rel=true})}
   else{let rr=null;rels.forEach(x=>{if(!rr||rr.used+x.te>cap||rr.zid!==x.sk.zid)rr=newRail('rel',x.sk.zid);x.rail=rr.no;rr.used+=x.te;rr.items.push(x)})}

@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1051';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1056';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1071,9 +1071,9 @@ function headTitle(){return SITE_SCR.includes(S.screen)&&S.site&&S.site.kom?(S.s
 let RM=null;function rmemo(n,f,a){if(!RM||!a||typeof a!=='object')return f(a);let m=RM.get(n);if(!m)RM.set(n,m=new WeakMap());if(m.has(a))return m.get(a);const v=f(a);m.set(a,v);return v}
 function memoRun(f){if(RM)return f();RM=new Map();try{return f()}finally{RM=null}}
 /* Tobi 02.12.: Fehler beim Zeichnen nie still schlucken (Knopf «tat nichts»), sondern anzeigen; Endlos-Neuzeichnen verhindern */
-const errBox=err=>{try{let b=document.getElementById('errBox');if(!b){b=document.createElement('div');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#fde8e8;border:2px solid #b42318;color:#7a1010;padding:10px 12px;border-radius:6px;font:14px/1.35 sans-serif;max-height:40vh;overflow:auto';b.onclick=()=>b.remove();document.body.appendChild(b)}b.innerHTML='<b>Fehler in der App:</b> '+esc(String(err&&err.message||err))+'<br><span style="font-size:12px">'+esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))+'</span><br>Bitte Screenshot an Claude schicken. Antippen zum Schliessen.'}catch(_){}};
+const errBox=err=>{try{let b=document.getElementById('errBox');if(!b){b=document.createElement('div');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#fde8e8;border:2px solid #b42318;color:#7a1010;padding:10px 12px;border-radius:6px;font:14px/1.35 sans-serif;max-height:40vh;overflow:auto';b.onclick=()=>b.remove();document.body.appendChild(b)}b.innerHTML='<b>Fehler in der App:</b> '+esc(String(err&&err.message||err))+'<br><span style="font-size:12px">'+esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))+'</span><br>Bitte Screenshot an die Administration schicken. Antippen zum Schliessen.'}catch(_){}};
 window.addEventListener('error',e=>{if(e&&e.error)errBox(e.error)});
-let RND=0,RNDQ=0,RNDN=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map();try{render0()}catch(err){console.error(err);try{const m=$('#main');if(m)m.insertAdjacentHTML('afterbegin',`<div class="msg err" style="margin:10px 0"><b>Fehler beim Anzeigen:</b> ${esc(String(err&&err.message||err))}<br><span class="sub">${esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))}</span><br>Bitte Screenshot an Claude schicken.</div>`);window.scrollTo(0,0)}catch(_){}}finally{RND=0;RM=null}try{if(DSP_QS)dspFilt()}catch(_){}if(RNDQ){RNDQ=0;if(++RNDN<4)render();RNDN=0}}
+let RND=0,RNDQ=0,RNDN=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map();try{render0()}catch(err){console.error(err);try{const m=$('#main');if(m)m.insertAdjacentHTML('afterbegin',`<div class="msg err" style="margin:10px 0"><b>Fehler beim Anzeigen:</b> ${esc(String(err&&err.message||err))}<br><span class="sub">${esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))}</span><br>Bitte Screenshot an die Administration schicken.</div>`);window.scrollTo(0,0)}catch(_){}}finally{RND=0;RM=null}try{if(DSP_QS)dspFilt()}catch(_){}if(RNDQ){RNDQ=0;if(++RNDN<4)render();RNDN=0}}
 function render0(){LXC=new Map();
   document.body.classList.toggle('start',!S.user&&!S.admin);if(S.screen==='admin'&&!S.admin)S.screen=S.user?'liste':'start';
   $('#topbar').innerHTML=S.user
@@ -1915,25 +1915,31 @@ function busPlan(s,L,fresh,noFix){
   /* Feste Regel (Tobi): Ausgangsschiene (Seite Einspeisung) muss eine volle Reihe sein, Zielschiene mind. 3 zweipolige bzw. 1 vierpolige. Gilt nach unten und nach oben. Sonst automatisch Litzenbrücke */
   /* Allgemeine Prüfung jeder Etagenschiene: Der Arm einer Etagenschiene greift am Rand in die Geräte (2P-Arm L1N-L2N-L3N = 6 TE, 4P-Arm L1L2L3N = 4 TE).
      Jeder Pin muss auf einem passenden Gerät landen (kein leerer Platz, kein N-Trenner, kein Relais, kein falscher Typ). Ausgangsschiene (Seite Einspeisung) zusätzlich volle Reihe (Tobi). Gilt nach unten und nach oben */
+  /* Dispo-Bild: Hutschienen in verschiedenen Feldern können keine Etagenschiene haben (Litzenbrücke) */
+  const FM=(()=>{try{if(!dispoAct(s)||!dspCab(s).v)return null;const P=dspPlaceOf(s),m={};P.dev.forEach((rl,i)=>{if(!rl.ein&&P.dslot[i])m[rl.no]=P.dslot[i].f});return m}catch(_){return null}})();
   const ET_MIN=3,occT={null:'leerer Platz (blanke Sammelschiene)',nt:'N-Trenner-Sicherung',rel:'Relais',siem:'Siemens FI/LS',b2:'2-polige Sicherung',b4:'4-polige Sicherung'},etBad=e=>{const rs=rails.filter(r=>r.no>=e.a&&r.no<=e.b);if(x0u)rs.reverse();const out=[];e.cat=e.cat||{};
+    if(FM&&rs.some(r=>FM[r.no]!==FM[rs[0].no])){out.push('Hutschiene '+e.a+' und '+e.b+' liegen im Dispo-Bild in verschiedenen Feldern');return out}
     rs.forEach((r,i)=>{const arm=r.typ==='2P'?6:4,want=r.typ==='2P'?'b2':'b4',span=[...Array(arm)].map((_,k)=>e.side==='l'?k:RAIL_TE-arm+k),bad=span.filter(k=>r.occ[k]!==want);
-      if(i<rs.length-1&&!r.full){out.push('Ausgangsschiene '+r.no+' ist keine volle Reihe');e.cat.src=r.no}
+      /* Tobi 02.12.: keine volle Reihe mehr nötig. Die Zuleitung von -X0 darf auf jede freie L1/L2/L3/N-Kombination der Einspeiseschiene gehen, nur nicht unter den Arm */
+      const fr=r===x0r?[...Array(RAIL_TE).keys()].filter(k=>!span.includes(k)&&r.occ[k]===want).length:99;
+      if(fr<(r.typ==='2P'?6:4)){out.push('auf Hutschiene '+r.no+' bleibt neben dem Arm kein freies L1/L2/L3/N für die Zuleitung');e.cat.src=r.no}
       else if(bad.length){const what=[...new Set(bad.map(k=>occT[r.occ[k]]))].join(', ');out.push('auf Hutschiene '+r.no+' landen '+bad.length+' von '+arm+' TE des Arms '+sdT(e.side)+' auf '+what);if(r.occ[span[0]]===null||r.occ[span[span.length-1]]===null)e.cat.bare=r.no;else e.cat.typ=r.no}});return out};
-  const etFix=e=>{const c=e.cat||{},f=[];if(c.src)f.push('Ausgangsschiene '+c.src+' mit Sicherungen oder Reserve zu einer vollen Reihe auffüllen');
+  const etFix=e=>{const c=e.cat||{},f=[];if(c.src)f.push('Hutschiene '+c.src+' mit weiteren Sicherungen oder Reserve auffüllen, damit die Zuleitung neben dem Arm Platz hat');
     if(c.bare){f.push('andere Sammelschiene verwenden (L1L2L3N und den Rest mit L1N/L2N/L3N auffüllen, damit Hutschiene '+c.bare+' voll wird)');f.push('mehr Sicherungen auf Hutschiene '+c.bare+' setzen, bis mindestens '+ET_MIN+' auf der Seite der Etagenschiene sitzen')}
     if(c.typ)f.push('Sicherungen auf Hutschiene '+c.typ+' umstellen, damit am Rand passende Geräte sitzen');
     if(c.bare||c.typ)f.push('Einspeiseblock -X0 auf die andere Seite setzen');f.push('mit Litzen direkt auf die Sicherungen fahren');return f.map((x,i)=>String.fromCharCode(97+i)+') '+x).join(', ')};
   const hgs=rails.filter(r=>r.on&&(r.typ==='4P'||r.typ==='2P')),x0r=x0u?hgs[hgs.length-1]:hgs[0];
   /* Sicherungen dürfen links- oder rechtsbündig sitzen (Tobi: Zickzack). Die App probiert die Ausrichtung der nicht vollen Schienen durch und nimmt die mit den meisten Etagenschienen */
   const base=ets.map(e=>({on:e.on})),runSides=()=>{const lm=[];ets.forEach((e,k)=>{e.on=base[k].on;delete e.blk;delete e.why;e.cat={}});
-    let pe=null,pa=null;(x0u?[...ets].reverse():ets).forEach(e=>{e.exp=adj(pe,e)?opp(pe.exp):opp(side);e.side=osd[e.a]?opp(e.exp):e.exp;e.part=e.k==='44'?'E44':e.k==='444'?'E444':'E'+e.k+e.side;
+    let pe=null,pa=null;(x0u?[...ets].reverse():ets).forEach(e=>{/* Tobi 02.12.: erste Etagenschiene einer Kette Seite frei (Vorschlag Gegenseite von -X0), danach abwechselnd */
+      const ad=adj(pe,e);e.exp=ad?opp(pe.side):opp(side);e.side=osd[e.a]?opp(e.exp):e.exp;if(!ad)e.exp=e.side;e.part=e.k==='44'?'E44':e.k==='444'?'E444':'E'+e.k+e.side;
     if(e.on){let why=etBad(e);
       /* nach einer Litzenbrücke ist die Seite frei: logisch die andere Seite nehmen, wenn sie passt (nicht an der Schiene mit -X0, nicht bei Handänderung) */
-      if(why.length&&!osd[e.a]&&!adj(pe,e)&&!(x0r&&x0r.no>=e.a&&x0r.no<=e.b)){const sd0=e.side,c0=e.cat;e.side=e.exp=opp(sd0);e.cat={};const w2=etBad(e);if(w2.length){e.side=e.exp=sd0;e.cat=c0}else why=[];e.part=e.k==='44'?'E44':e.k==='444'?'E444':'E'+e.k+e.side}
+      if(why.length&&!osd[e.a]&&!ad){const sd0=e.side,c0=e.cat;e.side=e.exp=opp(sd0);e.cat={};const w2=etBad(e);if(w2.length){e.side=e.exp=sd0;e.cat=c0}else why=[];e.part=e.k==='44'?'E44':e.k==='444'?'E444':'E'+e.k+e.side}
       if(why.length){e.on=false;e.blk=true;e.why=why}}
-    if(e.on){if(e.side!==e.exp)lm.push({e:1,t:'Fehler: Etagenschiene Hutschiene '+e.a+'–'+e.b+' ist '+sdT(e.side)+', muss '+sdT(e.exp)+' sein (Einspeisung -X0 '+sdT(side)+(x0u?' unten':' oben')+', erste Etagenschiene auf der Gegenseite, dann abwechselnd).'});
+    if(e.on){if(e.side!==e.exp)lm.push({e:1,t:'Fehler: Etagenschiene Hutschiene '+e.a+'–'+e.b+' ist '+sdT(e.side)+', muss '+sdT(e.exp)+' sein (Etagenschienen untereinander immer abwechselnd links und rechts).'});
       if(adj(pa,e)&&pa.side===e.side)lm.push({e:1,t:'Fehler: Hutschiene '+shr(e)+' hat '+sdT(e.side)+' zwei Etagenschienen. Pro Seite geht nur eine.'});pe=e;pa=e}else{pe=null;pa=null}});return lm};
-  const setAl=(r,al)=>{r.al=al;r.occ=al==='r'?[...Array(RAIL_TE-r.used).fill(null),...r.occL.slice(0,r.used)]:r.occL.slice()};
+  const setAl=(r,al)=>{r.al=al;const u=Math.min(RAIL_TE,Math.ceil(r.used-1e-9));/* Tobi 02.12.: N-Trenner 0,5 TE -> used kann krumm sein (Fehler «Array length») */r.occ=al==='r'?[...Array(RAIL_TE-u).fill(null),...r.occL.slice(0,u)]:r.occL.slice()};
   const cand=rails.filter(r=>(r.typ==='2P'||r.typ==='4P')&&r.on&&r.used>0&&r.used<RAIL_TE&&ets.some(e=>e.on&&r.no>=e.a&&r.no<=e.b)).slice(0,10);
   let best=null;for(let m=0;m<(1<<cand.length);m++){cand.forEach((r,k)=>setAl(r,m>>k&1?'r':'l'));const lm=runSides(),sc=ets.filter(e=>e.on).length*100-lm.length*10-cand.filter(r=>r.al==='r').length;if(!best||sc>best.sc)best={sc,m}}
   cand.forEach((r,k)=>setAl(r,best.m>>k&1?'r':'l'));msgs.push(...runSides());
@@ -2235,10 +2241,10 @@ function dispoSVG(s,raw,bus){
         t.forEach((tx,j)=>{h+=`<text x="${tx.toFixed(1)}" y="${y+9.2}" text-anchor="middle" style="font:700 4.4px sans-serif;fill:#333">${ph[j%ph.length]}</text>`});
         if(x2-x1>60)h+=`<text x="${x1+6}" y="${y+16}" style="font:700 4.6px sans-serif;fill:#1a1a1a">:hager <tspan style="font-weight:400">${esc(P3.kurz)}</tspan></text>`}
       else h+=`<rect x="${x1}" y="${y+3}" width="${x2-x1}" height="11" fill="none" stroke="#b42318" stroke-dasharray="5 4"/>`;
-      h+=ico(Math.max(q.x+3,x1-17),y+2,on)+`<text x="${lx}" y="${q.yy+P-8}" text-anchor="end" class="b2s" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz)+' · '+P3.nr:'Kammschiene entfernt'}</text>`;
+      h+=ico(x2-14,y+21,on)+`<text x="${lx}" y="${q.yy+P-8}" text-anchor="end" class="b2s" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz)+' · '+P3.nr:'Kammschiene entfernt'}</text>`;
       ovl.push(g('busTog',`data-no="${br.no}"`,h,on?'Kammschiene entfernen':'Kammschiene wieder einsetzen'))});
     BP.ets.filter(()=>BP.etOn).forEach(e=>{const a=G[e.a],b=G[e.b];if(!a||!b)return;const P3=BUS_P[e.part],on=e.on,blk=e.blk;
-      if(a.f!==b.f){ovl.push(`<text x="${a.x+m}" y="${a.yy+P-22}" class="b2s" style="fill:#b42318">Hutschiene ${e.a} und ${e.b} in verschiedenen Feldern: Litzenbrücke</text>`);return}
+      if(a.f!==b.f){ovl.push(`<text x="${a.x+m}" y="${a.yy+P-22}" class="b2s" style="fill:#b42318">Litzenbrücke zu Hutschiene ${e.b} (anderes Feld)</text>`);return}
       const sd=e.side,vx=sd==='l'?a.x+5:a.x+FW-19,y1=by(a)+2,y2=by(b)+17,col=on?'#8e949a':'#b42318';
       /* Tobi 02.12.: Etagenschiene wie Foto KCF863L: weisser Isolierkörper, Kupferstifte am Armende in die Kammschiene */
       let h=`<rect x="${vx}" y="${y1}" width="14" height="${y2-y1}" rx="3" fill="${on?'#f4f5f6':'none'}" stroke="${col}" stroke-width=".9" ${on?'':'stroke-dasharray="5 4"'}/>`;

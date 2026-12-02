@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1319';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1509';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3759,7 +3759,7 @@ function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   L.pages.forEach(q=>{const fs=q.items.filter(it=>!it.sk).map(it=>it.f),zk=hv&&pl.zs==='ja'&&!zExt(pl)?pl.zl.findIndex(z=>z.id===q.zid):-1,zt=zk>=0?'-P'+(zk+1)+(pl.zl[zk].name?' '+pl.zl[zk].name:'')+' · ':'';a.push({kind:'sk',title:'Stromkreise',sub:zt+(fs.length?fs[0]+(fs.length>1?' bis '+fs[fs.length-1]:''):'Relais'),dp:q,zid:q.zid})});
   ZMA.forEach(q=>a.push(q));
   {loxSyncTe(pl);const ps=loxPs(pl);if(ps)a.push({kind:'loxps',title:'Smart Home Loxone',sub:'-G1 '+ps.o.art});loxPsx(pl).forEach(X=>a.push({kind:'loxps',g:X.g,title:'Smart Home Loxone',sub:'-G'+X.g+' '+X.o.art}));const ms=loxMs(pl);if(ms)a.push({kind:'loxms',title:'Smart Home Loxone',sub:'-A1 '+ms.art});for(let k=0;k<loxAs(pl);k++)a.push({kind:'loxas',k,title:'Smart Home Loxone',sub:'-A'+(k+2)+' Audioserver'});for(let k=0;k<loxTeN(pl);k++)a.push({kind:'loxte',k,title:'Smart Home Loxone',sub:'-A'+(k+2+loxAs(pl))+' Tree Extension'});loxDaliExt(pl).forEach((x,k)=>a.push({kind:'loxdali',k,title:'Smart Home Loxone',sub:'-A'+(2+loxAs(pl)+loxTeN(pl)+k)+' DALI Extension '+(x.id==='100200'?64:10)}));{const DK=daliKl(s);for(let i=0;i<Math.ceil(DK.length/10);i++)a.push({kind:'loxdalikl',k:i,title:'Smart Home Loxone',sub:'DALI-Klemmen '+LX(pl).dali+(DK.length>10?' ('+(i+1)+')':'')})}if(loxKnxN(pl))a.push({kind:'loxknx',title:'Smart Home Loxone',sub:'-A'+(2+loxAs(pl)+loxTeN(pl)+loxDaliExt(pl).length)+' KNX Extension · KNX-DALI'});loxDev(pl).filter(v=>v.t==='rel').forEach(v=>a.push({kind:'loxrel',k:v.i,title:'Smart Home Loxone',sub:v.name}));loxDev(pl).filter(v=>v.t==='diex').forEach(v=>a.push({kind:'loxdiex',k:v.i,title:'Smart Home Loxone',sub:v.name}));loxDev(pl).filter(v=>v.t==='mbex').forEach(v=>a.push({kind:'loxmb',k:v.i,title:'Smart Home Loxone',sub:v.name}));{const nW=fkSlots(pl).length;for(let i=0;i<Math.ceil(nW/16);i++)a.push({kind:'loxdi',k:i,title:'Smart Home Loxone',sub:'Fensterkontakte '+LX(pl).fk+(nW>16?' ('+(i+1)+')':'')})}{const nK=busGrp(pl).length;for(let i=0;i<Math.ceil(nK/6);i++)a.push({kind:'loxtk',k:i,title:'Smart Home Loxone',sub:'Bus- und 24-V-Abgänge '+LX(pl).bus+(nK>6?' ('+(i+1)+')':'')})}{const P=bsSepPages(pl);P.forEach((q,i)=>a.push({kind:'loxbs',k:i,title:'Smart Home Loxone',sub:'Beschattung separat '+q.X}))}}
-  if(busOn(s)&&L.list.length&&!shSel(planOf(s)))a.push({kind:'bus2d',title:'Verteileransicht',sub:'Sammel- und Etagenschienen'});
+  /* Tobi 02.12.: mit Dispo-Bild ersetzt das Dispo-Blatt (mit Schienen) die alte Verteileransicht */if(busOn(s)&&L.list.length&&!shSel(planOf(s))&&!dispoAct(s))a.push({kind:'bus2d',title:'Verteileransicht',sub:'Sammel- und Etagenschienen'});
   {const m=hzWP(pl)&&!hzNur(pl)&&pl.hz.wpPdf;if(m)for(let k=0;k<m.n;k++)a.push({kind:'wpdoc',key:m.key,k,title:'Wärmepumpe',sub:'Schema Hersteller'+(m.n>1?', Seite '+(k+1):'')})}
   if(d.klemmen){const n=klIntRows(s).length+(five?5:3)+(hv?pl.zl.length-1+Object.values(L.ext).reduce((a,x)=>a+x.length,0):0)+L.pages.reduce((a,q)=>a+q.items.filter(it=>it.sk?it.k===0:!it.rel.length).reduce((b,it)=>b+(it.sk?it.sk.abgN||1:it.abgN||1),0),0),c=Math.max(1,Math.ceil((n+3)/KL_PER_PAGE));for(let i=0;i<c;i++)a.push({kind:'klemmen',title:'Klemmenliste',sub:sk.length&&!noKl(s)?'-X0 und '+(L.nX>1?'-X1 bis -X'+L.nX:'-X1'):'Klemmblock -X0',part:i})}
   {const h=pl.sh;if(h&&h.on==='ja'&&h.sys==='loxone'&&h.ds){LOX.filter(o=>(h.q||{})[o.id]>0).forEach(o=>loxDs(o.id).forEach(d=>{for(let k=0;k<d.n;k++)a.push({kind:'wpdoc',key:d.key,k,title:'Loxone '+o.art,sub:'Datenblatt'+(d.n>1?', Seite '+(k+1):'')})}));if(loxKnxN(pl))['ps','da'].forEach(q2=>{if(!kxProd(pl,q2).std)return;loxDs('kx-'+q2).forEach(d=>{for(let k=0;k<d.n;k++)a.push({kind:'wpdoc',key:d.key,k,title:'KNX '+KX_STD[q2].hst+' '+KX_STD[q2].nr,sub:'Datenblatt'+(d.n>1?', Seite '+(k+1):'')})})})}}
@@ -4022,13 +4022,15 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
         if(sec.list){if(sec.hl){const hh=sec.list.reduce((a,t)=>a+wrapTxt(t,78).length*14+4,0)+8;o.push(`<rect x="${x}" y="${y-11}" width="${w}" height="${hh+2}" fill="#fff6c7" stroke="#f2d200" stroke-width="1"/>`);y+=2}sec.list.forEach(t=>{wrapTxt(t,sec.hl?78:80).forEach((ln,j)=>{if(!j)o.push(`<rect x="${x+(sec.hl?6:0)}" y="${y-6}" width="4" height="4" fill="#111"/>`);T(x+12+(sec.hl?6:0),y,ln,'tk4');y+=14});y+=4});if(sec.hl)y+=8}
         y+=14})});
   }else if(pg.kind==='dispo'){
-    const R=dispoSVG(s,true),aw=560,ah=iy1-iy0-90,sc=Math.min(aw/R.VW,ah/R.H,1.6);
-    T(ix0+40,iy0+50,'Dispo-Bild · Frontansicht Verteiler','tdeck2');
+    const BB=busOn(s)&&!shSel(pl)?busPlan(s):null,R=dispoSVG(s,true,!!BB),aw=560,ah=iy1-iy0-90,sc=Math.min(aw/R.VW,ah/R.H,1.6);
+    T(ix0+40,iy0+50,'Dispo-Bild · Frontansicht Verteiler'+(BB?' mit Sammel- und Etagenschienen':''),'tdeck2');
     T(ix0+40,iy0+70,(R.D.alu?'Schaltschrankbauer (extern), Vorschlag':'Hager Selbstbau')+', offen von vorne, DIN-Hutschienen à 12 TE, Einspeisung -X0 '+(R.D.side==='r'?'rechts':'links'),'tk4');
     o.push(`<g transform="translate(${ix0+30} ${iy0+86}) scale(${sc.toFixed(3)})">${R.inner}</g>`);
     const rx=ix0+30+R.VW*sc+30;let yy=iy0+100;T(rx,yy,'Belegung','tb');yy+=8;L(rx,yy,ix1-30,yy,'fr2');const mxc=Math.max(20,Math.floor((ix1-30-rx)/6.3));
-    {const DL=dispoList(s),nL=DL.reduce((q,[a,b])=>q+b.reduce((r,t)=>r+wrapTxt(t,mxc).length,0),0),avail=iy1-60-yy-DL.length*20,st=Math.max(7,Math.min(13,avail/Math.max(1,nL))),fc=st<11?'tk5':'tk4',gh=st<11?14:20;
+    {const DL=dispoList(s),nL=DL.reduce((q,[a,b])=>q+b.reduce((r,t)=>r+wrapTxt(t,mxc).length,0),0),bh=BB?40+Math.max(1,BB.parts.length)*18+(BB.msgs.length?30+BB.msgs.reduce((q,m)=>q+wrapTxt(m.t,mxc).length*12,0):0):0,avail=iy1-60-yy-DL.length*20-bh,st=Math.max(7,Math.min(13,avail/Math.max(1,nL))),fc=st<11?'tk5':'tk4',gh=st<11?14:20;
     DL.forEach(([a,b])=>{yy+=gh;T(rx,yy,a,'tb');b.forEach(t=>wrapTxt(t,mxc).forEach(ln=>{yy+=st;T(rx+8,yy,ln,fc)}))})}
+    if(BB){yy+=26;T(rx,yy,'Schienen-Material','tb');yy+=6;L(rx,yy,ix1-30,yy,'fr2');BB.parts.forEach(x=>{yy+=18;T(rx,yy,x.n+'× '+(x.hst||'Hager')+' '+x.kurz+' · '+x.nr,'tk4')});if(!BB.parts.length){yy+=18;T(rx,yy,'Keine Sammelschienen','tk4')}
+      if(BB.msgs.length){yy+=22;T(rx,yy,'Hinweise Schienen','tb');yy+=4;BB.msgs.forEach(m=>wrapTxt(m.t,mxc).forEach(ln=>{yy+=12;if(m.e)o.push(`<text class="tk5" x="${rx}" y="${yy}" style="fill:#b42318;font-weight:700">${esc(ln)}</text>`);else T(rx,yy,ln,'tk5')}))}}
     if(R.D.sh){yy+=24;T(rx,yy,'Smart-Home-Geräte folgen','tm')}
     yy+=28;wrapTxt(DSP_HINT,Math.floor((ix1-30-rx)/5.2)).forEach(ln=>{yy+=13;T(rx,yy,ln,'tm')})
   }else if(pg.kind==='dispov'){

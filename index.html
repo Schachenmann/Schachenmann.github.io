@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1138';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1145';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2306,6 +2306,11 @@ function dspRes(s,C){if(!C||!C.v||!C.L)return null;const pl=planOf(s),D=(C.N||ds
   const used=D.L.rails.filter(r=>r.kind!=='res').reduce((a,r)=>a+(+r.used||0),0)+D.ein.reduce((a,e)=>a+(+e.te||0),0),free=cap-used;
   return {cap,used,free,pct:cap?free/cap:0,req:pl.resOff?0:Math.max(20,+pl.resPct||20)/100}}
 /* Tobi 02.12.: Reserve gut sichtbar. Unter der Vorgabe (mind. 20 %) rot, mit Auswahl grösserer Schrank (innerhalb der max. Masse) oder so lassen (quittieren) */
+/* Tobi 02.12.: Mindest-Reserve mit Dispo-Bild direkt unter der Reserve-Meldung, nicht mehr in Extras */
+function resRowUI(pl,dis){const pct=pl.resOff?0:Math.max(20,+pl.resPct||20);return `<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:8px">
+    <label class="chk"><input type="checkbox" data-ex="res" ${pl.resOff?'':'checked'}${dis}> Reserve einplanen</label>
+    ${pl.resOff?'':`<label class="chk">mind. <input type="number" class="pct" data-ex="resPct" min="20" step="5" value="${pct}"${dis}> %</label>`}
+  </div>`}
 function dspResUI(p,pl,C,dis){const R=dspRes(p,C);if(!R||!R.cap)return '';const pc=Math.round(R.pct*100),rq=Math.round(R.req*100),f1=n=>String(Math.round(n*10)/10).replace('.',',');
   if(R.free<0)return `<div class="msg err" style="margin-top:8px">Achtung: ${esc(C.v.typ)} ist zu klein. Platz für Sicherungen ${R.cap} TE, gebraucht ${f1(R.used)} TE.</div>`;
   const ok=!R.req||R.pct>=R.req,ack=pl.resAck&&pl.resAck.typ===C.v.typ?pl.resAck:null;
@@ -2328,7 +2333,7 @@ function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div
     const N=C.N||dspNeed(p),st=v=>{if((M.B&&v.B>M.B)||(M.H&&v.H>M.H)||(M.T&&v.T>M.T))return ['zu gross für die maximalen Masse','#8a6d00'];if(!dspLay(N,v).ok)return ['zu klein','#b42318'];if(v.kr&&!N.abg)return ['passt, Klemmraum aber nicht nötig','#1d6b34'];return ['passt','#1d6b34']};
     const L2=FWB.map(v=>({v,s:st(v)})).sort((a,b)=>(a.s[0].startsWith('passt')?0:1)-(b.s[0].startsWith('passt')?0:1)||a.v.H*a.v.B-b.v.H*b.v.B);
     h+=`<div class="legend">Hager-Verteiler suchen</div><p class="sub">Z. B. bei einem kleinen Verteiler mit Abgangsklemmen einen normalen Verteiler ohne Klemmraum nehmen: Die Klemmen kommen dann auf die obersten Hutschienen.</p><label class="f"><input type="search" data-dsq="1" value="${esc(DSP_QS)}" placeholder="Typ, E-Nr. oder Mass, z. B. FWB42S, 822 140 224, 650" autocomplete="off"></label><div class="dspl">${L2.map(({v,s:[t,c]})=>`<button type="button" class="dspi" data-dsp="${esc(v.typ)}" data-q="${esc((v.typ+' '+v.enr+' '+v.enr.replace(/ /g,'')+' '+v.B+'x'+v.H+' '+v.B+' '+v.H+(v.kr?' klemmraum n3':' ohne klemmraum')).toLowerCase())}" aria-pressed="${v.typ===cur&&pl.vtDsp!=='eigen'}"${dis}><b>${esc(v.typ)}</b><span>${v.B} × ${v.H} × ${v.T} mm · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen${v.kr?' · Klemmraum':''} · E-Nr. ${esc(v.enr)}</span><span style="color:${c};font-weight:700">${t}</span></button>`).join('')}</div><p class="sub dspl0" style="display:none">Nichts gefunden. Dann «Eigenen Schrank eingeben»: Typ, E-Nr. und Preis vom Grosshändler abschreiben.</p>`}
-  h+=dspResUI(p,pl,C,dis);
+  {const rh=dspResUI(p,pl,C,dis);h+=rh+(rh?resRowUI(pl,dis):'')}
   if(C.v&&C.v.eig&&C.L&&!C.L.ok)h+=`<div class="msg err">Der eigene Schrank ist zu klein: Es braucht ${C.N.dev} Hutschienen für Geräte${C.N.ko.length?' plus Klemmen oben':''}. Bitte Felder und Reihen prüfen.</div>`;
   if(pl.vtDsp&&pl.vtDsp!=='eigen')h+=`<p class="sub"><button type="button" class="btn link" data-dsp=""${dis}>Zurück zur Empfehlung der App</button></p>`;
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},f=(k,l,t,ph)=>`<label class="f c2">${l}<input ${t==='n'?'type="number" inputmode="decimal" min="0" step="any"':'type="text"'} data-vte="${k}" value="${esc(e[k]??'')}" placeholder="${ph||''}"${dis}></label>`;
@@ -3662,10 +3667,7 @@ function teBox(s,pl,dis){
   <table class="te">${row('Sicherungen inkl. N-Trenner',tf(u.sichTE)+' TE')}${row('Relais',tf(u.relTE)+' TE')}${row('Reserve '+(pct?pct+' %':'abgewählt'),'+ '+tf(u.resTE)+' TE')}${row('Benötigt mit Reserve',tf(u.sichTE+u.relTE)+' + '+tf(u.resTE)+' = '+tf(u.sichTE+u.relTE+u.resTE)+' TE','sum')}
   ${(()=>{const ku=klUnten(s);return (ku.rails?row('Klemmen unten ('+ku.X.join(', ')+')',mmTxt(ku.mm)+' = '+ku.te+' TE → '+ku.rails+(ku.rails===1?' Hutschiene':' Hutschienen')):'')+row('Hutschienen à 12 TE',(u.rails+ku.rails)+(u.rails?' ('+u.railsSk+' Sicherungen'+(u.railsRel?', '+u.railsRel+' Relais':'')+(u.railsRes?', '+u.railsRes+' leer als Reserve':'')+(ku.rails?', '+ku.rails+' für Klemmen unten':'')+')':''),'sum')})()}
   ${(()=>{const ku=klUnten(s);return row('Platz total',tf(u.place+ku.rails*12)+' TE: '+tf(u.sichTE+u.relTE)+' TE belegt, '+tf(u.resTE)+' TE Reserve'+(u.free-u.resTE>0?', '+tf(u.free-u.resTE)+' TE zusätzlich frei':'')+(ku.rails?', '+ku.rails*12+' TE Hutschiene für Klemmen unten':''),'sum')})()}</table>
-  <div class="row" style="gap:14px;flex-wrap:wrap">
-    <label class="chk"><input type="checkbox" data-ex="res" ${pl.resOff?'':'checked'}${dis}> Reserve einplanen</label>
-    ${pl.resOff?'':`<label class="chk">mind. <input type="number" class="pct" data-ex="resPct" min="20" step="5" value="${pct}"${dis}> %</label>`}
-  </div>
+  ${dispoAct(s)?'<p class="sub">Die Mindest-Reserve stellst du im Schritt Dispo-Bild ein.</p>':resRowUI(pl,dis)}
   ${pl.gehaeuse==='alu'?'':`<label class="f" style="max-width:340px">4-polige Sicherungen
     <select data-pl="big4"${dis}>${opt([['o','auf der obersten Sicherungsschiene'],['u','auf der untersten Sicherungsschiene']],pl.big4==='u'?'u':'o')}</select></label>
   <label class="chk"><input type="checkbox" data-ex="relSame" ${pl.relSame?'checked':''}${dis}> Relais mit auf die Sicherungsschienen setzen, wenn Platz ist</label>

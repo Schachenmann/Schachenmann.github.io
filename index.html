@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1035';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1049';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1070,7 +1070,10 @@ function headTitle(){return SITE_SCR.includes(S.screen)&&S.site&&S.site.kom?(S.s
 /* Tempo (29.11.): während eines Neuzeichnens werden dieselben Berechnungen (Trees, Stromkreis-Layout, Planmappe …) nur einmal gemacht statt bis zu 60-mal */
 let RM=null;function rmemo(n,f,a){if(!RM||!a||typeof a!=='object')return f(a);let m=RM.get(n);if(!m)RM.set(n,m=new WeakMap());if(m.has(a))return m.get(a);const v=f(a);m.set(a,v);return v}
 function memoRun(f){if(RM)return f();RM=new Map();try{return f()}finally{RM=null}}
-let RND=0,RNDQ=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map();try{render0()}finally{RND=0;RM=null}try{if(DSP_QS)dspFilt()}catch(_){}if(RNDQ){RNDQ=0;render()}}
+/* Tobi 02.12.: Fehler beim Zeichnen nie still schlucken (Knopf «tat nichts»), sondern anzeigen; Endlos-Neuzeichnen verhindern */
+const errBox=err=>{try{let b=document.getElementById('errBox');if(!b){b=document.createElement('div');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#fde8e8;border:2px solid #b42318;color:#7a1010;padding:10px 12px;border-radius:6px;font:14px/1.35 sans-serif;max-height:40vh;overflow:auto';b.onclick=()=>b.remove();document.body.appendChild(b)}b.innerHTML='<b>Fehler in der App:</b> '+esc(String(err&&err.message||err))+'<br><span style="font-size:12px">'+esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))+'</span><br>Bitte Screenshot an Claude schicken. Antippen zum Schliessen.'}catch(_){}};
+window.addEventListener('error',e=>{if(e&&e.error)errBox(e.error)});
+let RND=0,RNDQ=0,RNDN=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map();try{render0()}catch(err){console.error(err);try{const m=$('#main');if(m)m.insertAdjacentHTML('afterbegin',`<div class="msg err" style="margin:10px 0"><b>Fehler beim Anzeigen:</b> ${esc(String(err&&err.message||err))}<br><span class="sub">${esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))}</span><br>Bitte Screenshot an Claude schicken.</div>`);window.scrollTo(0,0)}catch(_){}}finally{RND=0;RM=null}try{if(DSP_QS)dspFilt()}catch(_){}if(RNDQ){RNDQ=0;if(++RNDN<4)render();RNDN=0}}
 function render0(){LXC=new Map();
   document.body.classList.toggle('start',!S.user&&!S.admin);if(S.screen==='admin'&&!S.admin)S.screen=S.user?'liste':'start';
   $('#topbar').innerHTML=S.user
@@ -2140,7 +2143,7 @@ function dspVt(s){try{if(!dispoAct(s)||!vtSelf(s)||planOf(s).montage==='UP')retu
   if(q.net==null&&q.bru==null)return {miss:'Verteiler '+v.typ,art};const o=DSP_VT[art+q.lf+q.net+q.bru]||(DSP_VT[art+q.lf+q.net+q.bru]={lf:q.lf,hst:'Hager',k:'VT',nr:v.enr?'E-Nr. '+v.enr:'',enr:v.enr,art:art+(q.src==='liste'?' (Hager-Listenpreis, nicht unser Preis)':''),net:q.net??q.bru,bru:q.bru??q.net});return o}catch(_){return null}}
 /* Tobi 02.12.: grosse, nicht klickbare Zeichnungen als Bild statt tausender SVG-Elemente (iPhone ruckelte/fror ein) */
 let LOGO_DU='';try{fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>{LOGO_DU=f.result;try{if(S.screen==='plan')refreshPreview()}catch(_){}};f.readAsDataURL(b)}).catch(()=>{})}catch(_){}
-const svgImg=h=>{if(!h)return h;if(LOGO_DU)h=h.split('href="logo.png"').join('href="'+LOGO_DU+'"');if(/href="(?!data:|#)/.test(h))return h;if(!/xmlns=/.test(h))h=h.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');return `<img class="svgimg" alt="Zeichnung" decoding="async" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(h)}">`};
+const svgImg=h0=>{if(!h0||h0.length>700000)return h0;try{let h=h0;if(LOGO_DU)h=h.split('href="logo.png"').join('href="'+LOGO_DU+'"');if(/href="(?!data:|#)/.test(h))return h0;if(!/xmlns=/.test(h))h=h.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');return `<img class="svgimg" alt="Zeichnung" decoding="async" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(h)}">`}catch(_){return h0}};
 const DSP_VT={};let DSP_QS='';
 const dspFilt=()=>{const q=DSP_QS.trim().toLowerCase().split(/\s+/).filter(Boolean),it=[...document.querySelectorAll('.dspi')];let n=0;it.forEach(b=>{const ok=q.every(w=>b.dataset.q.includes(w.replace(/×/g,'x')));b.style.display=ok?'':'none';if(ok)n++});const z=document.querySelector('.dspl0');if(z)z.style.display=n?'none':''};
 document.addEventListener('input',e=>{if(e.target&&e.target.dataset&&e.target.dataset.dsq){DSP_QS=e.target.value;dspFilt()}});

@@ -176,7 +176,7 @@ input:disabled,select:disabled{opacity:1;background:var(--bg);color:var(--ink);-
 .st.on{border-color:#111}.st.on b{background:var(--accent);color:#111}
 .st.done{border-color:#2e9d4a;background:#eef8f0}.st.done b{background:#2e9d4a;color:#fff}.st.done span{color:#067647}
 .st:disabled{opacity:.45;cursor:default}
-.b2wrap{border:1px solid var(--line);border-radius:4px;padding:6px;background:#fff;margin:6px 0}.dspw{overflow-x:auto}.dspw svg.dsp{max-width:none}@media(max-width:600px){.dspw svg.dsp{min-width:560px}}.b2d{display:block;max-width:640px}
+.b2wrap{border:1px solid var(--line);border-radius:4px;padding:6px;background:#fff;margin:6px 0}.dklr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;padding:8px 0;border-bottom:1px solid #e5e5e5}.dkln{flex:1 1 150px;min-width:0}.dkln span{display:block;font-size:13px;color:#666}.dklr .f{margin:0;flex:2 1 220px;min-width:0}.dklr .f select{width:100%}.dklr .seg{flex:0 0 180px}.dspw{overflow-x:auto}.dspw svg.dsp{max-width:none}@media(max-width:600px){.dspw svg.dsp{min-width:560px}}.b2d{display:block;max-width:640px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .tiles.two-col{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .tile{border:1px solid var(--line);background:var(--surface);border-radius:3px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0821';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0834';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2124,10 +2124,47 @@ function dspPrice(pl,v){if(!v)return null;if(v.eig){const e=pl.vtEig||{};return 
 function dspVt(s){try{if(!dispoOn(s)||!vtSelf(s)||planOf(s).montage==='UP')return null;const pl=planOf(s),C=dspCab(s);if(!C.v)return null;const v=C.v,q=dspPrice(pl,v),art='Feldverteiler AP '+(v.eig?'':'Hager univers ')+v.typ+(v.B?' B×H×T '+v.B+'×'+v.H+'×'+v.T+' mm':'');
   if(q.net==null&&q.bru==null)return {miss:'Verteiler '+v.typ,art};const o=DSP_VT[art+q.lf+q.net+q.bru]||(DSP_VT[art+q.lf+q.net+q.bru]={lf:q.lf,hst:'Hager',k:'VT',nr:v.enr?'E-Nr. '+v.enr:'',enr:v.enr,art:art+(q.src==='liste'?' (Hager-Listenpreis, nicht unser Preis)':''),net:q.net??q.bru,bru:q.bru??q.net});return o}catch(_){return null}}
 const DSP_VT={};
+/* Tobi 02.12.: Klemmblöcke im Dispo automatisch platzieren (Seite der eigenen Sicherungen, bei 2 Klemmraum-Schienen nach Hutschienen sortiert), von Hand verschiebbar (Schiene + Seite, pl.dspKl).
+   -X0-Seite = pl.x0Side: Einspeisung (SPD + Hauptschalter) und Sicherungsfelder spiegeln mit (nur Seite, nie oben/unten) */
+function dspPlace(s,D,L,N){const pl=planOf(s),F=L.F,R=L.R,sd=D.side,mf=f=>sd==='r'?F-1-f:f,man=pl.dspKl||{};
+  const dev=[...(D.ein.length?[{ein:1}]:[]),...D.L.rails],r0=L.kr+L.tR,nR=Math.max(1,L.dR),dslot=[],used=new Set();
+  dev.forEach((rl,i)=>{const f=Math.floor(i/nR),r=r0+i%nR;if(f<F){dslot[i]={f:mf(f),r};used.add(mf(f)+':'+r)}});
+  const bs={};dev.forEach((rl,i)=>{if(rl.ein||!dslot[i])return;rl.items.forEach(it=>{if(it.X&&!bs[it.X])bs[it.X]=dslot[i]})});
+  const fl=f=>F<2?'':f===0?' links':f===F-1?' rechts':' Mitte',KR=[];
+  for(let r=0;r<L.kr;r++)KR.push({id:'k'+r,z:'o',f:-1,r,cap:F*12,lbl:'Klemmraum Schiene '+(r+1)});
+  for(let r=0;r<L.tR;r++)for(let f=0;f<F;f++)KR.push({id:'t'+r+'_'+f,z:'o',f,r:L.kr+r,cap:12,lbl:'Klemmen oben'+(F>1?', Feld'+fl(f):'')+(L.tR>1?', Reihe '+(r+1):'')});
+  for(let r=0;r<L.bR;r++)for(let f=0;f<F;f++)KR.push({id:'b'+r+'_'+f,z:'u',f,r:R-L.bR+r,cap:12,lbl:'Klemmen unten'+(F>1?', Feld'+fl(f):'')+(L.bR>1?', Reihe '+(r+1):'')});
+  for(let f=0;f<F;f++)for(let r=r0;r<r0+L.dR;r++)if(!used.has(f+':'+r))KR.push({id:'f'+r+'_'+f,z:'f',f,r,cap:12,lbl:'Freie Hutschiene'+(F>1?', Feld'+fl(f):'')+', Reihe '+(r-L.kr+1)});
+  KR.forEach(k=>{k.Ls=[];k.Rs=[];k.u=0});const byId=Object.fromEntries(KR.map(k=>[k.id,k])),warn=[];
+  const B=[...N.ko.map(k=>({...k,z:'o'})),...N.ku.map(k=>({...k,z:'u'}))];
+  const put=(k,b,sideP)=>{if(!k||k.u+b.te>k.cap+1e-9)return false;(sideP==='r'?k.Rs:k.Ls).push(b);k.u+=b.te;b.rail=k.id;b.side=sideP;return true};
+  const autoSide=b=>b.X==='-X0'||!bs[b.X]||F<2?sd:(bs[b.X].f<F/2?'l':'r');
+  B.forEach(b=>{const m=man[b.X];if(m&&byId[m.r]){b.man=1;if(!put(byId[m.r],b,m.s||autoSide(b))){b.man=0;warn.push(b.X+' passt nicht auf «'+byId[m.r].lbl+'». Der Block wurde automatisch gesetzt.')}}});
+  B.filter(b=>!b.rail).forEach(b=>{const side=autoSide(b),zr=KR.filter(k=>k.z===b.z),bz=bs[b.X],pref=[];
+    if(b.X==='-X0')pref.push(...zr.filter(k=>k.f<0||k.f===(sd==='r'?F-1:0)));
+    else if(bz){const kr=zr.filter(k=>k.f<0);if(kr.length>1){/* oberste Hutschienen -> obere Klemmschiene, untere -> untere */pref.push(kr[Math.min(kr.length-1,Math.floor((bz.r-r0)*kr.length/nR))])}pref.push(...zr.filter(k=>k.f===bz.f))}
+    const ord=[...pref,...zr.filter(k=>!pref.includes(k)),...KR.filter(k=>k.z!==b.z&&k.z!=='f')];
+    if(!ord.some(k=>put(k,b,side)))warn.push(b.X+' hat keinen Platz im Schrank.')});
+  /* Lage in TE: links von der linken Kante, rechts von der rechten Kante nach innen, -X0 jeweils aussen */
+  KR.forEach(k=>{const ls=[...k.Ls].sort((a,b)=>(b.X==='-X0')-(a.X==='-X0')),rs=[...k.Rs].sort((a,b)=>(b.X==='-X0')-(a.X==='-X0'));let x=0;ls.forEach(b=>{b.x=x;x+=b.te});x=k.cap;rs.forEach(b=>{x-=b.te;b.x=x});k.it=[...ls,...rs]});
+  return {KR,B,dslot,dev,used,warn,byId}}
+const dspL=(C,N)=>C.L||dspLay(N,{F:1,R:Math.max(1,N.dev+Math.ceil(N.ko.length?dspPack(N.ko,12).length:0)+dspPack(N.ku,12).length),kr:0});
+function dspPlaceOf(s){const D=dispoData(s),C=dspCab(s),N=C.N||dspNeed(s);return dspPlace(s,D,dspL(C,N),N)}
+/* Bedienung im Schritt: Klemmblöcke auf andere Schiene oder Seite verschieben */
+function dspKlUI(p,pl,dis){const P=dspPlaceOf(p),man=pl.dspKl||{},sd=x0Side(pl);if(!P.B.length)return '';
+  const sideB=(X,v,on,lbl)=>`<button type="button" data-dks="${esc(X)}" data-v="${v}" aria-pressed="${on}"${dis}><b>${lbl}</b></button>`;
+  let h=`<div class="legend">Klemmblöcke verschieben</div><p class="sub">Die App setzt jeden Klemmblock automatisch auf die Seite seiner Sicherungen (bei zwei Klemmraum-Schienen: obere Hutschienen oben, untere unten). Hier kannst du jeden Block auf eine andere Schiene oder Seite legen. -X0 links/rechts nimmt Überspannungsschutz, Hauptschalter und die Sicherungsfelder mit (nur die Seite).</p>`;
+  P.warn.forEach(w=>{h+=`<div class="msg err">${esc(w)}</div>`});
+  h+=`<div class="dkl">`+P.B.map(b=>{const k=P.byId[b.rail],m=man[b.X],isMan=!!(m&&b.man),X=b.X;
+    return `<div class="dklr"><div class="dkln"><b>${esc(X)}</b> <span>${b.te} TE${b.z==='u'?' · Klemmen unten':''}</span><span>${isMan?'von Hand':'automatisch'}${k?': '+esc(k.lbl)+', '+(b.side==='r'?'rechts':'links'):''}</span></div>
+      <label class="f c2">Schiene<select data-dkl="${esc(X)}"${dis}><option value="">Automatisch</option>${P.KR.map(r=>`<option value="${r.id}"${isMan&&m.r===r.id?' selected':''}>${esc(r.lbl)}</option>`).join('')}</select></label>
+      <div class="seg" role="group">${X==='-X0'?sideB(X,'l',sd==='l','Links')+sideB(X,'r',sd==='r','Rechts'):sideB(X,'l',b.side==='l','Links')+sideB(X,'r',b.side==='r','Rechts')}</div></div>`}).join('')+`</div>`;
+  if(Object.keys(man).length)h+=`<p class="sub"><button type="button" class="btn link" data-dkl-reset="1"${dis}>Alle Klemmblöcke wieder automatisch setzen</button></p>`;
+  return h}
 function dispoSVG(s,raw){
   /* massstäblich (Tobi 02.12.): 1 mm = 4/3 px, Feld 250 mm breit, Reihe 150 mm hoch, Schrank B × H wie Hager-Katalog */
   const D=dispoData(s),C=dspCab(s),TE=24,pmm=TE/18,P=DSP_P,out=[];
-  const N=C.N||dspNeed(s);const L=C.L||dspLay(N,{F:1,R:Math.max(1,N.dev+Math.ceil(N.ko.length?dspPack(N.ko,12).length:0)+dspPack(N.ku,12).length),kr:0});
+  const N=C.N||dspNeed(s),L=dspL(C,N);
   const F=L.F,R=L.R,v=C.v,Bm=Math.max(v&&v.B||0,F*250+30),Hm=Math.max(v&&v.H||0,R*150+30),FW=250*pmm,m=(FW-12*TE)/2;
   const X0=30,Y0=46,CW=Bm*pmm,CH=Hm*pmm,fx=f=>X0+((Bm-F*250)/2+f*250)*pmm,ry=r=>Y0+((Hm-R*150)/2+r*150)*pmm;
   const din=(x1,x2,yy)=>{const c=yy+P/2,hh=35*pmm;let h=`<rect x="${x1}" y="${c-hh/2}" width="${x2-x1}" height="${hh}" fill="#c7cbcf" stroke="#959ba1" stroke-width=".8"/><rect x="${x1}" y="${c-hh/2+5}" width="${x2-x1}" height="${hh-10}" fill="#b4b9be"/><line x1="${x1}" y1="${c-hh/2+2.5}" x2="${x2}" y2="${c-hh/2+2.5}" stroke="#eceef0" stroke-width="1.2"/>`;for(let xx=x1+10;xx<x2-20;xx+=34)h+=`<rect x="${xx}" y="${c-3.5}" width="16" height="7" rx="3.5" fill="#7d838a"/>`;return h};
@@ -2143,23 +2180,22 @@ function dispoSVG(s,raw){
   const rev=D.side==='r';
   /* Schrank: Gehäuse, blaue Hager-Kante, Rahmen */
   out.push(`<rect x="${X0}" y="${Y0}" width="${CW}" height="${CH}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/><rect x="${X0}" y="${Y0}" width="${CW}" height="5" fill="#2f78c4"/><rect x="${X0+10*pmm}" y="${Y0+10*pmm}" width="${CW-20*pmm}" height="${CH-20*pmm}" fill="#fafaf8" stroke="#a9aeb4"/>`);
+  const P2=dspPlace(s,D,L,N),{KR,dslot,dev}=P2;
   /* Klemmraum über die ganze Breite */
-  if(L.kr){const kx1=fx(0),kx2=fx(F-1)+FW;out.push(`<rect x="${kx1+2}" y="${ry(0)+2}" width="${kx2-kx1-4}" height="${L.kr*P-4}" fill="#eef0f2" stroke="#c3c7cc"/>`);
-    for(let r=0;r<L.kr;r++){const yy=ry(r);out.push(din(kx1+6,kx2-6,yy));const row=L.krR[r];if(row){const rv=rev&&row.it.some(k=>k.X==='-X0');out.push(klRail(kx1+m,yy,row,F*12,rv))}out.push(tag(kx1+m,yy,'Klemmraum'))}}
+  if(L.kr){const kx1=fx(0),kx2=fx(F-1)+FW;out.push(`<rect x="${kx1+2}" y="${ry(0)+2}" width="${kx2-kx1-4}" height="${L.kr*P-4}" fill="#eef0f2" stroke="#c3c7cc"/>`)}
   for(let f=0;f<F;f++){const x=fx(f);out.push(`<rect x="${x+2}" y="${ry(L.kr)+2}" width="${FW-4}" height="${(R-L.kr)*P-4}" fill="#f4f4f1" stroke="#c3c7cc"/>`)}
-  const slot=(f,r)=>({x:fx(f),y:ry(r)}),used=new Set();
-  L.top.forEach((row,i)=>{const f=i%F,r=L.kr+Math.floor(i/F),S2=slot(f,r);used.add(f+':'+r);out.push(din(S2.x+6,S2.x+FW-6,S2.y)+klRail(S2.x+m,S2.y,row,12,rev&&row.it.some(k=>k.X==='-X0'))+tag(S2.x+m,S2.y,'Klemmen'))});
-  L.bot.forEach((row,i)=>{const f=i%F,r=R-L.bR+Math.floor(i/F),S2=slot(f,r);used.add(f+':'+r);out.push(din(S2.x+6,S2.x+FW-6,S2.y)+klRail(S2.x+m,S2.y,row,12,rev&&row.it.some(k=>k.X==='-X0'))+tag(S2.x+m,S2.y,'Klemmen unten'))});
-  /* Geräte: Feld für Feld von oben nach unten */
-  const dev=[...(D.ein.length?[{ein:1}]:[]),...D.L.rails];const r0=L.kr+L.tR,nR=Math.max(1,L.dR);
-  dev.forEach((rl,i)=>{const f=Math.floor(i/nR),r=r0+i%nR;if(f>=F)return;used.add(f+':'+r);const S2=slot(f,r),x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
+  /* Klemmschienen mit ihren Blöcken */
+  KR.forEach(k=>{if(k.z==='f'&&!k.it.length)return;const x1=k.f<0?fx(0):fx(k.f),x2=k.f<0?fx(F-1)+FW:x1+FW,yy=ry(k.r);
+    out.push(din(x1+6,x2-6,yy)+klRail(x1+m,yy,{it:k.it},k.cap,false)+tag(x1+m,yy,k.f<0?'Klemmraum':k.it.length?(k.z==='u'?'Klemmen unten':'Klemmen'):'frei'))});
+  /* Geräte: Feld für Feld von oben nach unten (bei -X0 rechts von rechts nach links) */
+  dev.forEach((rl,i)=>{const sl=dslot[i];if(!sl)return;const S2={x:fx(sl.f),y:ry(sl.r)},x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
     let x=x0;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
       if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,sk:true}));
       else{const nt=it.nt?1:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS'}));if(nt)out.push(devH(x+dw,yy,TE,{np:1,top:'N',bot:'N',nt:true}))}
       x+=w});out.push(free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
-  /* alle übrigen Hutschienen im Schrank (auch neben Klemmen unten) */
-  for(let f=0;f<F;f++)for(let r=L.kr;r<R;r++)if(!used.has(f+':'+r)){const S2=slot(f,r);out.push(din(S2.x+6,S2.x+FW-6,S2.y)+tag(S2.x+m,S2.y,'frei'))}
+  /* freie Hutschienen ohne Klemmen */
+  KR.forEach(k=>{if(k.z==='f'&&!k.it.length){const S2={x:fx(k.f),y:ry(k.r)};out.push(din(S2.x+6,S2.x+FW-6,S2.y)+tag(S2.x+m,S2.y,'frei'))}});
   const VW=X0+CW+30,HH=Y0+CH+16;
   const t1=v?(v.eig?'':'Hager univers ')+v.typ+(v.B?' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'')+' · offen von vorne':(C.up?'Unterputz-Feldverteiler folgen':'Kein passender Hager-Feldverteiler')+' · offen von vorne';
   const cab=`<text x="${X0}" y="${Y0-14}" class="b2b">${esc(t1)}</text>`;
@@ -2219,6 +2255,7 @@ function dispoBody(p,pl,dis){const L=skLayout(p),D=dispoData(p);
   ${D.alu?'<div class="msg info">Schaltschrankbauer (extern): Das Bild ist ein Vorschlag. Die genaue Anordnung im Schrank macht der Schaltschrankbauer.</div>':''}
   ${D.sh?'<div class="msg info">Die Smart-Home-Geräte (Loxone) sind noch nicht im Dispo-Bild. Sie folgen in einem nächsten Schritt.</div>':''}
   ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`${dspCabUI(p,pl,dis)}<div class="legend">Offen von vorne</div><div class="b2wrap dspw">${dispoSVG(p)}</div>
+  ${dspKlUI(p,pl,dis)}
   ${(()=>{const V=dspViews(p);return V?`<div class="legend">Zu von vorne und seitlich</div><div class="b2wrap">${V}</div>`:(dspCab(p).v?'<p class="sub">Für die Ansichten zu und seitlich bitte Breite, Höhe und Tiefe des Schranks eingeben.</p>':'')})()}
   <p class="sub">Klemmen: grau = Aussenleiter (L), blau = Neutralleiter (N), hellgrün = Schutzleiter (PE). Sammel- und Etagenschienen kommen erst im nächsten Schritt «Schienen».</p>
   <div class="legend">Belegung</div><table class="te">${dispoList(p).map(([a,b])=>`<tr><td style="white-space:nowrap;vertical-align:top"><b>${esc(a)}</b></td><td>${b.map(esc).join('<br>')}</td></tr>`).join('')}</table>`}`}
@@ -2394,7 +2431,7 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['vtDsp','vtEig','vtPr'],extras:['siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['vtDsp','vtEig','vtPr','dspKl'],extras:['siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -4745,6 +4782,7 @@ function onInput(e){
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('ubs')){const sm=d.querySelector('summary[data-ubs]');if(sm){S.ubsO=S.ubsO||new Set();d.open?S.ubsO.add(sm.dataset.ubs):S.ubsO.delete(sm.dataset.ubs)}return}if(!d||!d.dataset||!d.dataset.det)return;S.det=S.det||new Set();d.open?S.det.add(d.dataset.det):S.det.delete(d.dataset.det)},true);
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.dkl!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),X=t.dataset.dkl;pl.dspKl=pl.dspKl||{};if(!t.value)delete pl.dspKl[X];else{const P=dspPlaceOf(S.site),b=P.B.find(q=>q.X===X);pl.dspKl[X]={r:t.value,s:X==='-X0'?x0Side(pl):(pl.dspKl[X]&&pl.dspKl[X].s)||(b&&b.side)||'l'}}if(!Object.keys(pl.dspKl).length)delete pl.dspKl;touchPlan('Dispo: '+X+' '+(t.value?'verschoben':'automatisch'));render();return}
   if((t.dataset.vte||t.dataset.vtp)&&S.site&&canEdit(S.site)){const pl=planOf(S.site);if(t.dataset.vte){pl.vtEig=pl.vtEig||{};pl.vtEig[t.dataset.vte]=t.value.trim();touchPlan('Eigener Schrank angepasst')}else{const C=dspCab(S.site),k=t.dataset.vtp;if(C.v&&!C.v.eig){pl.vtPr=pl.vtPr||{};const o=pl.vtPr[C.v.typ]=pl.vtPr[C.v.typ]||{};if(k==='lf')o.lf=t.value;else{const x=parseFloat(String(t.value).replace(',','.'));if(x>=0&&t.value!=='')o[k]=x;else delete o[k]}touchPlan('Preis Verteiler '+C.v.typ)}}persistSite();render();return}
   if(t.dataset.resn&&S.site&&canEdit(S.site)){const pl=planOf(S.site),n=t.value===''?null:+t.value,old=pl.zl.filter(z=>z.res),src=old[0]||[...pl.zl].reverse().find(z=>!z.res)||{};pl.resAns=n==null?null:String(n);const keep=pl.zl.filter(z=>!z.res),R=[];for(let i=0;i<(n||0);i++){const z=old[i]||zlNew(S.site,true);z.res=true;if(!old[i]){z.bez=src.bez||z.bez;z.bezA=src.bezA||'';z.qs=src.qs||'';z.adern=src.adern||z.adern;z.name=''}R.push(z)}pl.zl=[...keep,...R];touchPlan(n?n+' Reservezählerplätze':'Keine Reservezählerplätze');render();return}
   if(t.dataset.resb&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.resb;pl.zl.filter(z=>z.res).forEach(z=>{z[k]=t.value;if(k==='bez'&&!(BEZ_A[z.bez]||[]).includes(z.bezA))z.bezA='';if(k==='bezA'&&BEZ_QS[z.bezA])z.qs=BEZ_QS[z.bezA]});touchPlan('Reservezählerplätze angepasst');render();return}
@@ -4944,6 +4982,8 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.dataset||!S.s
 document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||!['bereich','plz','ort'].includes(t.dataset.b))return;const f=t.dataset.b;setTimeout(()=>{const b=$('#sg-'+f),i=$('#b-'+f);if(b&&document.activeElement!==i)b.innerHTML=''},250)});
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,g[data-act]');if(!t)return;
+  if(t.dataset.dks&&S.site&&canEdit(S.site)){const pl=planOf(S.site),X=t.dataset.dks,v=t.dataset.v;if(X==='-X0'){if(x0Side(pl)!==v){(pl.busSeen&&(pl.x0Moved=true));pl.x0Side=v}}else{const P=dspPlaceOf(S.site),b=P.B.find(q=>q.X===X);if(b&&b.rail){pl.dspKl=pl.dspKl||{};pl.dspKl[X]={r:b.rail,s:v}}}touchPlan('Dispo: '+X+' '+(v==='r'?'rechts':'links'));render();return}
+  if(t.dataset.dklReset&&S.site&&canEdit(S.site)){const pl=planOf(S.site);delete pl.dspKl;touchPlan('Dispo: Klemmblöcke automatisch');render();return}
   if(t.dataset.dsp!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),v=t.dataset.dsp;if(v)pl.vtDsp=v;else delete pl.vtDsp;if(v==='eigen'&&!pl.vtEig)pl.vtEig={lf:'Sonepar',F:'1',kr:'0'};touchPlan(v==='eigen'?'Eigener Schrank':v?'Verteiler '+v:'Verteiler: Empfehlung der App');render();return}
   if(t.dataset.dzv!=null){e.preventDefault();const sl=t.closest('label').querySelector('select');if(sl&&!sl.disabled&&S.site&&canEdit(S.site)){sl.value=t.dataset.dzv;sl.dispatchEvent(new Event('change',{bubbles:true}))}return}
   if(t.dataset.zlstk!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),z=pl.zl[+t.dataset.zlstk];if(!z)return;const F=flList(pl),v=t.dataset.v,cur=zStks(z);let nw=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];nw.sort((a,b)=>(F.indexOf(a)<0?99:F.indexOf(a))-(F.indexOf(b)<0?99:F.indexOf(b)));z.stks=nw;z.stock=nw[0]||'';touchPlan('Zähler -P'+(+t.dataset.zlstk+1)+' Stockwerk '+(zStkTxt(z)||'offen'));S.prevSel=null;render();return}

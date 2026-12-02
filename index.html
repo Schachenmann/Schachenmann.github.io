@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1101';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1103';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2133,8 +2133,10 @@ function dspLay(N,v){const F=v.F,R=v.R,kr=v.kr||0;let ko=N.ko,krR=[];
   const top=dspPack(ko,12),bot=dspPack(N.ku,12),tR=Math.ceil(top.length/F),bR=Math.ceil(bot.length/F),dR=R-kr-tR-bR;
   return {F,R,kr,krR,top,bot,tR,bR,dR,ok:dR>=0&&dR*F>=N.dev&&(!N.D.ku.length||true),one:dR>=N.dev}}
 function dspFits(s){const pl=planOf(s),N=dspNeed(s),M=dspMax(pl);
-  return FWB.filter(v=>(!v.kr||N.abg)&&(!M.B||v.B<=M.B)&&(!M.H||v.H<=M.H)&&(!M.T||v.T<=M.T)).map(v=>({v,L:dspLay(N,v)})).filter(x=>x.L.ok)
-    .sort((a,b)=>(N.abg?(b.v.kr?1:0)-(a.v.kr?1:0):0)||(a.v.H*a.v.B-b.v.H*b.v.B)||((a.v.son?a.v.son[1]:a.v.lp)-(b.v.son?b.v.son[1]:b.v.lp)))}
+  const all=FWB.filter(v=>(!v.kr||N.abg)&&(!M.B||v.B<=M.B)&&(!M.H||v.H<=M.H)&&(!M.T||v.T<=M.T)).map(v=>({v,L:dspLay(N,v)})).filter(x=>x.L.ok)
+    .sort((a,b)=>(a.v.H*a.v.B-b.v.H*b.v.B)||((a.v.son?a.v.son[1]:a.v.lp)-(b.v.son?b.v.son[1]:b.v.lp)));
+  /* Tobi 02.12.: mit Abgangsklemmen nur Schränke mit Klemmraum vorschlagen. Nur wenn keiner in die maximalen Masse passt, ohne Klemmraum (mit Hinweis) */
+  if(!N.abg)return all;const kr=all.filter(x=>x.v.kr);if(kr.length)return kr;all.noKr=1;return all}
 /* gewählter Schrank: Vorschlag, anderer Hager-Schrank oder eigener Schrank des Planers */
 function dspCab(s){const pl=planOf(s);if(pl.montage==='UP')return {up:1};const N=dspNeed(s),fits=dspFits(s);
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},v={typ:e.typ||'Eigener Schrank',enr:e.enr||'',B:+e.B||0,H:+e.H||0,T:+e.T||0,F:Math.max(1,+e.F||1),R:Math.max(1,+e.R||1),kr:Math.max(0,+e.kr||0),eig:1};return {v,L:dspLay(N,v),fits,N}}
@@ -2302,7 +2304,9 @@ function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div
   let h=`<div class="legend">Verteiler${alu?' (Vorschlag für den Schaltschrankbauer)':''}</div><p class="sub">Die App sucht den kleinsten passenden Hager univers Feldverteiler Aufputz (mit Tür, IP44) und passt ihn bei jeder Änderung automatisch an: genug Hutschienen für alle Geräte (zuerst linkes Feld, dann rechts), Klemmen immer über den Sicherungen, Zuleitungsklemme -X0 immer dabei. Verteiler mit Klemmraum nur, wenn Abgangsklemmen gewählt sind. ${mx}</p>`;
   const pr=x=>x.v.son?x.v.son[1]:x.v.lp,top=C.fits.slice(0,1).concat(C.fits.slice(1).sort((a,b)=>pr(a)-pr(b)).slice(0,3)),cur=C.v&&!C.v.eig?C.v.typ:'';
   if(C.none&&pl.vtDsp!=='eigen')h+=`<div class="msg err">Kein Hager-Feldverteiler passt${M.B||M.H||M.T?' in die maximalen Masse':''}. Bitte die Masse prüfen oder einen eigenen Schrank eingeben.</div>`;
-  if(C.man&&!C.fits.some(x=>x.v.typ===cur))h+=`<div class="msg err">Achtung: ${esc(cur)} ist zu klein oder grösser als die maximalen Masse. Bitte einen anderen Verteiler wählen.</div>`;
+  if(C.man&&!C.fits.some(x=>x.v.typ===cur)){const okL=C.L&&C.L.ok&&(!M.B||C.v.B<=M.B)&&(!M.H||C.v.H<=M.H)&&(!M.T||C.v.T<=M.T);
+    h+=okL&&!C.v.kr&&C.N&&C.N.abg?`<p class="sub">Hinweis: ${esc(cur)} hat keinen Klemmraum (von Hand gewählt), die Klemmen kommen auf die obersten Hutschienen. Mit Abgangsklemmen empfiehlt die App einen Verteiler mit Klemmraum.</p>`:`<div class="msg err">Achtung: ${esc(cur)} ist zu klein oder grösser als die maximalen Masse. Bitte einen anderen Verteiler wählen.</div>`}
+  if(C.fits.noKr&&C.fits.length)h+=`<p class="sub">Hinweis: In den angegebenen maximalen Massen gibt es keinen hinterlegten Hager-Verteiler mit Klemmraum. Die App nimmt deshalb einen ohne Klemmraum, die Klemmen kommen auf die obersten Hutschienen. Anderen Schrank über «Eigenen Schrank eingeben».</p>`;
   h+=`<div class="tiles two-col">${top.map((x,i)=>card(x.v,x.v.typ===cur&&pl.vtDsp!=='eigen',i===0?'Empfehlung der App':'')).join('')}${C.man&&!top.some(x=>x.v.typ===cur)?card(C.v,true,'von Hand gewählt'):''}<button type="button" class="tile" data-dsp="eigen" aria-pressed="${pl.vtDsp==='eigen'}"${dis}><b>Eigenen Schrank eingeben</b><span>Typ, E-Nr., Preis und Grosshändler vom Grosshändler abschreiben. Hager-Typen (z. B. FWB42S) füllt die App selbst aus.</span></button></div>`;
   if(pl.vtDsp==='eigen'){/* Tobi 02.12.: alle bekannten Hager-Verteiler durchsuchbar (auch ohne Klemmraum), Liste nur nach «Eigenen Schrank eingeben» */
     const N=C.N||dspNeed(p),st=v=>{if((M.B&&v.B>M.B)||(M.H&&v.H>M.H)||(M.T&&v.T>M.T))return ['zu gross für die maximalen Masse','#8a6d00'];if(!dspLay(N,v).ok)return ['zu klein','#b42318'];if(v.kr&&!N.abg)return ['passt, Klemmraum aber nicht nötig','#1d6b34'];return ['passt','#1d6b34']};

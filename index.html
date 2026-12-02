@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0834';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0929';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2032,7 +2032,10 @@ function devSVG(x,y,w,o){const TE=24;const np=Math.max(1,o.np||1),T=y+10,Hh=70;l
 /* Tobi 02.12.: Dispo-Bild (Frontansicht, wie die Geräte im Verteiler sitzen). Nur UV + Hager, Selbstbau und Schaltschrankbauer.
    Kommt VOR den Schienen, darum ohne Sammel-/Etagenschienen. Stück 1: offen von vorne (ohne Tür und Abdeckung), DIN-Hutschienen à 12 TE.
    Reihenfolge von oben: Klemmen oben, Einspeisung (Überspannungsschutz -F0, Hauptschalter -Q1), Sicherungsschienen, Klemmen unten. Smart Home folgt */
-const dispoOn=s=>!!s&&s.art!=='HV'&&/hager/i.test(planOf(s).hersteller||'');
+/* Tobi 02.12.: Schritt Dispo-Bild bei Hager (UV und HV). Möglich vorerst nur UV ohne Zähler und ohne Smart Home; zuerst fragen, ob es ein Dispo braucht (pl.dsp ja/nein) */
+const dispoOn=s=>!!s&&/hager/i.test(planOf(s).hersteller||'');
+const dispoAvail=s=>dispoOn(s)&&s.art!=='HV'&&!shSel(planOf(s));
+const dispoAct=s=>dispoAvail(s)&&planOf(s).dsp==='ja';
 const DSP_KC={L:'#a3a8ae',N:'#2f78c4',PE:'#9fd36a',R:'#a3a8ae'};
 /* Klemmen pro Klemmblock in Reihenfolge mit Farbe und Breite (mm), passend zur Materialliste */
 function dispoKl(s){const pl=planOf(s),L=skLayout(s),M={},five=(pl.adern||'5')==='5';
@@ -2121,7 +2124,7 @@ function dspPrice(pl,v){if(!v)return null;if(v.eig){const e=pl.vtEig||{};return 
   const q=(pl.vtPr||{})[v.typ];if(q&&(q.net!=null||q.bru!=null))return {net:q.net,bru:q.bru,lf:q.lf||'Sonepar',src:'eigen'};
   if(v.son)return {net:v.son[0],bru:v.son[1],lf:'Sonepar',src:'son'};return {net:null,bru:v.lp,lf:'Sonepar',src:'liste'}}
 /* Verteiler aus dem Dispo-Bild für die Materialliste (nur Selbstbau Aufputz) */
-function dspVt(s){try{if(!dispoOn(s)||!vtSelf(s)||planOf(s).montage==='UP')return null;const pl=planOf(s),C=dspCab(s);if(!C.v)return null;const v=C.v,q=dspPrice(pl,v),art='Feldverteiler AP '+(v.eig?'':'Hager univers ')+v.typ+(v.B?' B×H×T '+v.B+'×'+v.H+'×'+v.T+' mm':'');
+function dspVt(s){try{if(!dispoAct(s)||!vtSelf(s)||planOf(s).montage==='UP')return null;const pl=planOf(s),C=dspCab(s);if(!C.v)return null;const v=C.v,q=dspPrice(pl,v),art='Feldverteiler AP '+(v.eig?'':'Hager univers ')+v.typ+(v.B?' B×H×T '+v.B+'×'+v.H+'×'+v.T+' mm':'');
   if(q.net==null&&q.bru==null)return {miss:'Verteiler '+v.typ,art};const o=DSP_VT[art+q.lf+q.net+q.bru]||(DSP_VT[art+q.lf+q.net+q.bru]={lf:q.lf,hst:'Hager',k:'VT',nr:v.enr?'E-Nr. '+v.enr:'',enr:v.enr,art:art+(q.src==='liste'?' (Hager-Listenpreis, nicht unser Preis)':''),net:q.net??q.bru,bru:q.bru??q.net});return o}catch(_){return null}}
 const DSP_VT={};
 /* Tobi 02.12.: Klemmblöcke im Dispo automatisch platzieren (Seite der eigenen Sicherungen, bei 2 Klemmraum-Schienen nach Hutschienen sortiert), von Hand verschiebbar (Schiene + Seite, pl.dspKl).
@@ -2248,9 +2251,14 @@ function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div
     h+=`<div class="grid">${f('typ','Typ / Bezeichnung','t','z. B. FWB52S')}${f('enr','E-Nr. (Eldas)','t','z. B. 822 150 224')}${f('B','Breite mm','n')}${f('H','Höhe mm','n')}${f('T','Tiefe mm','n')}${f('F','Felder nebeneinander','n','1')}${f('R','Reihen pro Feld (12 TE)','n','')}${f('kr','Reihen Klemmraum oben','n','0')}${f('net','Preis netto CHF','n')}${f('bru','Preis brutto CHF','n')}<label class="f c2">Grosshändler<select data-vte="lf"${dis}>${opt(['Sonepar','EM','Standard AG'].map(x=>[x,x]),e.lf||'Sonepar')}</select></label></div>`}
   else if(C.v&&!alu){const q=dspPrice(pl,C.v),o=(pl.vtPr||{})[C.v.typ]||{};h+=`<p class="sub" style="margin-bottom:4px">Preis ${esc(C.v.typ)}: ${dspPrTxt(pl,C.v)}. Eigenen Preis eintragen (z. B. Sonepar netto):</p><div class="grid"><label class="f c2">Netto CHF<input type="number" inputmode="decimal" min="0" step="any" data-vtp="net" value="${esc(o.net??'')}" placeholder="${q&&q.net!=null?chf(q.net):'offen'}"${dis}></label><label class="f c2">Brutto CHF<input type="number" inputmode="decimal" min="0" step="any" data-vtp="bru" value="${esc(o.bru??'')}" placeholder="${q&&q.bru!=null?chf(q.bru):'offen'}"${dis}></label><label class="f c2">Grosshändler<select data-vtp="lf"${dis}>${opt(['Sonepar','EM','Standard AG'].map(x=>[x,x]),o.lf||'Sonepar')}</select></label></div>`}
   return h}
-function dispoBody(p,pl,dis){const L=skLayout(p),D=dispoData(p);
+function dispoBody(p,pl,dis){const hd='<h2>Dispo-Bild</h2><p class="sub">Frontansicht des Verteilers (offen von vorne, zu von vorne und seitlich) als eigenes Blatt in der Planmappe.</p>';
+  if(p.art==='HV')return hd+'<div class="msg info">Sobald ein Zähler verbaut wird, gibt es vorerst kein Dispo-Bild: Das ist kein Hager-Feldverteiler, sondern ein Alu-Rahmen-Verteiler mit Zählerplatz. Dispo-Bilder gibt es vorerst nur für Unterverteilungen ohne Zähler und ohne Smart Home.</div>';
+  if(shSel(pl))return hd+'<div class="msg info">Mit Smart Home (Loxone) gibt es vorerst kein Dispo-Bild. Das folgt in einem nächsten Schritt.</div>';
+  const q=`<div class="legend">Braucht es ein Dispo-Bild?</div><div class="tiles two-col"><button type="button" class="tile" data-plv="dsp" data-v="ja" aria-pressed="${pl.dsp==='ja'}"${dis}><b>Ja</b><span>Dispo-Bild zeichnen, Schrank vorschlagen, Blatt in Planmappe</span></button><button type="button" class="tile" data-plv="dsp" data-v="nein" aria-pressed="${pl.dsp==='nein'}"${dis}><b>Nein</b><span>Kein Dispo-Bild, Verteiler wie bisher in der Materialliste wählen</span></button></div>${pl.dsp?'':'<div class="msg err">Bitte wählen, ob es ein Dispo-Bild braucht.</div>'}`;
+  if(pl.dsp!=='ja')return hd+q;
+  const L=skLayout(p),D=dispoData(p);
   const leer=!L.list.length&&!D.ein.length;
-  return `<h2>Dispo-Bild</h2><p class="sub">Frontansicht: So sitzen die Geräte im Verteiler, offen von vorne (ohne Tür und Abdeckung). Wird aus der Planung automatisch gezeichnet und kommt als eigenes Blatt in die Planmappe.</p>
+  return q+`<h2 style="margin-top:18px">Dispo-Bild</h2><p class="sub">Frontansicht: So sitzen die Geräte im Verteiler, offen von vorne (ohne Tür und Abdeckung). Wird aus der Planung automatisch gezeichnet und kommt als eigenes Blatt in die Planmappe.</p>
   <div class="msg info">${DSP_HINT}</div>
   ${D.alu?'<div class="msg info">Schaltschrankbauer (extern): Das Bild ist ein Vorschlag. Die genaue Anordnung im Schrank macht der Schaltschrankbauer.</div>':''}
   ${D.sh?'<div class="msg info">Die Smart-Home-Geräte (Loxone) sind noch nicht im Dispo-Bild. Sie folgen in einem nächsten Schritt.</div>':''}
@@ -2431,7 +2439,7 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['vtDsp','vtEig','vtPr','dspKl'],extras:['siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtEig','vtPr','dspKl'],extras:['siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -2471,6 +2479,7 @@ const shGated=(s,k)=>{const ST=stepsOf(s),i=ST.findIndex(x=>x[0]===k),hz=ST.find
 function stepMiss(s,k){const pl=planOf(s),M=[];
   if(k==='smarthome'){const h=pl.sh||{};if(!h.on)M.push('Smart Home Ja/Nein');else if(h.on==='ja'&&!h.sys)M.push('Smart-Home-System');else shMissing(pl).forEach(t=>M.push(t))}
   if(k==='hersteller'&&!pl.hersteller)M.push('Hersteller');
+  if(k==='dispo'&&dispoAvail(s)&&!pl.dsp)M.push('Dispo-Bild ja oder nein');
   if(k==='gehaeuse'){if(!pl.montage)M.push('Montage (AP/UP)');if(!pl.gehaeuse)M.push('Gehäuse');if(s.art==='HV'&&hvSelbstOk(pl)&&!pl.hvSelbst)M.push('Schaltschrankbauer oder Selbstbau');if(s.art==='HV'&&!pl.hvBau)M.push('Wand- oder Standverteiler')}
   if(k==='hvart'){if(pl.isEFH&&!pl.zOrt)M.push('Wo ist der Zähler?')}
   if(k==='zuleitung'&&!(pl.qs&&qsNum(pl.qs)<=QS_MAX))M.push('Zuleitung (Querschnitt)');
@@ -3624,7 +3633,7 @@ function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   if(d.deck)a.push({kind:'deck',title:'Deckblatt',sub:'Planmappe'});
   if(d.toc)a.push({kind:'toc',title:'Inhaltsverzeichnis',sub:'Übersicht der Blätter'});
   if(d.bau!==false){const B=bauPages(s);B.forEach((cols,k)=>a.push({kind:'bau',k,cols,title:'Info Verteilerbauer',sub:B.length>1?'Teil '+(k+1)+' von '+B.length:'Klemmen, TE, Platz, Hinweise'}))}
-  if(dispoOn(s)&&(skLayout(s).list.length||dispoData(s).ein.length)){a.push({kind:'dispo',title:'Dispo-Bild',sub:'Offen von vorne'});if(dspViews(s,true))a.push({kind:'dispov',title:'Dispo-Bild',sub:'Zu von vorne und seitlich, Masse'})}
+  if(dispoAct(s)&&(skLayout(s).list.length||dispoData(s).ein.length)){a.push({kind:'dispo',title:'Dispo-Bild',sub:'Offen von vorne'});if(dspViews(s,true))a.push({kind:'dispov',title:'Dispo-Bild',sub:'Zu von vorne und seitlich, Masse'})}
   a.push({kind:'einspeisung',title:'Einspeisung',sub:hv?[pl.qs?'5×'+qsTxt(pl.qs)+' mm²':'',zlEv(pl)?(String(pl.evName||'').trim()?'von '+zlSrc(pl):''):pl.zlHerk==='saeule'?'Energiesäule':pl.zlHerk?'Hausanschlusskasten':'',spdOnP(pl)?'SPD':''].filter(Boolean).join(', '):(five?'5×':'3×')+qs+(String(pl.evName||'').trim()?', von '+zlSrc(pl):'')+((spdOnP(pl)?', SPD':'')+(pl.hs?', -Q1':'')+(spdOnP(pl)||pl.hs?'':', ohne Zähler'))});
   if(hv&&erdPage(pl)){const e=pl.erd;a.push({kind:'erd',title:'Erdung',sub:[(ERD_T.find(x=>x[0]===e.typ)||['',''])[1],(()=>{const n=erdPts(erdOf(pl)).length;return n+(n===1?' Erdungspunkt':' Erdungspunkte')})(),e.sch.length+(e.sch.length===1?' PA-Schiene':' PA-Schienen')].join(', ')});
     /* Tobi 28.11.: weitere geerdete Teile auf eigenem Blatt */
@@ -5080,7 +5089,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.hz&&t.dataset.v!=null&&S.site&&canEdit(S.site)){const h=hzOf(planOf(S.site));h[t.dataset.hz]=t.dataset.v;touchPlan('Heizsystem angepasst');persistSite();render();return}
   if(t.dataset.kpos&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.kpos,id=k.slice(2);let M;if(k[0]==='N'){const h=shOf(pl);M=h.rfPos=h.rfPos||{}}else if(k[0]==='L'){const h=shOf(pl);M=h.klPos=h.klPos||{}}else M=pl.kposF=pl.kposF||{};const u=M[id]!=='u';if(u)M[id]='u';else delete M[id];S.prevSel=null;touchPlan('Abgangsklemmen '+(k[0]==='N'?'Raum-Sicherung '+id:'')+' '+(u?'unten':'oben'));render();return}
   if(t.dataset.x0pos&&S.site&&canEdit(S.site)){const pl=planOf(S.site),[a,b]=t.dataset.x0pos.split('|');pl.klPos=pl.klPos||{};if(((pl.klPos['-X0']==='u')!==(b==='u'))&&pl.busSeen)pl.x0Moved=true;if(b==='u')pl.klPos['-X0']='u';else delete pl.klPos['-X0'];pl.x0Side=a;touchPlan('-X0 '+(b==='u'?'unten':'oben')+' '+(a==='r'?'rechts':'links'));render();return}
-  if(t.dataset.plv&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.plv;pl[k]=t.dataset.v;if(k==='hakTyp'&&!(HAK_A[pl.hakTyp]||[]).map(String).includes(String(pl.hakA||'')))pl.hakA='';if(k==='montage'&&t.dataset.v==='UP')pl.gehaeuse='hersteller';if((k==='gehaeuse'&&t.dataset.v==='alu')||(k==='hvSelbst'&&t.dataset.v==='nein')){pl.docs=pl.docs||{};pl.docs.bau=true}touchPlan(k==='vtMM'?(t.dataset.v==='ja'?'Mit':'Ohne')+' Multimedia-Feld':k==='vtSer'?'Verteiler-Serie '+t.dataset.v:k==='etag'?'Etagenschienen '+t.dataset.v:k==='big4'?'4-polige '+(t.dataset.v==='u'?'unten':'oben'):k==='x0Side'?'-X0 '+(t.dataset.v==='r'?'rechts':'links'):k==='klAbg'?(t.dataset.v==='nein'?'Ohne Abgangsklemmen':'Mit Abgangsklemmen'):({hersteller:'Hersteller ',gehaeuse:'Gehäuse ',montage:'Montage ',hvBau:'Verteiler ',zlHerk:'Zuleitung von ',hakSeite:'HAK Hausseite ',hakRaum:'HAK Raum ',hvRaum:'Verteiler Raum ',hakTyp:'HAK-Sicherung ',hvMaxU:'Masse in '}[k]||'')+(k==='gehaeuse'?(t.dataset.v==='alu'?'Schaltschrankbauer':'Selbstbau'):k==='hvBau'?(t.dataset.v==='stand'?'Standverteiler':'Wandverteiler hängend'):k==='zlHerk'?(ZL_HERK[t.dataset.v]||[''])[0]:k==='hakTyp'?hakTypTxt(t.dataset.v):t.dataset.v));render();return}
+  if(t.dataset.plv&&S.site&&canEdit(S.site)){const pl=planOf(S.site),k=t.dataset.plv;pl[k]=t.dataset.v;if(k==='hakTyp'&&!(HAK_A[pl.hakTyp]||[]).map(String).includes(String(pl.hakA||'')))pl.hakA='';if(k==='montage'&&t.dataset.v==='UP')pl.gehaeuse='hersteller';if((k==='gehaeuse'&&t.dataset.v==='alu')||(k==='hvSelbst'&&t.dataset.v==='nein')){pl.docs=pl.docs||{};pl.docs.bau=true}touchPlan(k==='vtMM'?(t.dataset.v==='ja'?'Mit':'Ohne')+' Multimedia-Feld':k==='vtSer'?'Verteiler-Serie '+t.dataset.v:k==='etag'?'Etagenschienen '+t.dataset.v:k==='big4'?'4-polige '+(t.dataset.v==='u'?'unten':'oben'):k==='x0Side'?'-X0 '+(t.dataset.v==='r'?'rechts':'links'):k==='klAbg'?(t.dataset.v==='nein'?'Ohne Abgangsklemmen':'Mit Abgangsklemmen'):({dsp:'Dispo-Bild ',hersteller:'Hersteller ',gehaeuse:'Gehäuse ',montage:'Montage ',hvBau:'Verteiler ',zlHerk:'Zuleitung von ',hakSeite:'HAK Hausseite ',hakRaum:'HAK Raum ',hvRaum:'Verteiler Raum ',hakTyp:'HAK-Sicherung ',hvMaxU:'Masse in '}[k]||'')+(k==='gehaeuse'?(t.dataset.v==='alu'?'Schaltschrankbauer':'Selbstbau'):k==='hvBau'?(t.dataset.v==='stand'?'Standverteiler':'Wandverteiler hängend'):k==='zlHerk'?(ZL_HERK[t.dataset.v]||[''])[0]:k==='hakTyp'?hakTypTxt(t.dataset.v):t.dataset.v));render();return}
   if(t.dataset.page){S.pageIdx=+t.dataset.page;render();return}
   if(t.dataset.pv){S.prevSel={step:planOf(S.site).step,idx:+t.dataset.pv};refreshPreview();return}
   if(act==='skAdd'&&S.site&&canEdit(S.site)){skAddRow();return}

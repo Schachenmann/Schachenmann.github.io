@@ -269,7 +269,7 @@ label.missHl,select.missHl,input.missHl{outline-offset:2px}
 @media (max-width:640px){.sk2{grid-template-columns:repeat(3,minmax(0,1fr))}.skt{display:none}}
 .ptabs{display:flex;gap:4px;flex-wrap:wrap}.ptabs .tab{padding:4px 8px;font-size:12px}
 .prevbox{border:1px solid var(--line);padding:0;background:#fff;cursor:zoom-in;display:block;width:100%;border-radius:2px}
-.prevbox svg,.schemabox svg{width:100%;height:auto;display:block}
+.prevbox svg,.schemabox svg,.svgimg{width:100%;height:auto;display:block}
 .schemabox{overflow-x:auto;border:1px solid var(--line);background:#fff}
 .schemabox svg{min-width:860px}
 .btn:disabled{opacity:.45;cursor:default}
@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1017';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1033';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2137,6 +2137,9 @@ function dspPrice(pl,v){if(!v)return null;if(v.eig){const e=pl.vtEig||{};return 
 /* Verteiler aus dem Dispo-Bild für die Materialliste (nur Selbstbau Aufputz) */
 function dspVt(s){try{if(!dispoAct(s)||!vtSelf(s)||planOf(s).montage==='UP')return null;const pl=planOf(s),C=dspCab(s);if(!C.v)return null;const v=C.v,q=dspPrice(pl,v),art='Feldverteiler AP '+(v.eig?'':'Hager univers ')+v.typ+(v.B?' B×H×T '+v.B+'×'+v.H+'×'+v.T+' mm':'');
   if(q.net==null&&q.bru==null)return {miss:'Verteiler '+v.typ,art};const o=DSP_VT[art+q.lf+q.net+q.bru]||(DSP_VT[art+q.lf+q.net+q.bru]={lf:q.lf,hst:'Hager',k:'VT',nr:v.enr?'E-Nr. '+v.enr:'',enr:v.enr,art:art+(q.src==='liste'?' (Hager-Listenpreis, nicht unser Preis)':''),net:q.net??q.bru,bru:q.bru??q.net});return o}catch(_){return null}}
+/* Tobi 02.12.: grosse, nicht klickbare Zeichnungen als Bild statt tausender SVG-Elemente (iPhone ruckelte/fror ein) */
+let LOGO_DU='';try{fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>{LOGO_DU=f.result;try{if(S.screen==='plan')refreshPreview()}catch(_){}};f.readAsDataURL(b)}).catch(()=>{})}catch(_){}
+const svgImg=h=>{if(!h)return h;if(LOGO_DU)h=h.split('href="logo.png"').join('href="'+LOGO_DU+'"');if(/href="(?!data:|#)/.test(h))return h;if(!/xmlns=/.test(h))h=h.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');return `<img class="svgimg" alt="Zeichnung" decoding="async" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(h)}">`};
 const DSP_VT={};let DSP_QS='';
 const dspFilt=()=>{const q=DSP_QS.trim().toLowerCase().split(/\s+/).filter(Boolean),it=[...document.querySelectorAll('.dspi')];let n=0;it.forEach(b=>{const ok=q.every(w=>b.dataset.q.includes(w.replace(/×/g,'x')));b.style.display=ok?'':'none';if(ok)n++});const z=document.querySelector('.dspl0');if(z)z.style.display=n?'none':''};
 document.addEventListener('input',e=>{if(e.target&&e.target.dataset&&e.target.dataset.dsq){DSP_QS=e.target.value;dspFilt()}});
@@ -2258,10 +2261,10 @@ function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div
   if(C.none&&pl.vtDsp!=='eigen')h+=`<div class="msg err">Kein Hager-Feldverteiler passt${M.B||M.H||M.T?' in die maximalen Masse':''}. Bitte die Masse prüfen oder einen eigenen Schrank eingeben.</div>`;
   if(C.man&&!C.fits.some(x=>x.v.typ===cur))h+=`<div class="msg err">Achtung: ${esc(cur)} ist zu klein oder grösser als die maximalen Masse. Bitte einen anderen Verteiler wählen.</div>`;
   h+=`<div class="tiles two-col">${top.map((x,i)=>card(x.v,x.v.typ===cur&&pl.vtDsp!=='eigen',i===0?'Empfehlung der App':'')).join('')}${C.man&&!top.some(x=>x.v.typ===cur)?card(C.v,true,'von Hand gewählt'):''}<button type="button" class="tile" data-dsp="eigen" aria-pressed="${pl.vtDsp==='eigen'}"${dis}><b>Eigenen Schrank eingeben</b><span>Typ, E-Nr., Preis und Grosshändler vom Grosshändler abschreiben. Hager-Typen (z. B. FWB42S) füllt die App selbst aus.</span></button></div>`;
-  {/* Tobi 02.12.: alle bekannten Hager-Verteiler durchsuchbar, auch ohne Klemmraum (Klemmen dann auf normalen Hutschienen) */
+  if(pl.vtDsp==='eigen'){/* Tobi 02.12.: alle bekannten Hager-Verteiler durchsuchbar (auch ohne Klemmraum), Liste nur nach «Eigenen Schrank eingeben» */
     const N=C.N||dspNeed(p),st=v=>{if((M.B&&v.B>M.B)||(M.H&&v.H>M.H)||(M.T&&v.T>M.T))return ['zu gross für die maximalen Masse','#8a6d00'];if(!dspLay(N,v).ok)return ['zu klein','#b42318'];if(v.kr&&!N.abg)return ['passt, Klemmraum aber nicht nötig','#1d6b34'];return ['passt','#1d6b34']};
     const L2=FWB.map(v=>({v,s:st(v)})).sort((a,b)=>(a.s[0].startsWith('passt')?0:1)-(b.s[0].startsWith('passt')?0:1)||a.v.H*a.v.B-b.v.H*b.v.B);
-    h+=`<div class="legend">Alle Hager-Verteiler durchsuchen</div><p class="sub">Z. B. bei einem kleinen Verteiler mit Abgangsklemmen einen normalen Verteiler ohne Klemmraum nehmen: Die Klemmen kommen dann auf die obersten Hutschienen.</p><label class="f"><input type="search" data-dsq="1" value="${esc(DSP_QS)}" placeholder="Typ, E-Nr. oder Mass, z. B. FWB42S, 822 140 224, 650" autocomplete="off"></label><div class="dspl">${L2.map(({v,s:[t,c]})=>`<button type="button" class="dspi" data-dsp="${esc(v.typ)}" data-q="${esc((v.typ+' '+v.enr+' '+v.enr.replace(/ /g,'')+' '+v.B+'x'+v.H+' '+v.B+' '+v.H+(v.kr?' klemmraum n3':' ohne klemmraum')).toLowerCase())}" aria-pressed="${v.typ===cur&&pl.vtDsp!=='eigen'}"${dis}><b>${esc(v.typ)}</b><span>${v.B} × ${v.H} × ${v.T} mm · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen${v.kr?' · Klemmraum':''} · E-Nr. ${esc(v.enr)}</span><span style="color:${c};font-weight:700">${t}</span></button>`).join('')}</div><p class="sub dspl0" style="display:none">Nichts gefunden. Dann «Eigenen Schrank eingeben»: Typ, E-Nr. und Preis vom Grosshändler abschreiben.</p>`}
+    h+=`<div class="legend">Hager-Verteiler suchen</div><p class="sub">Z. B. bei einem kleinen Verteiler mit Abgangsklemmen einen normalen Verteiler ohne Klemmraum nehmen: Die Klemmen kommen dann auf die obersten Hutschienen.</p><label class="f"><input type="search" data-dsq="1" value="${esc(DSP_QS)}" placeholder="Typ, E-Nr. oder Mass, z. B. FWB42S, 822 140 224, 650" autocomplete="off"></label><div class="dspl">${L2.map(({v,s:[t,c]})=>`<button type="button" class="dspi" data-dsp="${esc(v.typ)}" data-q="${esc((v.typ+' '+v.enr+' '+v.enr.replace(/ /g,'')+' '+v.B+'x'+v.H+' '+v.B+' '+v.H+(v.kr?' klemmraum n3':' ohne klemmraum')).toLowerCase())}" aria-pressed="${v.typ===cur&&pl.vtDsp!=='eigen'}"${dis}><b>${esc(v.typ)}</b><span>${v.B} × ${v.H} × ${v.T} mm · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen${v.kr?' · Klemmraum':''} · E-Nr. ${esc(v.enr)}</span><span style="color:${c};font-weight:700">${t}</span></button>`).join('')}</div><p class="sub dspl0" style="display:none">Nichts gefunden. Dann «Eigenen Schrank eingeben»: Typ, E-Nr. und Preis vom Grosshändler abschreiben.</p>`}
   if(C.v&&C.v.eig&&C.L&&!C.L.ok)h+=`<div class="msg err">Der eigene Schrank ist zu klein: Es braucht ${C.N.dev} Hutschienen für Geräte${C.N.ko.length?' plus Klemmen oben':''}. Bitte Felder und Reihen prüfen.</div>`;
   if(pl.vtDsp&&pl.vtDsp!=='eigen')h+=`<p class="sub"><button type="button" class="btn link" data-dsp=""${dis}>Zurück zur Empfehlung der App</button></p>`;
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},f=(k,l,t,ph)=>`<label class="f c2">${l}<input ${t==='n'?'type="number" inputmode="decimal" min="0" step="any"':'type="text"'} data-vte="${k}" value="${esc(e[k]??'')}" placeholder="${ph||''}"${dis}></label>`;
@@ -2279,9 +2282,9 @@ function dispoBody(p,pl,dis){const hd='<h2>Dispo-Bild</h2><p class="sub">Frontan
   <div class="msg info">${DSP_HINT}</div>
   ${D.alu?'<div class="msg info">Schaltschrankbauer (extern): Das Bild ist ein Vorschlag. Die genaue Anordnung im Schrank macht der Schaltschrankbauer.</div>':''}
   ${D.sh?'<div class="msg info">Die Smart-Home-Geräte (Loxone) sind noch nicht im Dispo-Bild. Sie folgen in einem nächsten Schritt.</div>':''}
-  ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`${dspCabUI(p,pl,dis)}<div class="legend">Offen von vorne</div><div class="b2wrap dspw">${dispoSVG(p)}</div>
+  ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`${dspCabUI(p,pl,dis)}<div class="legend">Offen von vorne</div><div class="b2wrap dspw">${svgImg(dispoSVG(p))}</div>
   ${dspKlUI(p,pl,dis)}
-  ${(()=>{const V=dspViews(p);return V?`<div class="legend">Zu von vorne und seitlich</div><div class="b2wrap">${V}</div>`:(dspCab(p).v?'<p class="sub">Für die Ansichten zu und seitlich bitte Breite, Höhe und Tiefe des Schranks eingeben.</p>':'')})()}
+  ${(()=>{const V=dspViews(p);return V?`<div class="legend">Zu von vorne und seitlich</div><div class="b2wrap">${svgImg(V)}</div>`:(dspCab(p).v?'<p class="sub">Für die Ansichten zu und seitlich bitte Breite, Höhe und Tiefe des Schranks eingeben.</p>':'')})()}
   <p class="sub">Klemmen: grau = Aussenleiter (L), blau = Neutralleiter (N), hellgrün = Schutzleiter (PE). Sammel- und Etagenschienen kommen erst im nächsten Schritt «Schienen».</p>
   <div class="legend">Belegung</div><table class="te">${dispoList(p).map(([a,b])=>`<tr><td style="white-space:nowrap;vertical-align:top"><b>${esc(a)}</b></td><td>${b.map(esc).join('<br>')}</td></tr>`).join('')}</table>`}`}
 /* Hager-AP-Verteiler (nur UV + Hager + Aufputz + Herstellerverteiler). f = Felder mit Hutschienen, r = Reihen, kr = Reihen Klemmraum oben, mm = Multimedia-Feld, te = TE pro Reihe, p = Reihenabstand mm */
@@ -3683,7 +3686,7 @@ function schemaPreview(){
   const pages=pagesOf(S.site),n=pages.length,i=prevIdx(pages);
   return `<aside class="card prev"><div class="row between"><h2>Aktuelles Schema</h2><button type="button" class="btn small primary" data-act="schema" data-pi="${i}">Gross ansehen</button></div>
     ${n>1?`<div class="ptabs">${pages.map((p,j)=>`<button type="button" class="tab" data-pv="${j}" aria-pressed="${j===i}">${p.no} ${esc(p.title)}</button>`).join('')}</div>`:''}
-    <button type="button" class="prevbox" data-act="schema" data-pi="${i}" aria-label="Schema gross ansehen">${schemaSVG(S.site,pages[i])}</button>
+    <button type="button" class="prevbox" data-act="schema" data-pi="${i}" aria-label="Schema gross ansehen">${svgImg(schemaSVG(S.site,pages[i]))}</button>
     ${(()=>{const d=xDup(S.site);return d.length?`<div class="msg err"><b>Fehler: Klemmblock doppelt (${esc(d.join(', '))}).</b> Jeder Klemmblock darf nur einmal vorkommen. Bitte melden.</div>`:''})()}
     <p class="sub">Wird bei jeder Eingabe mitgezeichnet. Planmappe: ${n} ${n===1?'Blatt':'Blätter'}.</p></aside>`;
 }

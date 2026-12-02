@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1056';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1101';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2470,8 +2470,10 @@ function skLayout(s){return rmemo('skLayout',skLayout0,s)}function skLayout0(s){
   else{let rr=null;rels.forEach(x=>{if(!rr||rr.used+x.te>cap||rr.zid!==x.sk.zid)rr=newRail('rel',x.sk.zid);x.rail=rr.no;rr.used+=x.te;rr.items.push(x)})}
   /* Schemaseiten: 8 Plätze, eine Sicherung samt ihren Relais bleibt zusammen, sonst Zusatzseite */
   const SL=8,pages=[];let pg=null;
-  list.filter(r=>!r.ext).forEach(r=>{r.abgN=r.rel.length?kGrp(r).length+relDirs(r).length:Math.max(1,Math.min(4,+r.abg||1));r.gsp=spansOf(r);const gs=r.gsp.reduce((a,b)=>a+b,0);r.span=r.rel.length?1:gs;const big=+r.pol>=3,need=r.rel.length?r.rel.length+gs:gs;if(!pg||pg.zid!==r.zid||pg.big!==big||pg.slots+Math.min(need,SL)>SL){pg={items:[],slots:0,zid:r.zid,big};pages.push(pg)}
-    [r,...r.rel].forEach(it=>{const sp=it.sk?(it.k===it.sk.rel.length-1?it.sk.gsp.reduce((a,b)=>a+b,0):1):it.span;if(pg.slots+sp>SL){pg={items:[],slots:0,zid:r.zid,big};pages.push(pg)}it.slot=pg.slots;pg.slots+=sp;pg.items.push(it)})});
+  /* Tobi 2.12.: pro Seite nur ein Klemmblock. Block (-X) schon hier bestimmen (gleiche Regel wie unten), neuer Block = neue Seite */
+  {let xs=0,nF=0,xk='';list.filter(r=>!r.ext).forEach(r=>{const key=(+r.pol>=3?'b':'s')+r.zid+r.kp;if(!xs||nF>=KL_SICH||key!==xk){xs++;nF=0;xk=key}nF++;r._xb=nk?0:xs})}
+  list.filter(r=>!r.ext).forEach(r=>{r.abgN=r.rel.length?kGrp(r).length+relDirs(r).length:Math.max(1,Math.min(4,+r.abg||1));r.gsp=spansOf(r);const gs=r.gsp.reduce((a,b)=>a+b,0);r.span=r.rel.length?1:gs;const big=+r.pol>=3,need=r.rel.length?r.rel.length+gs:gs;if(!pg||pg.zid!==r.zid||pg.big!==big||pg.xb!==r._xb||pg.slots+Math.min(need,SL)>SL){pg={items:[],slots:0,zid:r.zid,big,xb:r._xb};pages.push(pg)}
+    [r,...r.rel].forEach(it=>{const sp=it.sk?(it.k===it.sk.rel.length-1?it.sk.gsp.reduce((a,b)=>a+b,0):1):it.span;if(pg.slots+sp>SL){pg={items:[],slots:0,zid:r.zid,big,xb:r._xb};pages.push(pg)}it.slot=pg.slots;pg.slots+=sp;pg.items.push(it)})});
   /* Klemmenleisten: höchstens 6 Sicherungen pro Leiste (-X1, -X2 …), danach Endhalter + Deckel, Nummern je Leiste ab 1. 3-/4-polige und 1-/2-polige nie auf derselben Leiste */
   /* eigene Leiste auch für 3-/4-polige gegenüber 1-/2-poligen, nie gemischt */
   let kl=1,w=2,kn=1,nF=0,xs=0,xkey='';

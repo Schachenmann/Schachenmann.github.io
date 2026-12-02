@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.0735';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.0821';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -3075,7 +3075,7 @@ function hzBody(p,pl,dis){const h=hzOf(pl);const fb=hzShFbh(pl)&&hzFbhOk(pl);if(
   const src=pre=>{const sy0=hzSys(h),von=sy0==='wp'?'Von der Inneneinheit':sy0==='fw'?'Von der Station':'Vom Gasbrenner';if(h[pre+'Src']==null&&!dis)h[pre+'Src']='eigen';return `<div class="legend">Wie wird der Heizstab versorgt?</div><div class="tiles two-col">${tl(pre+'Src','eigen','Eigene Sicherung','im Verteiler, kommt ins Schema')}${tl(pre+'Src','abg',von+' abgegriffen','keine Sicherung, nichts im Schema')}</div>`};
   if(h.nur==null&&!dis)h.nur='nein';
   const nur=hzNur(pl),um=hzUvMfh(pl)||nur,sy=hzSys(h);
-  const qNur=`<div class="legend">Sitzen in diesem Verteiler NUR Heizkreisverteiler (HZV)?</div><div class="tiles two-col">${tl('nur','ja','Ja, nur HZV','z. B. eigene UV nur für die Fussbodenheizung')}${tl('nur','nein','Nein','normaler Verteiler')}</div>`;
+  const qNur=`<div class="legend">Sitzen in diesem Verteiler NUR Heizkreisverteiler (HZV)?</div><div class="tiles two-col">${tl('nur','ja','Ja, nur HZV',p.art==='HV'?'Stationen, Ausseneinheit, Fernwärmestation im Technikraum':'Fussbodenheizungsverteiler im Stockwerk')}${tl('nur','nein','Nein','normaler Verteiler')}</div>`;
   let b=`<h2>Heizsystem</h2><p class="sub">Gibt es ein Heizsystem, das über diesen Verteiler läuft? Die Sicherungen der Heizung kommen automatisch ins Schema.</p>`+qNur+jn('vorh','Heizsystem vorhanden?');
   if(nur)b=`<h2>Heizsystem</h2><p class="sub">In diesem Verteiler sitzen nur die Heizkreisverteiler (HZV) der Fussbodenheizung. Es erscheint nur die Auswahl für die HZV, die Sicherungen kommen automatisch ins Schema.</p>`+qNur;
   else if(um)b=`<h2>Heizsystem</h2><p class="sub">Unterverteilung einer Wohnung im Mehrfamilienhaus: Die Heizung selbst (Wärmepumpe, Fernwärme oder Gas) ist in der Hauptverteilung abgesichert. Hier braucht es nur die Sicherungen für die Heizkreisverteiler der Fussbodenheizung.</p>`+qNur;

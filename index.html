@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-02.1113';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-02.1118';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2143,7 +2143,7 @@ function dspCab(s){const pl=planOf(s);if(pl.montage==='UP')return {up:1};const N
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},v={typ:e.typ||'Eigener Schrank',enr:e.enr||'',B:+e.B||0,H:+e.H||0,T:+e.T||0,F:Math.max(1,+e.F||1),R:Math.max(1,+e.R||1),kr:Math.max(0,+e.kr||0),eig:1};return {v,L:dspLay(N,v),fits,N}}
   const sel0=pl.vtDsp&&FWB.find(v=>v.typ===pl.vtDsp);
   /* Tobi 02.12.: alte Handwahl ohne Klemmraum (aus den früheren Vorschlagskacheln) gilt bei Abgangsklemmen nicht mehr. Nur bewusst über die Suche gewählt bleibt sie */
-  const sel=sel0&&!(N.abg&&!sel0.kr&&!pl.vtDspS&&fits.length&&!fits.noKr)?sel0:null;if(sel)return {v:sel,L:dspLay(N,sel),fits,N,man:1};
+  const sel=sel0&&(pl.vtDspS||fits.some(x=>x.v.typ===sel0.typ))?sel0:null;/* Tobi 02.12.: Dispo läuft mit. Handwahl aus den Kacheln gilt nur, solange sie noch passt (z. B. Klemmraum weg, wenn keine Abgangsklemmen mehr) */if(sel)return {v:sel,L:dspLay(N,sel),fits,N,man:1};
   const f=fits[0];return f?{v:f.v,L:f.L,fits,N,auto:1}:{fits,N,none:1}}
 /* Preis des Schranks: eigene Eingabe > Sonepar > Hager-Listenpreis (nicht unser Preis) */
 function dspPrice(pl,v){if(!v)return null;if(v.eig){const e=pl.vtEig||{};return {net:e.net!==''&&e.net!=null?+e.net:null,bru:e.bru!==''&&e.bru!=null?+e.bru:null,lf:e.lf||'Sonepar',src:'eigen'}}
@@ -2301,6 +2301,10 @@ function dspViews(s,raw){const C=dspCab(s),v=C.v;if(!v||!v.B||!v.H||!v.T)return 
 const DSP_HINT='Vorerst können Verteiler nur mit Hager-Verteilern mit DIN-Hutschienen geplant werden: 12 TE pro Hutschiene.';
 const dspSz=v=>v.B?'B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'Masse offen';
 const dspPrTxt=(pl,v)=>{const q=dspPrice(pl,v);if(!q)return '';if(q.src==='liste')return 'Hager-Listenpreis CHF '+chf(q.bru)+' (unverbindlich, nicht unser Preis)';return (q.net!=null?'netto '+chf(q.net):'netto offen')+(q.bru!=null?' / brutto '+chf(q.bru):'')+' CHF · '+esc(q.lf)+(q.src==='eigen'?' (eingetragen)':'')};
+/* Tobi 02.12.: freie TE-Reserve im gewählten Schrank, nur Hutschienen für Sicherungen (ohne Klemmen-Hutschienen) */
+function dspRes(s,C){if(!C||!C.v||!C.L)return null;const pl=planOf(s),D=(C.N||dspNeed(s)).D,cap=Math.max(0,C.L.dR)*C.L.F*RAIL_TE;
+  const used=D.L.rails.filter(r=>r.kind!=='res').reduce((a,r)=>a+(+r.used||0),0)+D.ein.reduce((a,e)=>a+(+e.te||0),0),free=cap-used;
+  return {cap,used,free,pct:cap?free/cap:0,req:pl.resOff?0:Math.max(10,+pl.resPct||10)/100}}
 function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div class="msg info">Unterputz: Die Hager-Unterputz-Feldverteiler folgen. Das Dispo-Bild zeigt vorerst nur die Hutschienen ohne Schrank.</div>';
   const M=dspMax(pl),mx=M.B||M.H||M.T?'Maximale Masse: '+[M.B?'B '+M.B:'',M.H?'H '+M.H:'',M.T?'T '+M.T:''].filter(Boolean).join(' · ')+' mm (Schritt Gehäuse).':'Keine maximalen Masse eingegeben (freiwillig im Schritt Gehäuse).';
   const card=(v,on,sub)=>`<button type="button" class="tile" data-dsp="${esc(v.typ)}" aria-pressed="${on}"${dis}><b>${esc(v.typ)}${v.kr?' · mit Klemmraum':''}</b><span>${dspSz(v)} · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen à 12 TE</span><span>E-Nr. ${esc(v.enr)} · ${dspPrTxt(pl,v)}</span>${sub?`<span>${sub}</span>`:''}</button>`;
@@ -2315,6 +2319,7 @@ function dspCabUI(p,pl,dis){const C=dspCab(p),alu=busAlu(p);if(C.up)return '<div
     const N=C.N||dspNeed(p),st=v=>{if((M.B&&v.B>M.B)||(M.H&&v.H>M.H)||(M.T&&v.T>M.T))return ['zu gross für die maximalen Masse','#8a6d00'];if(!dspLay(N,v).ok)return ['zu klein','#b42318'];if(v.kr&&!N.abg)return ['passt, Klemmraum aber nicht nötig','#1d6b34'];return ['passt','#1d6b34']};
     const L2=FWB.map(v=>({v,s:st(v)})).sort((a,b)=>(a.s[0].startsWith('passt')?0:1)-(b.s[0].startsWith('passt')?0:1)||a.v.H*a.v.B-b.v.H*b.v.B);
     h+=`<div class="legend">Hager-Verteiler suchen</div><p class="sub">Z. B. bei einem kleinen Verteiler mit Abgangsklemmen einen normalen Verteiler ohne Klemmraum nehmen: Die Klemmen kommen dann auf die obersten Hutschienen.</p><label class="f"><input type="search" data-dsq="1" value="${esc(DSP_QS)}" placeholder="Typ, E-Nr. oder Mass, z. B. FWB42S, 822 140 224, 650" autocomplete="off"></label><div class="dspl">${L2.map(({v,s:[t,c]})=>`<button type="button" class="dspi" data-dsp="${esc(v.typ)}" data-q="${esc((v.typ+' '+v.enr+' '+v.enr.replace(/ /g,'')+' '+v.B+'x'+v.H+' '+v.B+' '+v.H+(v.kr?' klemmraum n3':' ohne klemmraum')).toLowerCase())}" aria-pressed="${v.typ===cur&&pl.vtDsp!=='eigen'}"${dis}><b>${esc(v.typ)}</b><span>${v.B} × ${v.H} × ${v.T} mm · ${v.F} ${v.F>1?'Felder':'Feld'} × ${v.R-(v.kr||0)} Reihen${v.kr?' · Klemmraum':''} · E-Nr. ${esc(v.enr)}</span><span style="color:${c};font-weight:700">${t}</span></button>`).join('')}</div><p class="sub dspl0" style="display:none">Nichts gefunden. Dann «Eigenen Schrank eingeben»: Typ, E-Nr. und Preis vom Grosshändler abschreiben.</p>`}
+  {const R=dspRes(p,C);if(R&&R.free<0)h+=`<div class="msg err">Achtung: ${esc(C.v.typ)} ist zu klein. Platz für Sicherungen ${R.cap} TE, gebraucht ${String(Math.round(R.used*10)/10).replace('.',',')} TE.</div>`;else if(R)h+=R.cap?`<p class="sub" style="margin-top:6px"><b>Reserve ${esc(C.v.typ)}:</b> Platz für Sicherungen ${R.cap} TE, belegt ${String(Math.round(R.used*10)/10).replace('.',',')} TE, frei ${String(Math.round(R.free*10)/10).replace('.',',')} TE (${Math.round(R.pct*100)} %)${R.req?' · verlangt mind. '+Math.round(R.req*100)+' %':''}.</p>${R.req&&R.pct<R.req&&R.free>=0?`<div class="msg err">Achtung: In ${esc(C.v.typ)} bleiben nur ${Math.round(R.pct*100)} % Reserve frei, verlangt sind ${Math.round(R.req*100)} %. Bitte einen grösseren Verteiler wählen.</div>`:''}`:''}
   if(C.v&&C.v.eig&&C.L&&!C.L.ok)h+=`<div class="msg err">Der eigene Schrank ist zu klein: Es braucht ${C.N.dev} Hutschienen für Geräte${C.N.ko.length?' plus Klemmen oben':''}. Bitte Felder und Reihen prüfen.</div>`;
   if(pl.vtDsp&&pl.vtDsp!=='eigen')h+=`<p class="sub"><button type="button" class="btn link" data-dsp=""${dis}>Zurück zur Empfehlung der App</button></p>`;
   if(pl.vtDsp==='eigen'){const e=pl.vtEig||{},f=(k,l,t,ph)=>`<label class="f c2">${l}<input ${t==='n'?'type="number" inputmode="decimal" min="0" step="any"':'type="text"'} data-vte="${k}" value="${esc(e[k]??'')}" placeholder="${ph||''}"${dis}></label>`;

@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-03.1550';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-03.1609';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2206,7 +2206,7 @@ function dispoSVG(s,raw,bus){
   const D=dispoData(s),C=dspCab(s),TE=24,pmm=TE/18,P=DSP_P,out=[];
   const N=C.N||dspNeed(s),L=dspL(C,N);
   const F=L.F,R=L.R,v=C.v,Bm=Math.max(v&&v.B||0,F*250+30),Hm=Math.max(v&&v.H||0,R*150+30),FW=250*pmm,m=(FW-12*TE)/2;
-  const X0=30,Y0=46,CW=Bm*pmm,CH=Hm*pmm,fx=f=>X0+((Bm-F*250)/2+f*250)*pmm,ry=r=>Y0+((Hm-R*150)/2+r*150)*pmm;
+  const UPm=!!(v&&v.up),X0=UPm?54:30,Y0=UPm?80:46,CW=Bm*pmm,CH=Hm*pmm,fx=f=>X0+((Bm-F*250)/2+f*250)*pmm,ry=r=>Y0+((Hm-R*150)/2+r*150)*pmm;
   const din=(x1,x2,yy)=>{const c=yy+P/2,hh=35*pmm;let h=`<rect x="${x1}" y="${c-hh/2}" width="${x2-x1}" height="${hh}" fill="#c7cbcf" stroke="#959ba1" stroke-width=".8"/><rect x="${x1}" y="${c-hh/2+5}" width="${x2-x1}" height="${hh-10}" fill="#b4b9be"/><line x1="${x1}" y1="${c-hh/2+2.5}" x2="${x2}" y2="${c-hh/2+2.5}" stroke="#eceef0" stroke-width="1.2"/>`;for(let xx=x1+10;xx<x2-20;xx+=34)h+=`<rect x="${xx}" y="${c-3.5}" width="16" height="7" rx="3.5" fill="#7d838a"/>`;return h};
   const tag=(x,yy,t)=>`<text x="${x}" y="${yy+P-8}" class="b2s" style="fill:#555">${esc(t)}</text>`;
   const free=(x0,from,to,yy)=>{let h='';for(let t=Math.ceil(from);t<to;t++)h+=`<rect x="${x0+t*TE+.5}" y="${yy+P/2-DSP_DH/2+2}" width="${TE-1}" height="${DSP_DH}" fill="none" stroke="#b9bec4" stroke-dasharray="3 3"/>`;return h};
@@ -2219,7 +2219,9 @@ function dispoSVG(s,raw,bus){
       const bx=x0+kx*TE,by=yy+P/2+36*KH+4;h+=`<rect x="${bx}" y="${by}" width="${w}" height="12" fill="${k.X==='-X0'?'#ffd400':'#fff'}" stroke="#6b7076" stroke-width=".6"/><text x="${bx+w/2}" y="${by+9}" text-anchor="middle" class="b2t">${k.X}${w>=3*TE?' · '+(k.mm?k.te+' TE':'folgt'):''}</text>`});return h};
   const rev=D.side==='r';
   /* Schrank: Gehäuse, blaue Hager-Kante, Rahmen */
-  out.push(`<rect x="${X0}" y="${Y0}" width="${CW}" height="${CH}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/><rect x="${X0}" y="${Y0}" width="${CW}" height="5" fill="#2f78c4"/><rect x="${X0+10*pmm}" y="${Y0+10*pmm}" width="${CW-20*pmm}" height="${CH-20*pmm}" fill="#fafaf8" stroke="#a9aeb4"/>`);
+  /* Tobi 03.12.: Unterputz in der Wand: Mauerwerk schraffiert, weisser Abdeck-/Putzrahmen, Kasten bündig */
+  if(UPm)out.push(`<defs><pattern id="dspHatchU" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ece8e1"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b8b0a4" stroke-width="1.2"/></pattern><linearGradient id="dspPutzG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe1e3"/></linearGradient></defs><rect x="${X0-44}" y="${Y0-44}" width="${CW+88}" height="${CH+88}" fill="url(#dspHatchU)"/><rect x="${X0-22}" y="${Y0-22}" width="${CW+44}" height="${CH+44}" rx="3" fill="url(#dspPutzG)" stroke="#8d9399" stroke-width="1.2"/><rect x="${X0-22}" y="${Y0-22}" width="${CW+44}" height="${CH+44}" rx="3" fill="none" stroke="#fff" stroke-width="1" transform="translate(1 1)"/><rect x="${X0-20}" y="${Y0-38}" width="176" height="14" fill="#fff" opacity=".85"/><text x="${X0-17}" y="${Y0-27}" class="b2s" style="fill:#6b6257">Wand (Unterputz) · Abdeckrahmen</text>`);
+  out.push(`<rect x="${X0}" y="${Y0}" width="${CW}" height="${CH}" fill="#e6e7e9" stroke="#7f858c" stroke-width="1.2"/>${UPm?`<rect x="${X0}" y="${Y0}" width="${CW}" height="3" fill="#b7bcc2"/>`:`<rect x="${X0}" y="${Y0}" width="${CW}" height="5" fill="#2f78c4"/>`}<rect x="${X0+10*pmm}" y="${Y0+10*pmm}" width="${CW-20*pmm}" height="${CH-20*pmm}" fill="#fafaf8" stroke="#a9aeb4"/>`);
   const P2=dspPlace(s,D,L,N),{KR,dslot,dev}=P2,BP=busOn(s)&&D.L.rails.length?busPlan(s,D.L):null,G={};
   /* Klemmraum über die ganze Breite */
   if(L.kr){const kx1=fx(0),kx2=fx(F-1)+FW;out.push(`<rect x="${kx1+2}" y="${ry(0)+2}" width="${kx2-kx1-4}" height="${L.kr*P-4}" fill="#eef0f2" stroke="#c3c7cc"/>`)}
@@ -2266,9 +2268,9 @@ function dispoSVG(s,raw,bus){
       ovl.push(blk?h:g('etTog',`data-no="${e.a}"`,h,on?'Etagenschiene löschen (dann Litzenbrücke)':'Etagenschiene wieder einsetzen'))})}
   /* freie Hutschienen ohne Klemmen */
   KR.forEach(k=>{if(k.z==='f'&&!k.it.length){const S2={x:fx(k.f),y:ry(k.r)};out.push(din(S2.x+6,S2.x+FW-6,S2.y)+tag(S2.x+m,S2.y,'frei'))}});
-  const VW=X0+CW+30,HH=Y0+CH+16;
-  const t1=v?(v.eig?'':'Hager univers ')+v.typ+(v.B?' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'')+' · offen von vorne':(C.up?'Unterputz-Feldverteiler folgen':'Kein passender Hager-Feldverteiler')+' · offen von vorne';
-  const cab=`<text x="${X0}" y="${Y0-14}" class="b2b">${esc(t1)}</text>`;
+  const VW=X0+CW+(UPm?54:30),HH=Y0+CH+(UPm?52:16);
+  const t1=v?(v.eig?'':'Hager univers ')+v.typ+(v.B?(v.up?' · Unterputz, Nischenmass':'')+' · B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'')+' · offen von vorne':(C.up?'Unterputz-Feldverteiler folgen':'Kein passender Hager-Feldverteiler')+' · offen von vorne';
+  const cab=UPm?`<text x="${X0-40}" y="18" class="b2b">${esc('Hager univers '+v.typ+' · Unterputz')}</text><text x="${X0-40}" y="35" class="b2s">${esc('Nischenmass B '+v.B+' × H '+v.H+' × T '+v.T+' mm · offen von vorne')}</text>`:`<text x="${X0}" y="${Y0-14}" class="b2b">${esc(t1)}</text>`;
   if(raw)return {inner:cab+out.join('')+ovl.join(''),VW,H:HH,D,C};
   const st='<style>.b2b{font:700 13px sans-serif}.b2s{font:11px sans-serif}.b2t{font:700 8px sans-serif}</style>',base=`<svg class="b2d dsp" viewBox="0 0 ${VW} ${HH}" width="100%" role="img" aria-label="Dispo-Bild Verteiler offen von vorne">${st}${cab}${out.join('')}</svg>`;
   if(!bus)return base;
@@ -2287,6 +2289,7 @@ function dspDim(x1,y1,x2,y2,txt,side){/* Masslinie mit Hilfslinien und Pfeilen; 
     const w=txt.length*6.4+8,cy=(y1+y2)/2;h+=`<g transform="rotate(-90 ${x} ${cy})"><rect x="${x-w/2}" y="${cy-8}" width="${w}" height="13" fill="#fff"/><text x="${x}" y="${cy+3.5}" text-anchor="middle" class="b2b">${esc(txt)}</text></g>`}
   return h}
 function dspViews(s,raw){const C=dspCab(s),v=C.v;if(!v||!v.B||!v.H||!v.T)return raw?null:'';
+  if(v.up)return dspViewsUP(v,raw);
   const sc=Math.min(0.5,560/v.H),W=v.B*sc,H=v.H*sc,T=v.T*sc,x0=70,y0=40,xs=x0+W+150,o=[];
   const lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" class="b2b">${esc(t)}</text>`;
   /* zu von vorne: weisses Gehäuse, Tür mit Spalt, Schloss rechts, Typenschild */
@@ -2304,6 +2307,27 @@ function dspViews(s,raw){const C=dspCab(s),v=C.v;if(!v||!v.B||!v.H||!v.T)return 
   const inner=`<defs><pattern id="dspHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#999" stroke-width="1"/></pattern></defs>`+o.join('');
   if(raw)return {inner,VW,H:VH,v};
   return `<svg class="b2d dspv" viewBox="0 0 ${VW} ${VH}" width="100%" role="img" aria-label="Verteiler zu von vorne und seitlich mit Massen"><style>.b2b{font:700 11px sans-serif}.b2s{font:10px sans-serif}.b2t{font:700 8px sans-serif}</style>${inner}</svg>`}
+/* Tobi 03.12.: Unterputz-Ansichten: zu von vorne mit Abdeckrahmen in der Wand, seitlich als Schnitt durch die Wand, Masse = Nischenmass */
+function dspViewsUP(v,raw){const sc=Math.min(0.5,560/v.H),W=v.B*sc,H=v.H*sc,T=v.T*sc,FR=30*sc,PR=14*sc,x0=90,y0=56,xs=x0+W+190,WD=Math.max(T+60*sc,T+24),o=[];
+  const lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" class="b2b">${esc(t)}</text>`;
+  /* zu von vorne */
+  o.push(`<rect x="${x0-FR-26}" y="${y0-FR-26}" width="${W+2*FR+52}" height="${H+2*FR+52}" fill="url(#dspHatchV)"/><rect x="${x0-FR}" y="${y0-FR}" width="${W+2*FR}" height="${H+2*FR}" rx="3" fill="url(#dspPutzV)" stroke="#7f858c" stroke-width="1.1"/><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#fbfbfa" stroke="#8d9399" stroke-width=".9"/><line x1="${x0+2}" y1="${y0+H-1}" x2="${x0+W-2}" y2="${y0+H-1}" stroke="#c9ccd0" stroke-width="2"/>`);
+  if(v.F>=2)o.push(`<line x1="${x0+W/2}" y1="${y0+4}" x2="${x0+W/2}" y2="${y0+H-4}" stroke="#b5b9be" stroke-width=".8"/>`);
+  const lx=x0+W-14;o.push(`<rect x="${lx-4}" y="${y0+H/2-22}" width="8" height="44" rx="3" fill="#d5d8dc" stroke="#777" stroke-width=".7"/><circle cx="${lx}" cy="${y0+H/2}" r="3" fill="#555"/>`);
+  o.push(`<text x="${x0+14}" y="${y0+22}" style="font:italic 700 11px sans-serif;fill:#0b5ea8">hager</text><rect x="${x0+W/2-46}" y="${y0+H-40}" width="92" height="22" fill="#fff" stroke="#999" stroke-width=".6"/><text x="${x0+W/2}" y="${y0+H-25}" text-anchor="middle" class="b2t">${esc(v.typ)}</text>`);
+  o.push(`<text x="${x0-FR-22}" y="${y0-FR-32}" class="b2s" style="fill:#6b6257">Wand · Abdeckrahmen</text>`);
+  o.push(dspDim(x0,y0+H,x0+W,y0+H,'Nische B '+v.B+' mm',FR+40)+dspDim(x0,y0,x0,y0+H,'Nische H '+v.H+' mm',-(FR+40))+lab(x0+W/2,y0+H+FR+84,'Zu von vorne (Unterputz)'));
+  /* seitlich: Schnitt durch die Wand, Kasten in der Nische, Rahmen und Tür vor der Wand */
+  const wf=xs+WD;/* Wandoberfläche (Putz) rechts */
+  o.push(`<rect x="${xs}" y="${y0-FR-26}" width="${WD}" height="${H+2*FR+52}" fill="url(#dspHatchV)" stroke="#9b9286" stroke-width=".8"/><rect x="${wf-T}" y="${y0}" width="${T}" height="${H}" fill="#f2f3f1" stroke="#555" stroke-width="1.2"/><rect x="${wf-T+3}" y="${y0+3}" width="4" height="${H-6}" fill="#e3e5e7" stroke="#999" stroke-width=".5"/>`);
+  [y0,y0+H-6].forEach(yy=>o.push(`<rect x="${wf-T*0.7}" y="${yy}" width="${T*0.45}" height="6" fill="#c9ccd0" stroke="#777" stroke-width=".5"/>`));
+  o.push(`<rect x="${wf}" y="${y0-FR}" width="${PR}" height="${H+2*FR}" fill="url(#dspPutzV)" stroke="#7f858c" stroke-width="1"/><rect x="${wf+PR}" y="${y0+4}" width="${Math.max(3,4*sc)}" height="${H-8}" fill="#e3e5e7" stroke="#888" stroke-width=".6"/>`);
+  o.push(`<text x="${xs+WD/2}" y="${y0-FR-32}" text-anchor="middle" class="b2s" style="fill:#6b6257">Wand</text><text x="${wf+PR+10}" y="${y0-FR-12}" class="b2s" style="fill:#6b6257">Raum</text>`);
+  o.push(dspDim(wf-T,y0+H,wf,y0+H,'Nischentiefe T '+v.T+' mm',FR+40)+dspDim(wf+PR+6,y0,wf+PR+6,y0+H,'H '+v.H+' mm',34)+lab(xs+WD/2+PR,y0+H+FR+84,'Seitlich (Schnitt)'));
+  const VW=wf+PR+90,VH=y0+H+FR+100;
+  const inner=`<defs><pattern id="dspHatchV" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ece8e1"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b8b0a4" stroke-width="1.2"/></pattern><linearGradient id="dspPutzV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe1e3"/></linearGradient></defs>`+o.join('');
+  if(raw)return {inner,VW,H:VH,v};
+  return `<svg class="b2d dspv" viewBox="0 0 ${VW} ${VH}" width="100%" role="img" aria-label="Unterputz-Verteiler zu von vorne und seitlich mit Massen"><style>.b2b{font:700 11px sans-serif}.b2s{font:10px sans-serif}.b2t{font:700 8px sans-serif}</style>${inner}</svg>`}
 const DSP_HINT='Vorerst können Verteiler nur mit Hager-Verteilern mit DIN-Hutschienen geplant werden: 12 TE pro Hutschiene.';
 const dspSz=v=>v.B?'B '+v.B+' × H '+v.H+' × T '+v.T+' mm':'Masse offen';
 const dspPrTxt=(pl,v)=>{const q=dspPrice(pl,v);if(!q)return '';if(q.src==='liste')return 'Hager-Listenpreis CHF '+chf(q.bru)+' (unverbindlich, nicht unser Preis)';return (q.net!=null?'netto '+chf(q.net):'netto offen')+(q.bru!=null?' / brutto '+chf(q.bru):'')+' CHF · '+esc(q.lf)+(q.src==='eigen'?' (eingetragen)':'')};

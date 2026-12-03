@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-03.1215';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-03.1510';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1971,7 +1971,7 @@ function busPlan(s,L,fresh,noFix){
   const nLz=rails.filter(r=>r.feed==='LITZE').length;return {rails,ets,msgs,parts,sig,side,etOn,nLz,lz,bru:parts.reduce((a,x)=>a+x.bru*x.n,0),net:parts.reduce((a,x)=>a+x.net*x.n,0)}}
 function busSet(fn){const s=S.site,pl=planOf(s),B=busPlan(s,null,false,true);if(!pl.bus||pl.bus.sig!==B.sig)pl.bus={sig:B.sig,off:{},et:{},sd:{},lz:{}};pl.bus.sd=pl.bus.sd||{};pl.bus.lz=pl.bus.lz||{};fn(pl.bus)}
 /* 2D-Ansicht: Klemmen oben, Sicherungsschienen mit Sammel- und Etagenschienen, Klemmen unten. Teile anklickbar */
-function bus2D(s,raw){if(dispoAct(s)&&dspCab(s).v)return dispoSVG(s,raw,true);
+function bus2D(s,raw){if(dispoAct(s)&&(dspCab(s).v||dspCab(s).up))/* Tobi 03.12.: auch bei Unterputz der neue Hager-Look */return dispoSVG(s,raw,true);
   const pl=planOf(s),L=skLayout(s),B=busPlan(s,L),TE=24,W=12*TE,mx=250,rowH=104,side=B.side,ed=!raw&&canEdit(s);
   const CL=mx-50,CR=mx+W+50;/* Schrank innen */
   const ks=klStrips(s).filter(k=>k.mm||k.offen||k.X==='-X0'),kU=ks.filter(k=>klPos(pl,k.X)==='unten'),kO=ks.filter(k=>klPos(pl,k.X)!=='unten');

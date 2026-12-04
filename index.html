@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-03.1609';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-04.0726';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1710,6 +1710,11 @@ const needsNT=(s,r)=>s&&s.norm==='NIN'&&r.typ==='LS'&&(+r.pol===1||+r.pol===3);
 function teOf(s,pl,r){const p=+r.pol;if(r.typ==='FILS'&&p<=2&&siemOn(pl))return 1;return p+(needsNT(s,r)?.5:0)}/* Tobi 02.12.: N-Trenner mit 0,5 TE rechnen */
 const RELAIS=[['TLZ','Treppenhausautomat','TLZ',1,['Treppenhaus-','automat']],['SS','Schrittschalter','SS',1,['Schritt-','schalter']],['REL','Relais','K',1,['Relais']],['ZR','Zeitrelais','ZR',1,['Zeitrelais']],['SCH','Schütz','K',2,['Schütz']]];
 const relInfo=k=>RELAIS.find(x=>x[0]===k)||RELAIS[2];
+/* Tobi 04.12.: Sicherungen und Relais, Schütze oder andere Steuergeräte auf derselben Hutschiene so weit wie möglich auseinander: Sicherungen links, Steuergeräte rechtsbündig, freier Platz dazwischen.
+   Rückgabe: Lage jedes Geräts in TE ab links (xs) und der freie Bereich [von, bis]. Ohne Mischung wie bisher bündig links, bzw. rechts bei al='r' (Etagenschienen-Zickzack) */
+function railPos(rl,al){const its=rl.items||[],te=x=>x.te||1,used=its.reduce((a,x)=>a+te(x),0),xs=[];
+  if(used<RAIL_TE&&its.some(x=>x.sk)&&its.some(x=>!x.sk)){let a=0,b=RAIL_TE-its.filter(x=>x.sk).reduce((n,x)=>n+te(x),0);const c0=b;its.forEach((x,i)=>{if(x.sk){xs[i]=b;b+=te(x)}else{xs[i]=a;a+=te(x)}});return {xs,free:[a,c0],mix:true}}
+  const off=al==='r'?Math.max(0,RAIL_TE-used):0;let a=off;its.forEach((x,i)=>{xs[i]=a;a+=te(x)});return {xs,free:off?[0,off]:[used,RAIL_TE],mix:false}}
 /* Mehrere Relais an einer Sicherung: ein Kabel, L und N gebrückt. Adern = PE L N + je Relais Taster und Lampe */
 /* FE0 1,5 mm² im CH-Handel: 2,3,4,5,6,7,8,10,12,16,21,27 Adern (kein 9×). Überzählige Adern bekommen Reserveklemmen. */
 const CAB_STD=[2,3,4,5,6,7,8,10,12,16,21,27];
@@ -1778,11 +1783,11 @@ function klAbg(s){if(noKl(s))return null;const L=skLayout(s),c={Q:0,QBU:0,QPE:0,
   const grp=new Set();L.pages.forEach(q=>q.items.forEach(it=>{gk='x'+it.X;grp.add(gk);if(it.sk){add(it.cond||[],it.res||0,[it.qs]);(it.xgrp||[]).forEach(gp=>add(gp.cond,gp.res,gp.cabs.map(x=>x.qs)));(it.dgrp||[]).forEach(gp=>add(gp.cond,gp.res,gp.cabs.map(x=>x.qs)))}else if(!it.rel.length)(it.grp||[]).forEach(gp=>add(it.cond,gp.res,gp.cabs.map(x=>x.qs)))}));
   Object.keys(L.ext||{}).forEach(id=>{gk='z'+id;grp.add(gk);L.ext[id].forEach(r=>add(r.cond,r.res||0,[r.qs]))});
   const nT=c.Q+c.QBU+c.QPE+c.PT6T+c.PT6TBU+c.PT6TPE;if(!nT&&!c.big)return null;
-  /* nach den Klemmen jeder Hutschiene (z. B. 6 Sicherungen) ein Endhalter; ab 3 Kabeln pro Sicherung eine Brücke pauschal je 3 solcher Fälle */
+  /* jede Klemmenleiste links und rechts ein Endhalter (Tobi 04.12.: auch links); ab 3 Kabeln pro Sicherung eine Brücke pauschal je 3 solcher Fälle */
   const nb=L.list.filter(r=>!r.ext&&!r.rel.length&&(r.abgN||1)>2).length,br=Math.ceil(nb/3);
-  const it=[['Q',c.Q],['QBU',c.QBU],['QPE',c.QPE],['PT6T',c.PT6T],['PT6TBU',c.PT6TBU],['PT6TPE',c.PT6TPE],['EH',nT?grp.size:0],['TP',nT?grp.size-g6.size:0],['DPT6T',nT?g6.size:0],['BRRT',br],['BRBU',br]].filter(x=>x[1]).map(([k,n])=>({...KL[k],n}));
-  /* Breite pro Klemmenleiste: Klemmen + Endhalter + Deckel bzw. Trennplatte */
-  const strips=[...grp].filter(k=>gm[k]||gb[k]).map(k=>({X:k[0]==='x'?k.slice(1):'-X'+(planOf(s).zl.findIndex(z=>String(z.id)===k.slice(1))+1)+'1',mm:(gm[k]||0)+KL.EH.mm+(g6.has(k)?KL.DPT6T.mm:KL.TP.mm),offen:!!gb[k],n:gn[k]||0,t6:g6.has(k)}));
+  const it=[['Q',c.Q],['QBU',c.QBU],['QPE',c.QPE],['PT6T',c.PT6T],['PT6TBU',c.PT6TBU],['PT6TPE',c.PT6TPE],['EH',nT?grp.size*2:0],['TP',nT?grp.size-g6.size:0],['DPT6T',nT?g6.size:0],['BRRT',br],['BRBU',br]].filter(x=>x[1]).map(([k,n])=>({...KL[k],n}));
+  /* Breite pro Klemmenleiste: Klemmen + 2 Endhalter + Deckel bzw. Trennplatte */
+  const strips=[...grp].filter(k=>gm[k]||gb[k]).map(k=>({X:k[0]==='x'?k.slice(1):'-X'+(planOf(s).zl.findIndex(z=>String(z.id)===k.slice(1))+1)+'1',mm:(gm[k]||0)+2*KL.EH.mm+(g6.has(k)?KL.DPT6T.mm:KL.TP.mm),offen:!!gb[k],n:gn[k]||0,t6:g6.has(k)}));
   return {it,big:c.big,nb,strips,mm:it.reduce((a,x)=>a+x.mm*x.n,0),net:it.reduce((a,x)=>a+x.net*x.n,0),bru:it.reduce((a,x)=>a+x.bru*x.n,0)}}
 /* Klemmenbreite in TE (18 mm), immer aufgerundet */
 const klTE=mm=>Math.ceil(mm/18-1e-9);
@@ -1992,15 +1997,15 @@ function bus2D(s,raw){if(dispoAct(s)&&(dspCab(s).v||dspCab(s).up))/* Tobi 03.12.
   const top={},poles=it=>it.sk?1:Math.max(1,+it.pol||1);
   B.rails.forEach(br=>{const rl=L.rails[br.no-1];top[br.no]=y;const cy=y+44;
     out+=din(cy)+lbl(cy,'Schiene '+br.no,br.typ==='SIEM'?'Siemens':br.typ||'ohne Sammelschiene');
-    const off=br.al==='r'?(RAIL_TE-rl.used)*TE:0;let x=mx+off;const teeth=[];
-    rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
+    const rp=railPos(rl,br.al);const teeth=[];
+    rl.items.forEach((it,ii)=>{const te=it.te||1,w=te*TE,x=mx+rp.xs[ii]*TE;
       if(it.sk){out+=dev(x,y,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,lever:'#6b7076'})}
       else{const nt=it.nt?.5:0,dw=(te-nt)*TE,np=it.siem?1:poles(it);
         out+=dev(x,y,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS',tint:it.siem?'#fbefed':''});
         if(!it.nt)for(let q=0;q<np;q++)teeth.push(x+(q+.5)*dw/np);
         if(nt)out+=dev(x+dw,y,TE/2,{np:1,top:'',bot:'N',nt:true,lever:'#2f6db5'})}
-      x+=w});
-    for(let t=rl.used;t<12;t++)out+=`<rect x="${mx+t*TE-(off?rl.used*TE:0)+.5}" y="${y+10}" width="${TE-1}" height="70" fill="none" stroke="#b9bec4" stroke-dasharray="3 3"/>`;
+      });
+    for(let t=Math.ceil(rp.free[0]-1e-9);t<rp.free[1];t++)out+=`<rect x="${mx+t*TE+.5}" y="${y+10}" width="${TE-1}" height="70" fill="none" stroke="#b9bec4" stroke-dasharray="3 3"/>`;
     /* Sammelschiene (Gabel) in den unteren Klemmen */
     if(br.part){const P=BUS_P[br.part],on=br.on,cu=br.typ==='SIEM'?'#a7553f':'#c27a3c';let tt='';
       if(on)teeth.forEach(tx=>tt+=`<rect x="${(tx-2.5).toFixed(1)}" y="${y+72}" width="5" height="9" fill="${cu}"/>`);
@@ -2056,7 +2061,8 @@ function dispoKl(s){const pl=planOf(s),L=skLayout(s),M={},five=(pl.adern||'5')==
     if(eh)A.push({c:'EH',mm:eh.mm});(five?['L1','L2','L3']:['L']).forEach(c=>A.push({c:'L',t:c,mm:k?k.mm:8.2,big:1}));A.push({c:'N',mm:b?b.mm:8.2,big:1});A.push({c:'PE',mm:e?e.mm:8.2,big:1});if(d)A.push({c:'D',mm:d.mm});if(eh)A.push({c:'EH',mm:eh.mm});M['-X0']=A}
   if(!noKl(s)){const t6=new Set();const add=(X,cond,res,qs)=>{const mx=Math.max(0,...qs.map(q=>q?qsNum(q):0)),w=mx>4?KL.PT6T.mm:KL.Q.mm;if(mx>4)t6.add(X);const A=M[X]=M[X]||[];cond.forEach(c=>A.push({c:c==='N'?'N':c==='PE'?'PE':'L',t:c,mm:w,big:mx>4}));for(let i=0;i<(res||0);i++)A.push({c:'R',mm:w,big:mx>4})};
     L.pages.forEach(q=>q.items.forEach(it=>{if(it.sk){add(it.X,it.cond||[],it.res||0,[it.qs]);(it.dgrp||[]).forEach(g=>add(it.X,g.cond,g.res,g.cabs.map(x=>x.qs)))}else if(!it.rel.length)(it.grp||[]).forEach(g=>add(it.X,it.cond,g.res,g.cabs.map(x=>x.qs)))}));
-    Object.keys(M).filter(X=>X!=='-X0').forEach(X=>{M[X].push({c:'D',mm:t6.has(X)?KL.DPT6T.mm:KL.TP.mm});M[X].push({c:'EH',mm:KL.EH.mm})})}
+    /* Tobi 04.12.: Endhalter links und rechts, rechts nach Deckel bzw. Trennplatte */
+    Object.keys(M).filter(X=>X!=='-X0').forEach(X=>{M[X].unshift({c:'EH',mm:KL.EH.mm});M[X].push({c:'D',mm:t6.has(X)?KL.DPT6T.mm:KL.TP.mm});M[X].push({c:'EH',mm:KL.EH.mm})})}
   return M}
 function dispoData(s){const pl=planOf(s),L=skLayout(s),side=x0Side(pl),KM=dispoKl(s);
   const ks=klStrips(s).filter(k=>k.mm||k.offen||k.X==='-X0');
@@ -2232,10 +2238,10 @@ function dispoSVG(s,raw,bus){
   /* Geräte: Feld für Feld von oben nach unten (bei -X0 rechts von rechts nach links) */
   dev.forEach((rl,i)=>{const sl=dslot[i];if(!sl)return;const S2={x:fx(sl.f),y:ry(sl.r)},x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
-    const br=BP&&BP.rails[rl.no-1],off=br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,b:x0,used:rl.used,al:br&&br.al,w:rl.used*TE,teeth:[]};let x=x0+off;rl.items.forEach(it=>{const te=it.te||1,w=te*TE;
+    const br=BP&&BP.rails[rl.no-1],rp=railPos(rl,br&&br.al),off=!rp.mix&&br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,b:x0,used:rl.used,al:br&&br.al,w:rl.used*TE,teeth:[]};rl.items.forEach((it,ii)=>{const te=it.te||1,w=te*TE,x=x0+rp.xs[ii]*TE;
       if(it.sk)out.push(devH(x,yy,w,{np:1,top:it.K||'K',bot:(relInfo(it.t)||[])[0]||'',nt:true,sk:true}));
       else{const nt=it.nt?.5:0,dw=(te-nt)*TE,np=it.siem?1:Math.max(1,+it.pol||1);out.push(devH(x,yy,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS',siem:it.siem}));if(!it.nt||1){const nq=it.siem?2:Math.max(np,te-nt);for(let q=0;q<nq;q++)gq.teeth.push(x+(q+.5)*dw/nq)}if(nt)out.push(devH(x+dw,yy,TE/2,{top:'N',ntr:true}))}
-      x+=w});out.push(off?free(x0,0,12-rl.used,yy):free(x0,rl.used,12,yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
+      });out.push(free(x0,rp.free[0],rp.free[1],yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
   /* Tobi 02.12.: Schritt Schienen zeigt das Dispo-Bild mit Kamm- und Etagenschienen */
   const ovl=[];if(bus&&BP){const ed=!raw&&canEdit(s),g=(act,attrs,inner,tip)=>ed?`<g data-act="${act}" ${attrs} style="cursor:pointer"><title>${esc(tip)}</title>${inner}</g>`:inner,
     ico=(x,y,on)=>ed?`<rect x="${x}" y="${y}" width="14" height="14" rx="2" fill="${on?'#b42318':'#2e7d32'}"/><text x="${x+7}" y="${y+11}" text-anchor="middle" class="b2t" style="fill:#fff;font-size:10px">${on?'✕':'+'}</text>`:'';
@@ -2445,10 +2451,10 @@ function vtSVG(s,v,N){const k=24/18,B=busPlan(s,N.L),pl=planOf(s),W=v.B*k,H=v.H*
     if(sl.kind==='kl'){sl.kl.it.forEach(kk=>{const x=fx+kk.x*24,w=kk.te*24,n=Math.max(2,Math.round(w/6));let sl2='';for(let i=0;i<n;i++){const c=i>=n-1?'#5aa05a':i>=n-2?'#3f7fc4':'#9ea3a9';sl2+=`<rect x="${(x+1+i*(w-2)/n).toFixed(1)}" y="${ry+14}" width="${((w-2)/n-0.6).toFixed(1)}" height="44" fill="${c}"/>`}
         o+=`<rect x="${x}" y="${ry+12}" width="${w}" height="48" fill="#6b7076"/>${sl2}<rect x="${x}" y="${ry+60}" width="${w}" height="13" fill="${kk.X==='-X0'?'#ffd400':'#fff'}" stroke="#6b7076" stroke-width=".8"/><text x="${x+w/2}" y="${ry+70}" text-anchor="middle" class="b2t">${kk.X}</text>`});
       if(sl.row<(v.kr||0))o+=`<text x="${fx+PL+8}" y="${ry+40}" class="b2t" style="fill:#555">Klemmraum</text>`;return}
-    const rl=sl.rl,br=B.rails[rl.no-1];pos[rl.no]={x:fx,y:ry,f:sl.f};let x=fx+(br&&br.al==='r'?(RAIL_TE-rl.used)*24:0);const teeth=[];
-    rl.items.forEach(it=>{const te=it.te||1,w=te*24;if(it.sk)o+=devSVG(x,ry,w,{np:1,top:it.K||'K',bot:'',nt:true,lever:'#6b7076'});
+    const rl=sl.rl,br=B.rails[rl.no-1],rp=railPos(rl,br&&br.al);pos[rl.no]={x:fx,y:ry,f:sl.f};const teeth=[];
+    rl.items.forEach((it,ii)=>{const te=it.te||1,w=te*24,x=fx+rp.xs[ii]*24;if(it.sk)o+=devSVG(x,ry,w,{np:1,top:it.K||'K',bot:'',nt:true,lever:'#6b7076'});
       else{const nt=it.nt?.5:0,dw=(te-nt)*24,np=it.siem?1:Math.max(1,+it.pol||1);o+=devSVG(x,ry,dw,{np:Math.max(np,te-nt),top:it.f,bot:(it.char||'')+(it.amp||''),fi:it.typ==='FILS',tint:it.siem?'#fbefed':''});if(!it.nt)for(let q=0;q<np;q++)teeth.push(x+(q+.5)*dw/np);if(nt)o+=devSVG(x+dw,ry,12,{np:1,bot:'N',nt:true,lever:'#2f6db5'})}
-      x+=w});
+      });
     if(br&&br.on){const cu=br.typ==='SIEM'?'#a7553f':'#c27a3c';teeth.forEach(tx=>o+=`<rect x="${(tx-2.5).toFixed(1)}" y="${ry+72}" width="5" height="9" fill="${cu}"/>`);o+=`<rect x="${fx}" y="${ry+81}" width="${PL}" height="7" fill="${cu}" stroke="#7d4a22" stroke-width=".9"/>`}
     o+=`<text x="${fx-10}" y="${ry+48}" text-anchor="end" class="b2t">${rl.no}</text>`});
   /* Etagenschienen nur innerhalb eines Feldes */
@@ -3757,7 +3763,7 @@ function bauData(s){const pl=planOf(s),hv=s.art==='HV',five=(pl.adern||'5')==='5
   /* 5) Verteiler */
   SEC.push({h:'Verteiler',rows:[['Art',hv?'Zählerschrank bis 80 A Zählerabgänge':'Unterverteilung (UV)'],['Gehäuse',hv?(pl.gehaeuse==='hersteller'?'Selbstbau · ':'')+(pl.hvBau==='stand'?'Standverteiler':pl.hvBau==='wand'?'Wandverteiler hängend · Aufputz':'offen'):pl.gehaeuse?(pl.gehaeuse==='alu'?'Schaltschrankbauer (extern)':'Selbstbau')+(pl.montage?' · '+(pl.montage==='AP'?'Aufputz':'Unterputz'):''):'offen'],...(vtArt?[['Verteiler',vtArt]]:[]),['Hersteller',pl.hersteller||'offen'],['Zuleitung',pl.qs?(five?'5×':'3×')+qsTxt(pl.qs)+' mm² Cu':'offen'],['Norm',s.norm==='VDE'?'DIN VDE 0100':'NIN SN 411000']]});
   /* 6) Hinweise */
-  const H=[];if(lox)H.push('Tree und Tree Turbo nie verbinden. GND aller Netzteile verbinden.');H.push('3- und 4-polige Sicherungen nie mit 1- und 2-poligen auf derselben Hutschiene, eigene Klemmleiste.');H.push('Max. 6 Sicherungen pro Klemmleiste, danach Endhalter + Deckel und nächste Leiste.');H.push('Belegung, Querschnitte und Aderfarben: siehe Schema'+((pl.docs||{}).klemmen?' und Klemmenliste.':'.'));
+  const H=[];if(lox)H.push('Tree und Tree Turbo nie verbinden. GND aller Netzteile verbinden.');H.push('3- und 4-polige Sicherungen nie mit 1- und 2-poligen auf derselben Hutschiene, eigene Klemmleiste.');H.push('Max. 6 Sicherungen pro Klemmleiste, danach Deckel und nächste Leiste. Jede Klemmleiste links und rechts mit Endhalter.');H.push('Belegung, Querschnitte und Aderfarben: siehe Schema'+((pl.docs||{}).klemmen?' und Klemmenliste.':'.'));
   SEC.push({h:'Hinweise zum Bau',list:H});
   {const tS=teSich+teRel+teLv,tA=tS+teRes+loxTE;fig=[[tS+' TE','Sicherungen'+(teRel?' und Relais':'')+' ('+(sk.length+(teLv/2))+' Stück)'],[lox?loxTE+' TE':'–','Smart Home Loxone'],[teRes+' TE','Reserve'],[tA+' TE','Total auf Hutschienen = mind. '+Math.ceil(tA/12)+' × 12 TE']]}
   return {fig,SEC}}

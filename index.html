@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-04.1317';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-04.1324';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -4476,10 +4476,14 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
       if(it.sk){ /* Relais nach Vorlage: L und N der Sicherung laufen durch auf die Klemmen und werden von Relais zu Relais gebrückt */
         const par=it.sk,grp=par.rel.filter(x=>G.has(x)),first=it.k===0,yJL=352,yJN=364,yb0=382,yb1=470;
         const xT=x0+rx('T'),xLA=x0+rx('LA');
+        /* Tobi 04.12.: Relais-Zeichen wie üblich beschriftet: Spule A1 oben = Tasterdraht, A2 unten = N; Kontakt 2 oben = L, 4 unten = Lampe.
+           Spule (xC) und Kontakt (xK) sitzen dafür etwas rechts der Klemmenspalten: der Tasterdraht läuft links am Relais hoch und von oben auf A1,
+           N kommt von links auf A2 (einzige Kreuzung: Tasterdraht über N). Das erste Relais nimmt N direkt von der N-Leitung, die weiteren über eine eigene Ableitung */
+        const xC=x0+48,xK=x0+64,xNd=x0+rx('N'),xTw=x0+36,yTj=500;
         const dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2" fill="#111"/>`);
-        if(first){const xPE=x0+rx('PE'),xL=x0+rx('L'),xN=x0+rx('N'),lg=G.get(grp[grp.length-1]),xLe=lg.x0+rx('LA'),xTe=lg.x0+rx('T');
+        if(first){const xPE=x0+rx('PE'),xL=x0+rx('L'),xN=x0+rx('N'),lg=G.get(grp[grp.length-1]),xKe=lg.x0+64,xNe=lg.x0+rx('N');
           dot(xL,yF);dot(xN,yF+8);L(xL,yF,xL,yK,'w');L(xN,yF+8,xN,yK,'wn');
-          dot(xL,yJL);L(xL,yJL,xLe,yJL,'w');dot(xN,yJN);L(xN,yJN,xTe,yJN,'wn');
+          dot(xL,yJL);L(xL,yJL,xKe,yJL,'w');if(grp.length>1){dot(xN,yJN);L(xN,yJN,xNe,yJN,'wn')}
           dot(xPE,busY.PE);L(xPE,busY.PE,xPE,yK,'wpe')}
         /* Tobi 1.12.: weiteres Kabel (getrennte Kabel): eigener Klemmensatz PE L N, L und N vom Kabel davor gebrückt (2 Kabel Zwillingshülse, ab 3 Drahtbrücke) */
         if(it.gFirst&&!first){const sp=par._sp,pv=par.rel.find(x=>x.gi===it.gi-1&&x.gFirst),gp=pv&&G.get(pv),xPE=x0+rx('PE'),xL=x0+rx('L'),xN=x0+rx('N'),yBL=480,yBN=488,nG=sp.G.length;
@@ -4489,17 +4493,22 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
           const gk=sp.G[it.gi-1],tx2=nG===2?'L/N Zwillingshülse an '+par.f:'L/N Drahtbrücke von '+(par.X||'-X1')+':'+(gk.kl+1)+'/'+(gk.kl+2);
           o.push(`<text class="tk5" transform="translate(${x0+4} ${yK-8}) rotate(-90)">${esc(tx2)}</text>`)}
         const isLast=it===grp[grp.length-1];
-        if(!isLast){dot(xLA,yJL);dot(xT,yJN)}
-        L(xLA,yJL,xLA,yb0+4,'w');L(xT,yJN,xT,yb0+4,'wn');
-        o.push(`<rect class="bxr" x="${xT-8}" y="${yb0-4}" width="${xLA-xT+16}" height="${yb1-yb0+8}"/>`);
-        [[xT,yb0+4,'1'],[xLA,yb0+4,'2'],[xT,yb1-4,'3'],[xLA,yb1-4,'4']].forEach(([x,y,t],q)=>{o.push(`<circle class="term" cx="${x}" cy="${y}" r="2.6"/>`);T(q%2?x+3.5:x-3.5,q<2?y-4:y+9,t,'tk',q%2?'start':'end')});
-        Rc(xT-5,yb0+20,10,28,'bxw');o.push(`<path d="M${xT-3.5} ${yb0+40} h2 v-12 h3 v12 h2" fill="none" stroke="#111" stroke-width=".8"/>`);
-        L(xT,yb0+6.6,xT,yb0+20,'wn');L(xT,yb0+48,xT,yb1-6.6,'w');
-        L(xLA,yb0+6.6,xLA,yb0+20,'w');L(xLA,yb1-22,xLA+8,yb0+22,'w');L(xLA,yb1-22,xLA,yb1-6.6,'w');
-        L(xT+5,yb0+34,xLA+4,yb0+34,'cp');
-        L(xT,yb1-1.4,xT,yK,'wc');L(xLA,yb1-1.4,xLA,yK,'wc');
+        if(!isLast){dot(xK,yJL);if(!first)dot(xNd,yJN)}
+        L(xK,yJL,xK,yb0+1.4,'w');
+        /* N auf A2: erstes Relais direkt von der N-Leitung (Punkt), weitere über eine Ableitung von der N-Brücke oben */
+        if(first)dot(xNd,yb1-4);else L(xNd,yJN,xNd,yb1-4,'wn');
+        L(xNd,yb1-4,xC-2.6,yb1-4,'wn');
+        o.push(`<rect class="bxr" x="${xC-8}" y="${yb0-4}" width="${xK-xC+16}" height="${yb1-yb0+8}"/>`);
+        [[xC,yb0+4,'A1'],[xK,yb0+4,'2'],[xC,yb1-4,'A2'],[xK,yb1-4,'4']].forEach(([x,y,t],q)=>{o.push(`<circle class="term" cx="${x}" cy="${y}" r="2.6"/>`);T(x+3.5,q<2?y-4:y+9,t,'tk','start')});
+        Rc(xC-5,yb0+20,10,28,'bxw');o.push(`<path d="M${xC-3.5} ${yb0+40} h2 v-12 h3 v12 h2" fill="none" stroke="#111" stroke-width=".8"/>`);
+        L(xC,yb0+6.6,xC,yb0+20,'w');L(xC,yb0+48,xC,yb1-6.6,'wn');
+        L(xK,yb0+6.6,xK,yb0+20,'w');L(xK,yb1-22,xK+8,yb0+22,'w');L(xK,yb1-22,xK,yb1-6.6,'w');
+        L(xC+5,yb0+34,xK+4,yb0+34,'cp');
+        /* Tasterdraht: Klemme T hoch, links am Relais vorbei, von oben auf A1. Lampendraht: von 4 runter auf Klemme LA */
+        o.push(`<path class="wc" fill="none" d="M${xT} ${yK}V${yTj}H${xTw}V${yb0-10}H${xC}V${yb0+1.4}"/>`);
+        o.push(`<path class="wc" fill="none" d="M${xK} ${yb1-1.4}V${yTj}H${xLA}V${yK}"/>`);
         /* Bezeichnung rechts neben dem Relais */
-        const lx=xLA+12;T(lx,yb0+12,it.K,'tb');relInfo(it.t)[4].forEach((t,m)=>T(lx,yb0+24+m*9,t,'trel'));
+        const lx=xK+12;T(lx,yb0+12,it.K,'tb');relInfo(it.t)[4].forEach((t,m)=>T(lx,yb0+24+m*9,t,'trel'));
         if(isLast&&it.xgrp&&it.xgrp.length){const src=[];grp.forEach(x=>{const gx=G.get(x);(x.cond||[]).forEach(cn=>src.push(gx.x0+rx(cn)))});const N=par.abgN;
           it.xgrp.forEach((gp,qi)=>{const bx=x0+par.gsp.slice(0,qi+1).reduce((a,b)=>a+b,0)*cw,xs2=gp.cond.map((_,i)=>bx+10+i*11);
             gp.cond.forEach((cn,i)=>{const cl=bcls(cn),yb2=yK-86+i*7;dot(src[i],yb2);L(src[i],yb2,xs2[i],yb2,cl);L(xs2[i],yb2,xs2[i],yK,cl);

@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-04.1317';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-04.1325';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -409,7 +409,7 @@ async function cloudPull(){
   const deny=new Set();for(const s of up){try{await cloudPush(s);delete s.dirty;cloud.set(s.id,siteRow(s))}catch(e){if(isDeny(e)&&!(S.user&&S.user.admin))deny.add(s.id);else s.dirty=1}}
   const before=JSON.stringify(D.sites);
   D.sites=[...cloud.values()].map(r=>{const d=r.data||{};d.id=r.id;d.owner=r.owner;if(!Array.isArray(d.editors))d.editors=[];return d}).concat(D.sites.filter(s=>s.dirty&&!cloud.has(s.id)&&!deny.has(s.id)));
-  await cloudParts();await cloudCat();D.cloudDone=true;save();cloudStat(up.some(s=>s.dirty)?'err':'ok');return before!==JSON.stringify(D.sites)}
+  await cloudParts();await cloudCat();await cloudKontakt();D.cloudDone=true;save();cloudStat(up.some(s=>s.dirty)?'err':'ok');return before!==JSON.stringify(D.sites)}
 async function cloudDel(id){if(!SB.on||!SB.sess)return;try{await sb('/rest/v1/sites?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(e){cloudStat('err',e)}}
 async function cloudLogin(u,pw,isNew){
   if(isNew){const js=await sbRaw('/auth/v1/signup',{method:'POST',body:{email:sbMail(u.id),password:pw}},false);
@@ -445,6 +445,10 @@ async function cloudWpPut(key,arr){if(!SB.on||!SB.sess)return;try{await sb('/sto
 const LF_LIST=['Sonepar','EM','Standard AG'];
 const partsAll=()=>D.parts||(D.parts=[]),partsOf=k=>partsAll().filter(x=>x.kind===k&&!x.del);
 const partRow=x=>({id:x.id,kind:x.kind,hst:x.hst||'',lf:x.lf||'',typ:x.typ||'',enr:x.enr,net:x.net??null,bru:x.bru??null,created_by:x.by||null,updated_at:now()});
+/* Tobi 04.12.: Telefon und E-Mail aller Personen (Tabelle kontakt, supabase/profil.sql). Fehlt die Tabelle noch, bleibt das Profil ohne Telefon und E-Mail */
+async function cloudKontakt(){if(!SB.on||!SB.sess)return;
+  try{const rows=await sb('/rest/v1/kontakt?select=id,tel,mail');D.kontakt=Object.fromEntries((rows||[]).map(r=>[r.id,{tel:r.tel||'',mail:r.mail||''}]));SB.ktErr='';save()}
+  catch(e){SB.ktErr=e.message||String(e);console.warn('Kontakt',e)}}
 async function cloudParts(){if(!SB.on||!SB.sess)return;
   try{for(const x of partsAll().filter(x=>x.dirty)){if(x.del)await sb('/rest/v1/parts?id=eq.'+encodeURIComponent(x.id),{method:'DELETE'});else if(x.cl){const r=partRow(x);delete r.id;delete r.created_by;await sb('/rest/v1/parts?id=eq.'+encodeURIComponent(x.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:r})}else{await sb('/rest/v1/parts',{method:'POST',headers:{Prefer:'return=minimal'},body:[partRow(x)]});x.cl=1}delete x.dirty}
     const rows=await sb('/rest/v1/parts?select=*&order=kind'),loc=partsAll().filter(x=>x.dirty);
@@ -979,6 +983,29 @@ const opt=(list,val)=>list.map(([k,l])=>`<option value="${esc(k)}"${k===val?' se
 const msgHTML=()=>S.msg?`<div class="msg ${S.msg.t}" role="status">${esc(S.msg.m)}</div>`:'';
 const sortedUsers=()=>[...D.users].sort((a,b)=>a.name.localeCompare(b.name,'de'));
 const userName=id=>(D.users.find(u=>u.id===id)||{}).name||'unbekannt';
+/* Tobi 04.12.: Profil. Name, Telefon und E-Mail pro Person; Telefon und E-Mail kommen in der Planmappe aufs Blatt «Info Verteilerbauer».
+   Cloud: Telefon/E-Mail in eigener Tabelle kontakt (nur für Angemeldete lesbar, die Namensliste ist für die Anmeldung öffentlich). Ohne Cloud: beim Namen auf diesem Gerät */
+const kontaktOf=id=>{const k=SB.on?((D.kontakt||{})[id]||{}):(D.users.find(u=>u.id===id)||{});return {tel:String(k.tel||'').trim(),mail:String(k.mail||'').trim()}};
+const sp1=v=>String(v||'').trim().replace(/\s+/g,' ');
+function pfCheck(id,n,tel,mail){if(n.length<3)return 'Bitte Vor- und Nachnamen eingeben.';if(n.length>60)return 'Der Name ist zu lang (höchstens 60 Zeichen).';
+  if(D.users.some(x=>x.id!==id&&x.name.toLowerCase()===n.toLowerCase()))return n+' gibt es schon.';
+  if(tel&&(!/^[+0-9 ()\/.\-]{6,30}$/.test(tel)||(tel.match(/\d/g)||[]).length<6))return 'Die Telefonnummer stimmt so nicht. Erlaubt sind Ziffern, Leerzeichen und + ( ) / - .';
+  if(mail&&(mail.length>100||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)))return 'Die E-Mail-Adresse stimmt so nicht.';return ''}
+const pfErr=(e,n)=>{const c=e&&e.body&&e.body.code,m=String(e&&e.message||e||'');return c==='23505'?n+' gibt es schon.':c==='PGRST202'||/set_my_name/.test(m)?'Namen ändern ist in der Cloud noch nicht freigeschaltet (Skript supabase/profil.sql ausführen).':c==='PGRST205'||/kontakt/.test(m)?'Telefon und E-Mail: In der Cloud fehlt noch die Tabelle (Skript supabase/profil.sql ausführen).':isDeny(e)?'Keine Berechtigung.':'Speichern nicht möglich: '+m};
+async function profSave(id,n,kt,self){const u=D.users.find(x=>x.id===id);if(!u)throw new Error('Name nicht gefunden');
+  if(SB.on){if(n!==u.name){if(self&&!(S.user&&S.user.admin))await sb('/rest/v1/rpc/set_my_name',{method:'POST',body:{p_name:n}});
+      else{const r=await sb('/rest/v1/people?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=representation'},body:{name:n}});if(!Array.isArray(r)||!r.length)throw new Error('keine Berechtigung')}}
+    if(kt){await sb('/rest/v1/kontakt?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{id,tel:kt.tel||null,mail:kt.mail||null,updated_at:now()}]});(D.kontakt=D.kontakt||{})[id]={tel:kt.tel,mail:kt.mail}}
+    await loadPeople()}
+  else{u.name=n;if(kt){u.tel=kt.tel;u.mail=kt.mail}}
+  if(S.user&&S.user.id===id)S.user=D.users.find(x=>x.id===id)||S.user;save()}
+/* Verwaltung: Name, Telefon und E-Mail einer Person ändern (Formular direkt unter dem Namen) */
+const ktLine=u=>{const k=kontaktOf(u.id);return k.tel||k.mail?`<div class="sub">${esc([k.tel,k.mail].filter(Boolean).join(' · '))}</div>`:''};
+const pEditHTML=u=>{const k=kontaktOf(u.id),noKt=SB.on&&!!SB.ktErr;return `<form id="admEdit" data-id="${esc(u.id)}" novalidate style="flex:1 1 100%;display:grid;gap:10px;padding:10px 0 4px">
+  <label class="f">Name<input id="ae-name" value="${esc(u.name)}" maxlength="60" autocomplete="off"></label>
+  <label class="f">Telefon<input id="ae-tel" type="tel" inputmode="tel" value="${esc(k.tel)}" maxlength="30" autocomplete="off"${noKt?' disabled':''}></label>
+  <label class="f">E-Mail<input id="ae-mail" type="email" inputmode="email" value="${esc(k.mail)}" maxlength="100" autocomplete="off"${noKt?' disabled':''}></label>
+  <div class="row"><button class="btn primary small" type="submit">Speichern</button><button class="btn small" type="button" data-act="peditOff">Abbrechen</button></div></form>`};
 const landName=k=>(LAENDER.find(l=>l[0]===k)||[,k])[1];
 const kantonName=k=>(KANTONE.find(x=>x[0]===k)||[,''])[1];
 const fmtDate=iso=>{try{return new Date(iso).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
@@ -997,7 +1024,7 @@ function sgShow(f,vals){const box=$('#sg-'+f),inp=$('#b-'+f);if(!box)return;if(!
   const lab=v=>{if(f!=='plz')return v;const P=PLZ[(S.site||{}).land],h=P&&P.byZip.get(v);return h?v+' '+h[0].o:v};
   box.innerHTML=L.length?L.map(v=>`<button type="button" data-sg="${f}" data-v="${esc(v)}">${esc(lab(v))}</button>`).join(''):''}
 function sgBereich(){fillDl('dlBereich',[...new Set([...BEREICHE,...D.sites.map(s=>s.bereich).filter(Boolean)])])}
-const LV={start:0,adminLogin:0,admin:0,liste:0,baustelle:1,plan:2,schema:3};
+const LV={start:0,adminLogin:0,admin:0,liste:0,profil:1,baustelle:1,plan:2,schema:3};
 function go(screen,msg){
   const cur=LV[S.screen]||0,nx=LV[screen]||0;
   if(nx<cur&&S.pushDepth>0&&history.state&&history.state.prev===screen){S.pushDepth--;S.pendingMsg=msg||null;try{history.back();return}catch(e){}}
@@ -1063,7 +1090,7 @@ function drawPattern(){
 }
 
 /* ---------- Rendern ---------- */
-const TITLES={liste:'Baustellen',baustelle:'Baustelle',plan:'Planung',schema:'Schema',admin:'Verwaltung',adminLogin:''};
+const TITLES={liste:'Baustellen',baustelle:'Baustelle',plan:'Planung',schema:'Schema',admin:'Verwaltung',adminLogin:'',profil:'Profil'};
 const SITE_SCR=['baustelle','plan','schema'];
 function headTitle(){return SITE_SCR.includes(S.screen)&&S.site&&S.site.kom?(S.screen==='baustelle'?'':TITLES[S.screen]+' · ')+'Kommission '+S.site.kom:(TITLES[S.screen]||'')}
 /* Schutz: render nicht verschachteln (blur/change während render) */
@@ -1075,13 +1102,13 @@ const errBox=err=>{try{let b=document.getElementById('errBox');if(!b){b=document
 window.addEventListener('error',e=>{if(e&&e.error)errBox(e.error)});
 let RND=0,RNDQ=0,RNDN=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map();try{render0()}catch(err){console.error(err);try{const m=$('#main');if(m)m.insertAdjacentHTML('afterbegin',`<div class="msg err" style="margin:10px 0"><b>Fehler beim Anzeigen:</b> ${esc(String(err&&err.message||err))}<br><span class="sub">${esc(String(err&&err.stack||'').split('\n').slice(0,3).join(' · '))}</span><br>Bitte Screenshot an die Administration schicken.</div>`);window.scrollTo(0,0)}catch(_){}}finally{RND=0;RM=null}try{if(DSP_QS)dspFilt()}catch(_){}if(RNDQ){RNDQ=0;if(++RNDN<4)render();RNDN=0}}
 function render0(){LXC=new Map();
-  document.body.classList.toggle('start',!S.user&&!S.admin);if(S.screen==='admin'&&!S.admin)S.screen=S.user?'liste':'start';
+  document.body.classList.toggle('start',!S.user&&!S.admin);if(S.screen==='admin'&&!S.admin)S.screen=S.user?'liste':'start';if(S.screen==='profil'&&!S.user)S.screen='start';
   $('#topbar').innerHTML=S.user
-    ?`<span class="who">${esc(S.user.name)}</span>${SB.on&&S.user.admin&&S.screen==='liste'?'<button class="btn small" data-act="adminOpen">Verwaltung</button>':''}${S.screen!=='liste'&&S.screen!=='admin'?'<button class="btn small" data-act="back">← Zurück</button>':''}${SITE_SCR.includes(S.screen)&&S.site&&canEdit(S.site)?'<button class="btn small" data-act="saveNow">Speichern</button>':''}<button class="btn small" data-act="logout">Abmelden</button>`
+    ?`<span class="who">${esc(S.user.name)}</span>${SB.on&&S.user.admin&&S.screen==='liste'?'<button class="btn small" data-act="adminOpen">Verwaltung</button>':''}${S.screen!=='liste'&&S.screen!=='admin'?'<button class="btn small" data-act="back">← Zurück</button>':''}${SITE_SCR.includes(S.screen)&&S.site&&canEdit(S.site)?'<button class="btn small" data-act="saveNow">Speichern</button>':''}${S.screen==='liste'?'<button class="btn small" data-act="profil">Profil</button>':''}<button class="btn small" data-act="logout">Abmelden</button>`
     :(S.admin?`<span class="who">Verwaltung</span><button class="btn small" data-act="adminOut">Verlassen</button>`:'');
   const t=(S.user||S.admin)?headTitle():'';
   $('#pagehead').innerHTML=t?`<h1>${esc(t)}</h1>`:'';
-  const f={start:vStart,liste:vListe,baustelle:vBaustelle,plan:vPlan,schema:vSchema,adminLogin:vAdminLogin,admin:vAdmin}[S.screen]||vStart;
+  const f={start:vStart,liste:vListe,baustelle:vBaustelle,plan:vPlan,schema:vSchema,adminLogin:vAdminLogin,admin:vAdmin,profil:vProfil}[S.screen]||vStart;
   $('#main').innerHTML=f();
   if(S.screen==='plan')skDecor();
   if(S.screen==='plan'&&S.site)missMarkAll();
@@ -4049,6 +4076,8 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     const D=bauData(s),cols=pg.cols||[[],[]],k=pg.k||0,cx0=ix0+40,cW=(ix1-ix0-120)/2;
     T(cx0,iy0+46,'Info für den Verteilerbauer','tdeck2');o.push(`<rect x="${cx0}" y="${iy0+56}" width="48" height="4" fill="#ffed00"/>`);
     T(cx0,iy0+76,'Alle Angaben zum Bau dieses Verteilers auf einen Blick. Details stehen im Schema'+((pl.docs||{}).klemmen?' und in der Klemmenliste.':'.'),'tm2');
+    /* Tobi 04.12.: Rückfragen an den Planer (Profil), oben rechts auf dem ersten Blatt */
+    if(k===0){const kt=kontaktOf(s.owner);if(kt.tel||kt.mail){const xr=ix1-40;let yy=iy0+30;T(xr,yy,'RÜCKFRAGEN AN','tlab','end');yy+=18;T(xr,yy,userName(s.owner),'tb','end');if(kt.tel){yy+=15;T(xr,yy,'Tel. '+kt.tel,'tk4','end')}if(kt.mail){yy+=15;T(xr,yy,kt.mail,'tk4','end')}}}
     let y0=iy0+96;
     if(k===0){const fw=(ix1-ix0-80-36)/4;D.fig.forEach((f,i)=>{const x=cx0+i*(fw+12);o.push(`<rect x="${x}" y="${y0}" width="${fw}" height="62" fill="#f5f5f2" stroke="#ddd" stroke-width=".8"/><rect x="${x}" y="${y0}" width="4" height="62" fill="#ffed00"/>`);T(x+16,y0+34,f[0],'tnum');T(x+16,y0+52,f[1],'tm2')});y0+=80}
     cols.forEach((C,ci)=>{let y=y0;const x=cx0+ci*(cW+40),w=cW;
@@ -4829,6 +4858,21 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   </style>${o.join('')}</svg>`;
 }
 
+/* ---------- Profil (Tobi 04.12.): eigener Name, Telefon und E-Mail ---------- */
+function vProfil(){const u=S.user;if(!u)return '';const k=kontaktOf(u.id),noKt=SB.on&&!!SB.ktErr;
+  return `<section class="card narrow">
+    <div class="row between"><h2>Mein Profil</h2>${u.admin?'<span class="tag y">Admin</span>':''}</div>
+    <p class="sub">Telefon und E-Mail stehen in der Planmappe auf dem Blatt «Info Verteilerbauer» deiner Baustellen, damit der Verteilerbauer dich bei Fragen erreicht.</p>
+    <form id="profForm" style="display:flex;flex-direction:column;gap:16px" novalidate>
+      <label class="f">Name <span class="hint">Vor- und Nachname</span><input id="pf-name" value="${esc(u.name)}" maxlength="60" autocomplete="name"></label>
+      <label class="f">Telefon<input id="pf-tel" type="tel" inputmode="tel" value="${esc(k.tel)}" placeholder="z. B. 079 123 45 67" maxlength="30" autocomplete="tel"${noKt?' disabled':''}></label>
+      <label class="f">E-Mail<input id="pf-mail" type="email" inputmode="email" value="${esc(k.mail)}" placeholder="vorname.name@firma.ch" maxlength="100" autocomplete="email"${noKt?' disabled':''}></label>
+      ${noKt?`<div class="msg info">${u.admin?'Für Telefon und E-Mail fehlt in der Cloud noch die Tabelle. Bitte einmal das Skript supabase/profil.sql im Supabase SQL Editor ausführen.':'Telefon und E-Mail sind in der Cloud noch nicht freigeschaltet. Bitte bei der Verwaltung melden.'}</div>`:''}
+      ${msgHTML()}
+      <div class="row between"><button type="button" class="btn link" data-act="liste">← Baustellen</button><button class="btn primary" type="submit">Speichern</button></div>
+    </form>
+  </section>`}
+
 /* ---------- Verwaltung ---------- */
 function vAdminLogin(){
   const first=!D.admin;
@@ -4868,12 +4912,14 @@ function vAdminCloud(){
     </form>
     ${msgHTML()}
     <div class="ulist">${sortedUsers().map(u=>`<div class="uitem">
-      <div><div style="font-weight:600">${esc(u.name)}${u.admin?' <span class="tag y">Admin</span>':''}${u.gesperrt?' <span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}</div>${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
+      <div><div style="font-weight:600">${esc(u.name)}${u.admin?' <span class="tag y">Admin</span>':''}${u.gesperrt?' <span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}</div>${ktLine(u)}${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
       <div class="row">
+        ${S.pEdit===u.id?'':`<button class="btn small" data-pedit="${u.id}">Ändern</button>`}
         ${u.admin||!SB.lockReady?'':`<button class="btn small${u.gesperrt?' primary':''}" data-ulock="${u.id}">${u.gesperrt?'Entsperren':'Sperren'}</button>`}
         ${u.hash&&u.id!==S.user.id?(S.armed==='r'+u.id?`<button class="btn small danger" data-reset="${u.id}">Sicher zurücksetzen?</button>`:`<button class="btn small" data-arm="r${u.id}">Passwort zurücksetzen</button>`):''}
         ${u.id===S.user.id||u.admin?'':(S.armed==='d'+u.id?`<button class="btn small danger" data-del="${u.id}">Sicher entfernen?</button>`:`<button class="btn small danger" data-arm="d${u.id}">Entfernen</button>`)}
-      </div></div>`).join('')}</div>
+      </div>${S.pEdit===u.id?pEditHTML(u):''}</div>`).join('')}</div>
+    ${SB.ktErr?'<div class="msg info">Telefon und E-Mail: In der Cloud fehlt noch die Tabelle. Bitte einmal das Skript supabase/profil.sql im Supabase SQL Editor ausführen.</div>':''}
   </section>
   <section class="card">
     <h2>Alle Baustellen</h2>
@@ -4899,11 +4945,12 @@ function vAdmin(){if(SB.on)return vAdminCloud();
     </form>
     ${msgHTML()}
     <div class="ulist">${sortedUsers().map(u=>`<div class="uitem">
-      <div><div style="font-weight:600">${esc(u.name)}</div>${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
+      <div><div style="font-weight:600">${esc(u.name)}</div>${ktLine(u)}${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
       <div class="row">
+        ${S.pEdit===u.id?'':`<button class="btn small" data-pedit="${u.id}">Ändern</button>`}
         ${u.hash?(S.armed==='r'+u.id?`<button class="btn small danger" data-reset="${u.id}">Sicher zurücksetzen?</button>`:`<button class="btn small" data-arm="r${u.id}">Passwort zurücksetzen</button>`):''}
         ${S.armed==='d'+u.id?`<button class="btn small danger" data-del="${u.id}">Sicher entfernen?</button>`:`<button class="btn small danger" data-arm="d${u.id}">Entfernen</button>`}
-      </div></div>`).join('')}</div>
+      </div>${S.pEdit===u.id?pEditHTML(u):''}</div>`).join('')}</div>
   </section>
   <section class="card">
     <h2>Verwaltungspasswort ändern</h2>
@@ -5127,6 +5174,20 @@ document.addEventListener('submit',async e=>{
     }else if(!(await checkPw(D.admin,a))){S.msg={t:'err',m:'Das Verwaltungspasswort stimmt nicht.'};return render()}
     S.admin=true;S.user=null;return go('admin');
   }
+  /* Tobi 04.12.: eigenes Profil speichern */
+  if(id==='profForm'&&S.user){
+    if(!SB.on&&SB.sess){flash('Keine Verbindung zur Cloud. Bitte später nochmals speichern.','err');return}
+    const te=$('#pf-tel'),ma=$('#pf-mail'),noKt=!te||te.disabled,n=sp1($('#pf-name').value),tel=noKt?'':sp1(te.value),mail=noKt?'':String(ma.value||'').trim();
+    const bad=pfCheck(S.user.id,n,tel,mail);if(bad){flash(bad,'err');return}
+    const bt=e.target.querySelector('button[type=submit]');if(bt){bt.disabled=true;bt.textContent='Speichere …'}
+    try{await profSave(S.user.id,n,noKt?null:{tel,mail},true)}catch(err){if(bt){bt.disabled=false;bt.textContent='Speichern'}flash(pfErr(err,n),'err');return}
+    {const fl=document.getElementById('flash');if(fl)fl.remove()}S.msg={t:'ok',m:'Profil gespeichert.'};return render()}
+  /* Tobi 04.12.: Verwaltung ändert Name, Telefon und E-Mail einer Person */
+  if(id==='admEdit'&&S.admin){
+    const pid=e.target.dataset.id,te=$('#ae-tel'),ma=$('#ae-mail'),noKt=!te||te.disabled,n=sp1($('#ae-name').value),tel=noKt?'':sp1(te.value),mail=noKt?'':String(ma.value||'').trim();
+    const bad=pfCheck(pid,n,tel,mail);if(bad){flash(bad,'err');return}
+    try{await profSave(pid,n,noKt?null:{tel,mail},false)}catch(err){flash(pfErr(err,n),'err');return}
+    {const fl=document.getElementById('flash');if(fl)fl.remove()}S.pEdit=null;S.msg={t:'ok',m:n+' gespeichert.'};return render()}
   if(id==='addUser'){
     const n=$('#newName').value.trim().replace(/\s+/g,' ');
     if(n.length<3){S.msg={t:'err',m:'Bitte Vor- und Nachnamen eingeben.'};return render()}
@@ -5298,6 +5359,9 @@ document.addEventListener('click',e=>{
   if(act==='appUpdate'){if(SITE_SCR.includes(S.screen)&&S.site&&!S.isNew)persistSite();saveSession();(async()=>{try{await fetch('./?u='+Date.now(),{cache:'reload'});await fetch('./',{cache:'reload'});if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.replace(location.pathname+'?u='+Date.now()+location.hash)})();return}
   if(act==='updCheck'){const m=$('#updMsg');if(m)m.textContent='suche …';newestV().then(v=>{if(!m)return;if(v&&v!==APP_V){m.textContent='';showNewVer()}else m.textContent=v?'Du hast die neueste Version.':'Keine Verbindung.'}).catch(()=>{if(m)m.textContent='Keine Verbindung.'});return}
   if(act==='adminLogin')return go('adminLogin');
+  if(act==='profil'&&S.user)return go('profil');
+  if(t.dataset.pedit&&S.admin){S.pEdit=t.dataset.pedit;S.msg=null;S.armed=null;render();setTimeout(()=>{const f=$('#ae-name');if(f)f.focus()},0);return}
+  if(act==='peditOff'){S.pEdit=null;return render()}
   if(act==='adminOpen'&&SB.on&&S.user&&S.user.admin){S.admin=true;Promise.all([cloudParts(),cloudCat()]).then(()=>{if(S.screen==='admin')render()});return go('admin')}
   if(act==='adminBack'){S.admin=false;return go('liste')}
   if(act==='adminOut'){S.admin=false;return go('start')}

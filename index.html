@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-04.0808';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-04.1256';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2668,7 +2668,8 @@ function zlPgMiss(pl,pg){const q=x=>document.querySelector('#main '+x),bx=x=>{co
     e.pts.forEach(g=>{add(!!g.stock,'Stockwerk',()=>q('[data-erdpv="'+g.id+'"][data-f=stock]'));add(v(g.raum),'Raum',()=>q('[data-erdp="'+g.id+'"][data-f=raum]'))})}
   if(pg==='pas'){const e=erdOf(pl),nP=erdPts(e).length,ids=e.sch.map(x=>x.id);
     e.sch.forEach((x,j)=>{const c=String(x.con||''),cOk=c[0]==='P'?+c.slice(1)>=1&&+c.slice(1)<=nP:c[0]==='S'&&j>0&&ids.indexOf(+c.slice(1))>-1&&ids.indexOf(+c.slice(1))<j;add(!!x.stock,'Stockwerk',()=>q('[data-erdsv="'+x.id+'"][data-f=stock]'));add(v(x.raum),'Raum',()=>q('[data-erds="'+x.id+'"][data-f=raum]'));add(cOk,'Hängt an',()=>q('[data-erdsv="'+x.id+'"][data-f=con]'))});
-    if(penOn(pl))add(ids.includes(+e.hak),'HAK hängt an',()=>q('[data-erdkv=hak]'));add(ids.includes(+e.hv),'Hauptverteilung hängt an',()=>q('[data-erdkv=hv]'))}
+    /* Tobi 04.12.: die Knöpfe heissen data-erdkv="1" mit data-f=hak/hv (vorher falscher Selektor: Weiter tat nichts, nichts wurde markiert) */
+    if(penOn(pl))add(ids.includes(+e.hak),'HAK hängt an',()=>q('[data-erdkv="1"][data-f=hak]'));add(ids.includes(+e.hv),'Hauptverteilung hängt an',()=>q('[data-erdkv="1"][data-f=hv]'))}
   if(pg==='pat'){const e=erdOf(pl);e.tl.forEach(t=>{if(t.typ==='andere')add(v(t.name),'Name',()=>q('[data-erdt="'+t.id+'"][data-f=name]'));add(erdTOk(e,t)||(t.typ==='andere'&&!v(t.name)),'Angeschlossen an',()=>q('[data-erdtv="'+t.id+'"][data-f=con]'))})}
   if(pg==='ok')add(zlpOk(pl,'ok'),'Einspeisung bestätigen',()=>q('[data-act=zlConf]'));
   return M}
@@ -5225,7 +5226,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.goto&&S.site){const [st,lbl]=t.dataset.goto.split('|'),pl=planOf(S.site);S.hl=lbl;if(st==='smarthome'&&SH_MISS_PT[lbl]&&S.shp!==SH_MISS_PT[lbl]){S.shp=SH_MISS_PT[lbl];pl.step=st;S.missShow=st;S._hlShown=null;S._missScroll=true;render();return}pl.step=st;S.missShow=st;S._missScroll=true;render();return}
   if(act==='planNext'&&planOf(S.site).step==='stromkreise'&&S.site.art==='HV'){const s=S.site,pl=planOf(s),A=zlAct(s),i=A.findIndex(z=>z.id===zlSelId(s));if(i>0&&pl.sk.filter(r=>(r.name||'').trim()&&rowZid(s,r)===A[i].id).length>ZM_EXT_MAX){S.missShow='stromkreise';render();return}if(i>=0&&i<A.length-1){S.zlSel=A[i+1].id;S.prevSel=null;if(canEdit(s))persistSite();render();toStepTop();return}}
   if(act==='planNext'&&planOf(S.site).step==='zaehler'&&S.site.art==='HV'){const P=zaPages(S.site),zi=zaCur(S.site);if(!zaPgOk(S.site,P[zi])){S.zaMissPg=P[zi];S._missScroll=true;render();return}if(zi<P.length-1){S.zaI=zi+1;S.zaMissPg=null;if(canEdit(S.site))persistSite();render();toStepTop();return}}
-  if(act==='planNext'&&planOf(S.site).step==='zuleitung'){const pl=planOf(S.site),z=zlpCur(pl);if(z<zlpL(pl).length-1){if(!zlpOk(pl,zlpL(pl)[z][0])){S.zlMissPg=zlpL(pl)[z][0];S._missScroll=true;render();return}S.zlp=z+1;if(canEdit(S.site))persistSite();render();toStepTop();return}}
+  if(act==='planNext'&&planOf(S.site).step==='zuleitung'){const pl=planOf(S.site),z=zlpCur(pl);if(z<zlpL(pl).length-1){if(!zlpOk(pl,zlpL(pl)[z][0])){const pg=zlpL(pl)[z][0];S.zlMissPg=pg;S._missScroll=true;render();/* Tobi 04.12.: Weiter tut nie still nichts. Lässt sich kein Feld markieren, kommt der Hinweis der Seite */if(!document.querySelector('#main .missHl'))flash(zlpMsg[pg]||'Bitte zuerst alle Angaben auf dieser Seite machen.','err');return}S.zlp=z+1;if(canEdit(S.site))persistSite();render();toStepTop();return}}
   if(act==='zlConf'&&S.site&&canEdit(S.site)){const pl=planOf(S.site);if(!zlpL(pl).slice(0,-1).every(x=>zlpOk(pl,x[0])))return;pl.zlConf=zlSig(pl);pl.zlConfN=1;if(pl.nb&&S.site.plz){D.nbMap=D.nbMap||{};D.nbMap[S.site.land+':'+S.site.plz.trim()]=pl.nb}touchPlan('Einspeisung bestätigt');pl.step=stepNext(S.site,'zuleitung');S.zlp=0;if(pl.step==='zaehler'&&S.site.geb==='MFH'&&pl.zl.length<2)pl.zl.push(zlNew(S.site));persistSite();render();toStepTop();return}
   if(act==='planPrev'&&S.site.art==='HV'&&planOf(S.site).step==='zuleitung'&&zlpCur(planOf(S.site))>0){S.zlp=zlpCur(planOf(S.site))-1;render();toStepTop();return}
   if(t.dataset.zap!=null){S.zaI=+t.dataset.zap;S.zaMissPg=null;render();toStepTop();return}

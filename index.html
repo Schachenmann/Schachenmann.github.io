@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-04.1323';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-04.1324';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1889,7 +1889,7 @@ const BUS_P={
 const qs10=pl=>!!pl.qs&&qsNum(pl.qs)<=10;
 const busAlu=s=>planOf(s).gehaeuse==='alu';
 /* Tobi 02.12.: Schritt Schienen immer bei Hager-Selbstbau (Kammschienen gehen immer); Etagenschienen nur bis 10 mm² */
-const busOn=s=>{const pl=planOf(s);return /hager/i.test(pl.hersteller||'')};/* Tobi 02.12.: auch bei Schaltschrankbauer (Vorschlag), Material dann als Pauschale */
+const busOn=s=>{const pl=planOf(s);/* Tobi 04.12.: Zählerschränke (HV) ohne Schienen/Verteileransicht, wird separat neu aufgerollt */return s.art!=='HV'&&/hager/i.test(pl.hersteller||'')};/* Tobi 02.12.: auch bei Schaltschrankbauer (Vorschlag), Material dann als Pauschale */
 const busPausch=s=>busAlu(s)&&qs10(planOf(s));
 const x0Side=pl=>pl.x0Side==='r'?'r':'l';
 /* Vorschlag + Änderungen des Bedieners + elektrische Prüfung */
@@ -2051,7 +2051,7 @@ function devSVG(x,y,w,o){const TE=24;const np=Math.max(1,o.np||1),T=y+10,Hh=70;l
    Kommt VOR den Schienen, darum ohne Sammel-/Etagenschienen. Stück 1: offen von vorne (ohne Tür und Abdeckung), DIN-Hutschienen à 12 TE.
    Reihenfolge von oben: Klemmen oben, Einspeisung (Überspannungsschutz -F0, Hauptschalter -Q1), Sicherungsschienen, Klemmen unten. Smart Home folgt */
 /* Tobi 02.12.: Schritt Dispo-Bild bei Hager (UV und HV). Möglich vorerst nur UV ohne Zähler und ohne Smart Home; zuerst fragen, ob es ein Dispo braucht (pl.dsp ja/nein) */
-const dispoOn=s=>!!s&&/hager/i.test(planOf(s).hersteller||'');
+const dispoOn=s=>!!s&&s.art!=='HV'&&/hager/i.test(planOf(s).hersteller||'');
 const dispoAvail=s=>dispoOn(s)&&s.art!=='HV'&&!shSel(planOf(s));
 const dispoAct=s=>dispoAvail(s)&&planOf(s).dsp==='ja';
 const DSP_KC={L:'#a3a8ae',N:'#2f78c4',PE:'#9fd36a',R:'#a3a8ae'};
@@ -2525,7 +2525,7 @@ function skLayout0(s){
   /* Tobi 27.11.: Sicherungen mit Klemmen unten nach denen mit Klemmen oben, damit jeder Klemmblock nur oben oder nur unten ist */
   const b4=pl.big4==='u'?-1:1;list.sort((a,b)=>a.zi-b.zi||b4*((+b.pol>=3)-(+a.pol>=3))||(a.kp==='u')-(b.kp==='u')||(+b.pol)-(+a.pol)||a.i-b.i);
   /* Tobi 02.12.: Sicherungen mit N-Trenner ans Ende ihres Blocks und auf eine eigene Hutschiene, damit die anderen eine Kammschiene bekommen (nur Hager mit Schienen) */
-  const ntSep=!NTSEP_OFF&&/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein';let ntMoved=false;
+  const ntSep=!NTSEP_OFF&&s.art!=='HV'&&/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein';let ntMoved=false;
   if(ntSep){const gk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp,out=[];let i=0;while(i<list.length){let j=i;while(j<list.length&&gk(list[j])===gk(list[i]))j++;const g=list.slice(i,j),a=g.filter(r=>!needsNT(s,r)),b=g.filter(r=>needsNT(s,r));
       /* Tobi 02.12.: ab 4 FI/LS auf der Schiene lohnt sich eine Etagenschiene immer -> N-Trenner-LS darf weg; sonst nur wenn danach deutlich mehr als die Hälfte (mind. 60 %) der Sicherungen an eine Sammelschiene kann, sonst lohnt die extra Reihe nicht */const okG=a.length&&b.length&&!a.some(r=>+r.pol===3)&&a.length>=3&&(a.length>=4||a.length/g.length>=0.6);if(okG)g.forEach(r=>r._ntS=1);const ng=okG?a.concat(b):g;if(ng.some((r,k)=>r!==g[k]))ntMoved=true;out.push(...ng);i=j}list.splice(0,list.length,...out)}
   {const FM=pl.fMan||{},blk=r=>r.zi+':'+(+r.pol>=3?1:0)+r.kp;
@@ -2547,7 +2547,7 @@ function skLayout0(s){
   if(pl.relSame){rels.forEach(x=>{let rl=rails.find(q=>q.zid===x.sk.zid&&q.used+x.te<=cap);if(!rl)rl=newRail('sk',x.sk.zid);x.rail=rl.no;rl.used+=x.te;rl.items.push(x);rl.rel=true})}
   else{let rr=null;rels.forEach(x=>{if(!rr||rr.used+x.te>cap||rr.zid!==x.sk.zid)rr=newRail('rel',x.sk.zid);x.rail=rr.no;rr.used+=x.te;rr.items.push(x)})}
   /* Tobi 02.12.: N-Trenner-Sicherungen zuerst auf freie Plätze einer Relais-Schiene (links, Relais rechts) statt einer neuen Hutschiene, wenn danach mind. 60 % der Schiene an die Sammelschiene kann */
-  if(/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein'){
+  if(s.art!=='HV'&&/hager/i.test(pl.hersteller||'')&&!siemOn(pl)&&pl.ntSep!=='nein'){
     rails.filter(R=>R.kind==='sk').forEach(R=>{const nts=R.items.filter(x=>!x.sk&&x.nt),oth=R.items.filter(x=>!x.sk&&!x.nt);if(!nts.length)return;
       const onlyMoved=!oth.length&&nts.every(x=>x._ntS),worth=oth.length&&!oth.some(x=>+x.pol===3)&&!R.items.some(x=>x.sk)&&oth.length>=3&&(oth.length>=4||oth.length/(oth.length+nts.length)>=0.6);if(!onlyMoved&&!worth)return;
       const te=nts.reduce((a,x)=>a+x.te,0),T=rails.find(q=>q.kind==='rel'&&q.zid===R.zid&&q.used+te<=cap);if(!T)return;

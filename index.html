@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-08.0913';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-08.0921';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2299,6 +2299,11 @@ function dmMove(s,id,d){const M=dspManOf(s),c=M.comps.find(q=>q.id===id);if(!c)r
   else if(d==='f'){if(f<0||F<2)return false;f=(f+1)%F}
   return dmPlace(s,id,f,r,x)}
 function lwlSet(s,x,y){const pl=planOf(s),C=dspCab(s),R=(C.L&&C.L.R)||(C.v&&C.v.R)||1;pl.vtEig=pl.vtEig||{};pl.vtEig.lwlP={x:Math.max(0,Math.min(250-LWL_MM,Math.round(x/5)*5)),y:Math.max(0,Math.min(R*150-LWL_MM,Math.round(y/5)*5))}}
+/* Tobi 08.12.: Wahl «4-polige oben/unten» (Schritt Schienen) laufend gegen die Handverteilung im Dispo prüfen. Die Handverteilung wird dabei nie verändert, nur gemeldet */
+function big4Conf(s){try{const pl=planOf(s),C=dspCab(s);if(!dispoAct(s)||!dspManOn(pl,C.v))return [];const M=dspManOf(s),up=pl.big4!=='u',fu=M.comps.filter(c=>c.k==='dev'&&!c.it.sk&&c.f>=0),big=c=>(+c.it.pol||1)>=3,bad=[];
+  fu.filter(big).forEach(b=>{const sm=fu.filter(c=>!big(c)&&c.f===b.f);if(sm.some(c=>up?c.r<b.r:c.r>b.r))bad.push(b.it.f)});return bad}catch(_){return []}}
+function big4ConfMsg(s){const b=big4Conf(s);if(!b.length)return '';const up=planOf(s).big4!=='u';
+  return `<div class="msg err">Passt nicht zur Handverteilung im Dispo: ${esc(b.join(', '))} ${b.length>1?'sitzen':'sitzt'} nicht auf der ${up?'obersten':'untersten'} Sicherungsschiene, ${up?'darüber':'darunter'} sind noch kleinere Sicherungen. Die Handverteilung bleibt so, bis du sie änderst: im Schritt Verteiler-Auswahl verschieben oder hier «${up?'Unten':'Oben'}» wählen.</div>`}
 function dspManUI(p,pl,dis,bar){const C=dspCab(p),v=C.v;if(!v||!v.eig)return '';const MAN=dspManOn(pl,v),lw=v.mm&&v.lwl!=='nein',sel=S.dmSel,f1=n=>String(Math.round(n*10)/10).replace('.',','),M=MAN?dspManOf(p):null;let h='';
   const b=(d,t,l)=>`<button type="button" class="btn" data-dmmv="${d}" aria-label="${esc(l||t)}"${dis}>${t}</button>`;
   let st='';if(sel==='LWL'&&lw)st='LWL-Dose';else if(sel&&M){const c=M.comps.find(x=>x.id===sel);if(c)st=c.lbl+' ('+f1(c.te)+' TE) · '+dmRailName(M,c.f,c.r)}
@@ -2307,6 +2312,7 @@ function dspManUI(p,pl,dis,bar){const C=dspCab(p),v=C.v;if(!v||!v.eig)return '';
   h+=`<div class="legend">Komponenten von Hand verteilen</div>`;
   if(!MAN)h+=`<p class="sub">Nur beim eigenen Schrank: Einspeisung, Sicherungen, Relais und Klemmblöcke selbst auf die Schienen verteilen oder verschieben, auch wenn der Schrank eigentlich zu klein ist. Die App übernimmt zuerst ihre automatische Anordnung.</p><p><button type="button" class="btn" data-dmon="an"${dis}>Komponenten von Hand verteilen</button></p>`;
   else{h+=`<p class="sub">Im Bild ein Gerät oder einen Klemmblock antippen (wird gelb), dann auf eine Schiene tippen. Kammschienen zeichnet die App nur, solange die Sicherungen einer Hutschiene zusammen bleiben.</p>`;
+    h+=big4ConfMsg(p);
     M.over.forEach(rr=>{h+=`<div class="msg err">${esc(dmRailName(M,rr.f,rr.r))} ist zu voll: ${f1(rr.end)} von ${rr.cap} TE. Bitte Geräte auf eine andere Schiene schieben.</div>`});
     const nw=M.comps.filter(c=>c.nw);if(nw.length)h+=`<div class="msg info">Neu dazugekommen und automatisch gesetzt: ${nw.map(c=>esc(c.lbl)).join(', ')}. Bei Bedarf verschieben.</div>`;
     h+=S.dmAsk?`<div class="msg info">Alle Handpositionen löschen und wieder automatisch verteilen?<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn primary" data-dmon="aus"${dis}>Ja, automatisch</button><button type="button" class="btn" data-dmon="ask"${dis}>Nein</button></div></div>`:`<p><button type="button" class="btn link" data-dmon="ask"${dis}>Wieder automatisch verteilen</button></p>`}
@@ -2629,7 +2635,7 @@ function busBody(p,pl,dis){if(canEdit(p))pl.busSeen=true;const B=busPlan(p),tile
   <div class="legend">Etagenschienen verwenden?</div>
   ${q10?`<div class="tiles two-col">${tile('etag','ja','Ja','Schienen untereinander verbinden')}${tile('etag','nein','Nein','Verbindung über Litzenbrücken')}</div>`:`<div class="msg info">Etagenschienen sind nicht möglich: Die Zuleitung hat ${pl.qs?esc(qsTxt(pl.qs)):'?'} mm², Etagenschienen gibt es nur bis 10 mm². Die Hutschienen werden über Litzenbrücken im Zuleitungsquerschnitt verbunden. Die Phasen-/Kammschienen auf den Hutschienen bleiben.</div>`}
   <div class="legend">4-polige Sicherungen</div>
-  <div class="tiles two-col">${tile('big4','o','Oben','auf der obersten Sicherungsschiene')}${tile('big4','u','Unten','auf der untersten Sicherungsschiene')}</div>
+  <div class="tiles two-col">${tile('big4','o','Oben','auf der obersten Sicherungsschiene')}${tile('big4','u','Unten','auf der untersten Sicherungsschiene')}</div>${big4ConfMsg(p)}
   <div class="legend">Einspeisung -X0</div>
   <div class="tiles two-col">${tile('x0Side','l','Links','Etagenschienen links')}${tile('x0Side','r','Rechts','Etagenschienen rechts')}</div>
   ${shSel(planOf(p))?'<div class="sub" style="margin:6px 0">Mit Smart Home gibt es keine 2D-Verteileransicht (Stromschienen werden trotzdem gerechnet).</div>':`<div class="legend">2D-Ansicht${dispoAct(p)?' (wie Verteiler-Auswahl)':''}</div>
@@ -3840,8 +3846,8 @@ function teBox(s,pl,dis){
   ${(()=>{const ku=klUnten(s);return (ku.rails?row('Klemmen unten ('+ku.X.join(', ')+')',mmTxt(ku.mm)+' = '+ku.te+' TE → '+ku.rails+(ku.rails===1?' Hutschiene':' Hutschienen')):'')+row('Hutschienen à 12 TE',(u.rails+ku.rails)+(u.rails?' ('+u.railsSk+' Sicherungen'+(u.railsRel?', '+u.railsRel+' Relais':'')+(u.railsRes?', '+u.railsRes+' leer als Reserve':'')+(ku.rails?', '+ku.rails+' für Klemmen unten':'')+')':''),'sum')})()}
   ${(()=>{const ku=klUnten(s);return row('Platz total',tf(u.place+ku.rails*12)+' TE: '+tf(u.sichTE+u.relTE)+' TE belegt, '+tf(u.resTE)+' TE Reserve'+(u.free-u.resTE>0?', '+tf(u.free-u.resTE)+' TE zusätzlich frei':'')+(ku.rails?', '+ku.rails*12+' TE Hutschiene für Klemmen unten':''),'sum')})()}</table>
   ${dispoAct(s)?'<p class="sub">Die Mindest-Reserve stellst du im Schritt Verteiler-Auswahl ein.</p>':resRowUI(pl,dis)}
-  ${pl.gehaeuse==='alu'?'':`<label class="f" style="max-width:340px">4-polige Sicherungen
-    <select data-pl="big4"${dis}>${opt([['o','auf der obersten Sicherungsschiene'],['u','auf der untersten Sicherungsschiene']],pl.big4==='u'?'u':'o')}</select></label>
+  ${pl.gehaeuse==='alu'?'':`${busOn(s)?'':`<label class="f" style="max-width:340px">4-polige Sicherungen
+    <select data-pl="big4"${dis}>${opt([['o','auf der obersten Sicherungsschiene'],['u','auf der untersten Sicherungsschiene']],pl.big4==='u'?'u':'o')}</select></label>`}
   <label class="chk"><input type="checkbox" data-ex="relSame" ${pl.relSame?'checked':''}${dis}> Relais mit auf die Sicherungsschienen setzen, wenn Platz ist</label>
   ${pl.relSame?`<div class="msg err">Relais neben Sicherungen: ${hgr?'bei Hager so keine Phasenschiene möglich.':'Phasenschiene beim Hersteller prüfen.'}</div>`:'<p class="sub">Relais bekommen eine eigene Schiene, auch wenn auf der Sicherungsschiene noch Platz wäre (Reserve für später).</p>'}`}
   ${det('x0','Klemmen Zuleitung -X0 (Breite und Preis)',(()=>{const z=klZul(s);return `${z?`<table class="te">${z.it.map(x=>row(x.n+'× '+x.art+(x.miss?' <b style="color:#b00">noch nicht eingefügt</b>':' <span class="sub">('+x.nr+')</span>'),(x.mm*x.n).toFixed(1).replace('.',',')+' mm · '+(x.miss?'Preis fehlt':chf(x.net*x.n)+' CHF'))).join('')}${row('Zuleitungsblock -X0',z.mm.toFixed(1).replace('.',',')+' mm · netto '+chf(z.net)+' / brutto '+chf(z.bru)+' CHF','sum')}</table>`:`<p class="sub">Zuleitungsklemmen für ${pl.qs?qsTxt(pl.qs)+' mm²':'diesen Querschnitt'} folgen.</p>`}`})())}

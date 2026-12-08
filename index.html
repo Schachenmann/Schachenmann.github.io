@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-08.0809';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-08.0814';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -4484,9 +4484,9 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     const geo=it=>{if(it.sk){const x0=xs0+it.slot*cw;return {x0,w:cw,c:x0+33,xs:it.cond.map(cn=>x0+rx(cn))}}const x0=xs0+it.slot*cw,w=cw*(it.rel&&it.rel.length?1:(it.span||1)),n=it.cond.length,dx=14,bw=(n-1)*dx,c=(it.span||1)>1&&!(it.rel&&it.rel.length)?Math.max(x0+cw-bw/2-12,x0+62+bw/2):x0+cw-bw/2-12;/* Tobi 24.11.: breite Raum-Sicherung nie in die Nachbarspalte */return {x0,w,c,xs:it.cond.map((_,k)=>c+(k-(n-1)/2)*dx)}};
     let G,nmBot=0;const nK=noKl(s);const foot=(it,g)=>{
       if(nK)it.cond.forEach((cn,k)=>T(g.xs[k],yK+12,cn,'tk5','middle'));
-      else it.cond.forEach((cn,k)=>{const x=g.xs[k];o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(it.knum?it.knum[k]:it.kl+k),'tk','middle');T(x,yK+22,cn,'tk5','middle')});
+      else if(!(it.sk&&it.sk._sp&&(it.sk._sp.G[it.gi]||{}).ordMan))it.cond.forEach((cn,k)=>{const x=g.xs[k];o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(it.knum?it.knum[k]:it.kl+k),'tk','middle');T(x,yK+22,cn,'tk5','middle')});
       /* Reserveklemmen für überzählige Adern */
-      if(!nK)for(let q=0;q<(it.res||0);q++){const lx=g.xs[g.xs.length-1],st=it.sk?12:Math.max(10,(g.xs[1]-g.xs[0])||10),x=lx+st*(q+1),nr=it.rnum?it.rnum[q]:it.kl+it.cond.length+q;o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(nr),'tk','middle');T(x,yK+22,'Res','tk5','middle')}
+      if(!nK&&!(it.sk&&it.sk._sp&&(it.sk._sp.G[it.gi]||{}).ordMan))for(let q=0;q<(it.res||0);q++){const lx=g.xs[g.xs.length-1],st=it.sk?12:Math.max(10,(g.xs[1]-g.xs[0])||10),x=lx+st*(q+1),nr=it.rnum?it.rnum[q]:it.kl+it.cond.length+q;o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(nr),'tk','middle');T(x,yK+22,'Res','tk5','middle')}
       if(it.sk&&!it.gFirst)return;
       let gw=g.w,gc=g.c;if(it.sk){const grp=it.sk.rel.filter(x=>x.gi===it.gi&&G.has(x)),lg=G.get(grp[grp.length-1]);gw=lg.x0+lg.w-g.x0;gc=(g.xs[0]+lg.xs[lg.xs.length-1])/2}
       for(let m=0;m<3;m++)L(gc-7,yK+35+m*3,gc+7,yK+30+m*3,'w');
@@ -4510,20 +4510,25 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
         const par=it.sk,grp=par.rel.filter(x=>G.has(x)),first=it.k===0,yJL=352,yJN=364,yb0=382,yb1=470;
         const xT=x0+rx('T'),xLA=x0+rx('LA');
         const dot=(x,y)=>o.push(`<circle cx="${x}" cy="${y}" r="2" fill="#111"/>`);
+        /* Tobi 08.12.: Klemmenbelegung von Hand -> Klemmen der Gruppe zeichnerisch in aufsteigender Reihenfolge. Jeder Draht läuft senkrecht bis zu einer eigenen Querbahn knapp über den Klemmen und dann zu seiner Klemme */
+        const MG=par._sp.G[it.gi],man=!!(MG&&MG.ordMan&&!nK),lastI0=par.rel[par.rel.length-1],dgP=!!(lastI0.dgrp&&lastI0.dgrp.length);
+        const MR=man?(()=>{const its=grp.filter(x=>x.gi===it.gi),gx0=G.get(its[0]).x0,lg=G.get(its[its.length-1]),gW=lg.x0+cw-gx0,n2=MG.ord.length,st=Math.min(16,(gW-24)/Math.max(1,n2-1)),xs=MG.ord.map((_,i)=>gx0+10+i*st),wt=MG.ord.filter(t=>t!=='R'),top=dgP?yK-24:yK-46,sp=Math.min(5,(yK-8-top)/Math.max(1,wt.length-1));return {xs,top,ly:t=>top+wt.indexOf(t)*sp}})():null;
+        const YE=t=>man?MR.ly(t):yK,RT=(t,sx,cl)=>{if(!man)return;const i=MG.ord.indexOf(t),tx=MR.xs[i],y=MR.ly(t);L(sx,y,tx,y,cl);L(tx,y,tx,yK,cl)};
+        if(man&&it.gFirst){const txt=MG.ordTxt();MG.ord.forEach((t,i)=>{const x=MR.xs[i];o.push(`<circle class="term" cx="${x}" cy="${yK+3.4}" r="3.4"/>`);T(x,yK+15,String(MG.kl+i),'tk','middle');T(x,yK+22,txt[i],'tk5','middle')})}
         /* Abgriff L bzw. N je Gerät: Relais L am Kontakt (56), N an der Spule (44); Drehschalter 1-polig nur L (56); 2-polig L (44) und N (56) */
         const tapL=x=>x.t==='DS2'?44:56,tapN=x=>x.t==='DS1'?null:x.t==='DS2'?56:44;
         const xLe=Math.max(...grp.map(x=>G.get(x).x0+tapL(x))),nG2=grp.filter(x=>tapN(x)!=null),xNe=nG2.length?Math.max(...nG2.map(x=>G.get(x).x0+tapN(x))):null;
         if(first){const xPE=x0+rx('PE'),xL=x0+rx('L'),xN=x0+rx('N');
-          dot(xL,yF);dot(xN,yF+8);L(xL,yF,xL,yK,'w');L(xN,yF+8,xN,yK,'wn');
+          dot(xL,yF);dot(xN,yF+8);L(xL,yF,xL,YE('L'),'w');L(xN,yF+8,xN,YE('N'),'wn');RT('L',xL,'w');RT('N',xN,'wn');
           dot(xL,yJL);L(xL,yJL,xLe,yJL,'w');if(xNe!=null){dot(xN,yJN);L(xN,yJN,xNe,yJN,'wn')}
-          dot(xPE,busY.PE);L(xPE,busY.PE,xPE,yK,'wpe');
+          dot(xPE,busY.PE);L(xPE,busY.PE,xPE,YE('PE'),'wpe');RT('PE',xPE,'wpe');
           /* Tobi 08.12.: mehrere Drehschalter hinter einer Sicherung: L per Litze gebrückt */
           if(grp.filter(x=>isDS(x.t)).length&&grp.length>1)T(x0+rx('L')+4,yJL-4,'Litze gebrückt','tk5')}
         /* Tobi 1.12.: weiteres Kabel (getrennte Kabel): eigener Klemmensatz L N PE, L und N vom Kabel davor gebrückt (2 Kabel Zwillingshülse, ab 3 Drahtbrücke) */
         if(it.gFirst&&!first){const sp=par._sp,pv=par.rel.find(x=>x.gi===it.gi-1&&x.gFirst),gp=pv&&G.get(pv),xPE=x0+rx('PE'),xL=x0+rx('L'),xN=x0+rx('N'),yBL=480,yBN=488,nG=sp.G.length;
           const xa=gp?gp.x0+rx('L'):x0-4,xb=gp?gp.x0+rx('N'):x0-4;if(gp){dot(xa,yBL);dot(xb,yBN)}
-          L(xa,yBL,xL,yBL,'w');L(xb,yBN,xN,yBN,'wn');if(it.gi<nG-1){dot(xL,yBL);dot(xN,yBN)}L(xL,yBL,xL,yK,'w');L(xN,yBN,xN,yK,'wn');
-          dot(xPE,busY.PE);L(xPE,busY.PE,xPE,yK,'wpe');
+          L(xa,yBL,xL,yBL,'w');L(xb,yBN,xN,yBN,'wn');if(it.gi<nG-1){dot(xL,yBL);dot(xN,yBN)}L(xL,yBL,xL,YE('L'),'w');L(xN,yBN,xN,YE('N'),'wn');RT('L',xL,'w');RT('N',xN,'wn');
+          dot(xPE,busY.PE);L(xPE,busY.PE,xPE,YE('PE'),'wpe');RT('PE',xPE,'wpe');
           const gk=sp.G[it.gi-1],tx2=nG===2?'L/N Zwillingshülse an '+par.f:'L/N Drahtbrücke von '+(par.X||'-X1')+':'+gk.numL+'/'+gk.numN;
           {/* mit Kabeln direkt ab Sicherung laufen unten Querlinien: Vermerk kürzer und darüber, nie über Linien */const lst=par.rel[par.rel.length-1],dg=lst.dgrp&&lst.dgrp.length,tx3=dg?(nG===2?'L/N Zw.-Hülse an '+par.f:'L/N Brücke '+(par.X||'-X1')+':'+gk.numL+'/'+gk.numN):tx2;
             o.push(`<text class="tk5"${dg?' style="font-size:4.6px"':''} transform="translate(${x0+4} ${dg?yK-46:yK-8}) rotate(-90)">${esc(tx3)}</text>`)}}
@@ -4533,8 +4538,8 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
         if(isDS(it.t)){/* Drehschalter (Kraus & Naimer): Schliesser 1-2 (L), beim 2-poligen 3-4 (N), Handbetätigung durch Drehen */
           const C=it.t==='DS2'?[[xT,yJL,'w','1','2'],[xLA,yJN,'wn','3','4']]:[[xLA,yJL,'w','1','2']],xa=xT-6;
           o.push(`<rect class="bxr" x="${xT-10}" y="${yb0-4}" width="${xLA-xT+18}" height="${yb1-yb0+8}"/>`);
-          C.forEach(([x,yj,cl,t1,t2])=>{L(x,yj,x,yb0+4,cl);o.push(`<circle class="term" cx="${x}" cy="${yb0+4}" r="2.6"/>`);o.push(`<circle class="term" cx="${x}" cy="${yb1-4}" r="2.6"/>`);T(x+3.5,yb0,t1,'tk','start');T(x+3.5,yb1+5,t2,'tk','start');
-            L(x,yb0+6.6,x,yb0+20,cl);L(x,yb1-22,x+8,yb0+22,cl);L(x,yb1-22,x,yb1-6.6,cl);L(x,yb1-1.4,x,yK,cl==='wn'?'wn':'wc')});
+          C.forEach(([x,yj,cl,t1,t2],ci)=>{L(x,yj,x,yb0+4,cl);o.push(`<circle class="term" cx="${x}" cy="${yb0+4}" r="2.6"/>`);o.push(`<circle class="term" cx="${x}" cy="${yb1-4}" r="2.6"/>`);T(x+3.5,yb0,t1,'tk','start');T(x+3.5,yb1+5,t2,'tk','start');
+            L(x,yb0+6.6,x,yb0+20,cl);L(x,yb1-22,x+8,yb0+22,cl);L(x,yb1-22,x,yb1-6.6,cl);{const tk='d'+it.k+':'+ci,c2=cl==='wn'?'wn':'wc';L(x,yb1-1.4,x,YE(tk),c2);RT(tk,x,c2)}});
           /* Wirklinie bis zum Drehantrieb links */
           L(xa+4,yb0+34,C[C.length-1][0]+5,yb0+34,'cp');o.push(`<path d="M${xa-1} ${yb0+40} v-4 h3 v-4 h-3 v-4" fill="none" stroke="#111" stroke-width=".9"/>`);L(xa+2,yb0+34,xa+4,yb0+34,'w')}
         else{
@@ -4545,11 +4550,11 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
         L(xT,yb0+6.6,xT,yb0+20,'wn');L(xT,yb0+48,xT,yb1-6.6,'w');
         L(xLA,yb0+6.6,xLA,yb0+20,'w');L(xLA,yb1-22,xLA+8,yb0+22,'w');L(xLA,yb1-22,xLA,yb1-6.6,'w');
         L(xT+5,yb0+34,xLA+4,yb0+34,'cp');
-        L(xT,yb1-1.4,xT,yK,'wc');L(xLA,yb1-1.4,xLA,yK,'wc')}
+        {const t0='d'+it.k+':0',t1='d'+it.k+':1';L(xT,yb1-1.4,xT,YE(t0),'wc');RT(t0,xT,'wc');L(xLA,yb1-1.4,xLA,YE(t1),'wc');RT(t1,xLA,'wc')}}
         /* Bezeichnung rechts neben dem Gerät */
         const lx=xLA+12;T(lx,yb0+12,it.K,'tb');relInfo(it.t)[4].forEach((t,m)=>T(lx,yb0+24+m*9,t,'trel'));
         /* Tobi 08.12.: Name des Abgangs (was geschaltet wird) senkrecht rechts neben dem Abgangsdraht, zwischen Gerät und Klemmen, nie über Linien */
-        if(it.nm){const lastI=par.rel[par.rel.length-1],y0=(lastI.dgrp&&lastI.dgrp.length)?yK-48:yK-8,y1=busY.PE+8,len=y0-y1,room=CWS-56-8;let fs=5.5,ln=wrapTxt(it.nm,Math.max(6,Math.floor(len/(fs*.56))));while(ln.length*(fs+1.2)>room&&fs>3.6){fs-=.4;ln=wrapTxt(it.nm,Math.max(6,Math.floor(len/(fs*.56))))}
+        if(it.nm){const lastI=par.rel[par.rel.length-1],y0=man?Math.min(MR.top-6,(lastI.dgrp&&lastI.dgrp.length)?yK-48:yK-8):(lastI.dgrp&&lastI.dgrp.length)?yK-48:yK-8,y1=busY.PE+8,len=y0-y1,room=CWS-56-8;let fs=5.5,ln=wrapTxt(it.nm,Math.max(6,Math.floor(len/(fs*.56))));while(ln.length*(fs+1.2)>room&&fs>3.6){fs-=.4;ln=wrapTxt(it.nm,Math.max(6,Math.floor(len/(fs*.56))))}
           ln.forEach((t,m)=>o.push(`<text class="tk5" style="font-size:${fs.toFixed(1)}px;fill:#111" transform="translate(${xLA+4+fs+m*(fs+1.2)} ${y0}) rotate(-90)">${esc(t)}</text>`))}
         if(isLast&&it.xgrp&&it.xgrp.length){const src=[];grp.forEach(x=>{const gx=G.get(x);(x.cond||[]).forEach(cn=>src.push(gx.x0+rx(cn)))});const N=par.abgN;
           it.xgrp.forEach((gp,qi)=>{const bx=x0+par.gsp.slice(0,qi+1).reduce((a,b)=>a+b,0)*cw,xs2=gp.cond.map((_,i)=>bx+10+i*11);

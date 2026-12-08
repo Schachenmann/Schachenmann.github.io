@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-08.0921';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-08.0924';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -4005,7 +4005,10 @@ function legOpt(s){const pl=planOf(s),o=canEdit(s)?(pl.leg||{}):Object.assign({}
 /* Daten: Gruppen (HV pro Zähler) mit Zeilen Nr / Stromkreis / Schutzgerät / Pole / Kabel */
 function legData(s){const pl=planOf(s),hv=s.art==='HV',L=skLayout(s),act=zlAct(s),lox=loxOn(pl);
   const dev=r=>[r.typ==='LS'?'LS':r.typ==='FILS'?'FI/LS':'',(r.char||'')+(r.amp?r.amp+' A':''),r.typ==='FILS'?'30 mA':''].filter(Boolean).join(' ')||'offen';
-  const row=r=>({f:r.f||'',n:String(r.name||'').trim()||'ohne Bezeichnung',d:dev(r),p:r.pol?String(r.pol):'',k:r.adern&&r.qs?r.adern+'×'+qsTxt(r.qs):''});
+  /* Tobi 08.12.: Legende zeigt genau die geplanten Kabel (Relais/Drehschalter-Kabel inkl. von Hand gewählter Adern, direkte Kabel, mehrere Abgänge) */
+  const kab=r=>{let C=[];if(r.rel&&r.rel.length){const sp=r._sp||relSplit(r);C=sp.G.map(g=>[g.cab,g.qs]).concat((sp.shared?[sp.shared]:[]).concat(sp.D).map(c=>[c.cab,c.qs]))}else if(Array.isArray(r.grp)&&r.grp.length)C=r.grp.flatMap(g=>(g.cabs||[]).map(c=>[c.adern||g.adern,c.qs||g.qs]));else C=[[r.adern,r.qs]];
+    C=C.filter(([a,q])=>a&&q);const m=new Map();C.forEach(([a,q])=>{const t=a+'×'+qsTxt(q);m.set(t,(m.get(t)||0)+1)});return [...m].map(([t,n])=>(n>1?n+' × ':'')+t).join(' + ')};
+  const row=r=>({f:r.f||'',n:String(r.name||'').trim()||'ohne Bezeichnung',d:dev(r),p:r.pol?String(r.pol):'',k:kab(r)});
   const zs=hv&&pl.zs==='ja'&&!zExt(pl)&&act.length,G=(zs?act:[null]).map(z=>{const k=z?pl.zl.indexOf(z):-1;
     return {t:z?'-P'+(k+1)+' '+(zlNm(z)||zlLbl(s,k))+(zStkTxt(z)?' · '+zStkTxt(z):''):'',sub:z&&z.bez?'Bezügersicherung -F0'+(k+1)+' · '+bezL1(z):'',rows:L.list.filter(r=>!z||String(r.zid)===String(z.id)).map(row)}});
   if(lox){const fmax=Math.max(0,...L.list.map(r=>+String(r.f||'').replace(/\D/g,'')||0)),ps=loxPs(pl),R=[];

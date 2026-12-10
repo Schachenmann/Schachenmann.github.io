@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-10.0624';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-10.0648';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -1738,8 +1738,12 @@ const relNm=(r,k)=>String(((r&&r.relNm)||[])[k]||'').trim();
 const relKind=r=>{const R=r.relais||[],d=R.filter(isDS).length;return d===R.length?(d>1?'die '+d+' Drehschalter':'den Drehschalter'):d?'die '+R.length+' Geräte':(R.length>1?'die '+R.length+' Relais':'das Relais')};
 /* Tobi 04.12.: Sicherungen und Relais, Schütze oder andere Steuergeräte auf derselben Hutschiene so weit wie möglich auseinander: Sicherungen links, Steuergeräte rechtsbündig, freier Platz dazwischen.
    Rückgabe: Lage jedes Geräts in TE ab links (xs) und der freie Bereich [von, bis]. Ohne Mischung wie bisher bündig links, bzw. rechts bei al='r' (Etagenschienen-Zickzack) */
+/* Teilungsstelle für al='s': kleinster Rest rechts, der den Arm füllt (4 TE bzw. 6 TE), links muss ebenfalls ein Arm Platz haben. 0 = nicht möglich */
+function railSplit(its){const te=x=>x.te||1;if(!its.length||its.some(x=>x.sk||x.nt))return 0;const arm=its.every(x=>+x.pol>=3)?4:6;let r=0;for(let i=its.length-1;i>0;i--){r+=te(its[i]);if(r>=arm){const l=its.slice(0,i).reduce((n,x)=>n+te(x),0);return l>=arm?i:0}}return 0}
 function railPos(rl,al){const its=rl.items||[],te=x=>x.te||1,used=its.reduce((a,x)=>a+te(x),0),xs=[];
   if(used<RAIL_TE&&its.some(x=>x.sk)&&its.some(x=>!x.sk)){let a=0,b=RAIL_TE-its.filter(x=>x.sk).reduce((n,x)=>n+te(x),0);const c0=b;its.forEach((x,i)=>{if(x.sk){xs[i]=b;b+=te(x)}else{xs[i]=a;a+=te(x)}});return {xs,free:[a,c0],mix:true}}
+  /* Tobi 10.12.: al='s' = geteilt: die letzten Sicherungen ganz rechts, der Rest links, damit Etagenschienen links UND rechts greifen (4-polig: 1 Gerät, 2-polig: 6 TE am Rand) */
+  if(al==='s'&&used<RAIL_TE){const sp=railSplit(its);if(sp>0){let a=0,b=RAIL_TE-its.slice(sp).reduce((n,x)=>n+te(x),0);const c0=b;its.forEach((x,i)=>{if(i<sp){xs[i]=a;a+=te(x)}else{xs[i]=b;b+=te(x)}});return {xs,free:[a,c0],mix:false,split:true}}}
   const off=al==='r'?Math.max(0,RAIL_TE-used):0;let a=off;its.forEach((x,i)=>{xs[i]=a;a+=te(x)});return {xs,free:off?[0,off]:[used,RAIL_TE],mix:false}}
 /* Mehrere Relais an einer Sicherung: ein Kabel, L und N gebrückt. Adern = PE L N + je Relais Taster und Lampe */
 /* FE0 1,5 mm² im CH-Handel: 2,3,4,5,6,7,8,10,12,16,21,27 Adern (kein 9×). Überzählige Adern bekommen Reserveklemmen. */
@@ -1909,7 +1913,7 @@ const BUS_P={
   S416:{nr:'804 998 214',art:'Kammschiene KDN480A Gabel 16 mm² 4P L1L2L3N 80 A (12 Geräte)',kurz:'KDN480A',net:15.15,bru:27.55},
   S2:{nr:'805 998 074',art:'Kammschiene KDS563A Gabel 10 mm² 6× L1N-L2N-L3N',kurz:'KDS563A',net:12.16,bru:22.10},
   E44:{nr:'805 998 304',art:'Etagenschiene KCF663S L/R 4P zu 4P',kurz:'KCF663S',net:21.70,bru:39.45},
-  E444:{nr:'805 998 324',art:'Etagenschiene KCF668S L/R 4P 3 Reihen',kurz:'KCF668S',net:27.89,bru:50.70},
+  E444:{nr:'805 998 324',art:'Etagenschiene KCF668S L/R 4P 3 Reihen L1L2L3N zu L1L2L3N 63 A',kurz:'KCF668S',net:27.89,bru:50.70},
   E42l:{nr:'805 998 354',art:'Etagenschiene KCF863L links 4P zu 2P',kurz:'KCF863L',net:21.70,bru:39.45},
   E42r:{nr:'805 998 334',art:'Etagenschiene rechts 4P zu 2P',kurz:'rechts 4P→2P',net:21.70,bru:39.45},
   E24l:{nr:'805 998 344',art:'Etagenschiene KCF963L links 2P zu 4P',kurz:'KCF963L',net:21.70,bru:39.45},
@@ -1942,11 +1946,13 @@ function busPlan(s,L,fresh,noFix){
   rails.forEach(r=>{if(r.part&&ov.off[r.no]){r.on=false;r.cut=true;msgs.push({e:1,t:'Hutschiene '+r.no+': Sammelschiene entfernt. Die Sicherungen müssen einzeln verdrahtet werden.'})}
     if(r.why==='3-polige ohne N-Trenner: keine passende Kammschiene')msgs.push({e:1,t:'Hutschiene '+r.no+': 3-polige Sicherungen ohne N-Trenner passen nicht auf die 4-polige Kammschiene. Einzeln verdrahten.'})});
   /* Etagenschienen zwischen zwei benachbarten Hager-Schienen derselben Einspeisung */
-  const hg=r=>r&&r.on&&(r.typ==='4P'||r.typ==='2P'),ets=[];
+  const hg=r=>r&&r.on&&(r.typ==='4P'||r.typ==='2P');let ets=[];
   for(let i=0;i+1<rails.length;i++){const a=rails[i],b=rails[i+1];if(!hg(a)||!hg(b)||a.zid!==b.zid)continue;
     const k=(a.typ==='4P'?'4':'2')+(b.typ==='4P'?'4':'2'),part=null;    ets.push({a:a.no,b:b.no,k,part,on:etOn&&!ov.et[a.no],cut:etOn&&!!ov.et[a.no]})}
-  /* drei 4-polige Schienen untereinander: eine KCF668S statt zwei KCF663S */
-  for(let i=0;i+1<ets.length;i++){const x=ets[i],y=ets[i+1];if(x.on&&y.on&&x.k==='44'&&y.k==='44'&&x.b===y.a&&!x.m&&!osd[x.a]&&!osd[y.a]){x.k='444';x.b=y.b;x.m=true;ets.splice(i+1,1)}}
+  /* drei 4-polige Schienen untereinander: eine KCF668S (805 998 324, L/R, 3 Reihen) statt zwei KCF663S. Tobi 10.12.: nur wenn sie wirklich passt (gleiches Feld, auf allen drei Schienen eine 4-polige am Rand),
+     sonst probiert die App die zweireihigen Etagenschienen. Gewählt wird die Variante mit den meisten verbundenen Schienen */
+  const ets0=ets.map(e=>({...e})),mp=[];for(let i=0;i+1<ets0.length;i++){const x=ets0[i],y=ets0[i+1];if(x.on&&y.on&&x.k==='44'&&y.k==='44'&&x.b===y.a&&!osd[x.a]&&!osd[y.a])mp.push(i)}
+  const mkEts=mm=>{const L2=ets0.map(e=>({...e}));let used=new Set();mp.forEach((i,j)=>{if(!(mm>>j&1)||used.has(i)||used.has(i+1))return;used.add(i);used.add(i+1);L2[i].k='444';L2[i].b=L2[i+1].b;L2[i].m=true;L2[i+1].drop=true});return L2.filter(e=>!e.drop)};
   /* Seiten: X0 links -> erste Etagenschiene rechts (links bleibt frei zum Einspeisen), danach immer abwechselnd. Pro Seite einer Hutschiene nur eine Etagenschiene */
   const x0u=(pl.klPos||{})['-X0']==='u',adj=(p,e)=>p&&(x0u?p.a===e.b:p.b===e.a),shr=e=>x0u?e.b:e.a;
   /* Etagenschiene greift in die Geräte am Rand: links mind. ET_MIN zweipolige bzw. 1 vierpolige ab links, rechts muss die Reihe bis rechts voll sein. Sonst automatisch Litzenbrücke */
@@ -1968,7 +1974,7 @@ function busPlan(s,L,fresh,noFix){
     if(c.bare||c.typ)f.push('Einspeiseblock -X0 auf die andere Seite setzen');f.push('mit Litzen direkt auf die Sicherungen fahren');return f.map((x,i)=>String.fromCharCode(97+i)+') '+x).join(', ')};
   const hgs=rails.filter(r=>r.on&&(r.typ==='4P'||r.typ==='2P')),x0r=x0u?hgs[hgs.length-1]:hgs[0];
   /* Sicherungen dürfen links- oder rechtsbündig sitzen (Tobi: Zickzack). Die App probiert die Ausrichtung der nicht vollen Schienen durch und nimmt die mit den meisten Etagenschienen */
-  const base=ets.map(e=>({on:e.on})),runSides=()=>{const lm=[];ets.forEach((e,k)=>{e.on=base[k].on;delete e.blk;delete e.why;e.cat={}});
+  let base=[];const runSides=()=>{const lm=[];ets.forEach((e,k)=>{e.on=base[k].on;delete e.blk;delete e.why;e.cat={}});
     let pe=null,pa=null;(x0u?[...ets].reverse():ets).forEach(e=>{/* Tobi 02.12.: erste Etagenschiene einer Kette Seite frei (Vorschlag Gegenseite von -X0), danach abwechselnd */
       const ad=adj(pe,e);e.exp=ad?opp(pe.side):opp(side);e.side=osd[e.a]?opp(e.exp):e.exp;if(!ad)e.exp=e.side;e.part=e.k==='44'?'E44':e.k==='444'?'E444':'E'+e.k+e.side;
     if(e.on){let why=etBad(e);
@@ -1977,11 +1983,17 @@ function busPlan(s,L,fresh,noFix){
       if(why.length){e.on=false;e.blk=true;e.why=why}}
     if(e.on){if(e.side!==e.exp)lm.push({e:1,t:'Fehler: Etagenschiene Hutschiene '+e.a+'–'+e.b+' ist '+sdT(e.side)+', muss '+sdT(e.exp)+' sein (Etagenschienen untereinander immer abwechselnd links und rechts).'});
       if(adj(pa,e)&&pa.side===e.side)lm.push({e:1,t:'Fehler: Hutschiene '+shr(e)+' hat '+sdT(e.side)+' zwei Etagenschienen. Pro Seite geht nur eine.'});pe=e;pa=e}else{pe=null;pa=null}});return lm};
-  const setAl=(r,al)=>{r.al=al;const u=Math.min(RAIL_TE,Math.ceil(r.used-1e-9));/* Tobi 02.12.: N-Trenner 0,5 TE -> used kann krumm sein (Fehler «Array length») */r.occ=al==='r'?[...Array(RAIL_TE-u).fill(null),...r.occL.slice(0,u)]:r.occL.slice()};
-  const cand=rails.filter(r=>(r.typ==='2P'||r.typ==='4P')&&r.on&&r.used>0&&r.used<RAIL_TE&&ets.some(e=>e.on&&r.no>=e.a&&r.no<=e.b)).slice(0,10);
-  let best=null;for(let m=0;m<(1<<cand.length);m++){cand.forEach((r,k)=>setAl(r,m>>k&1?'r':'l'));const lm=runSides(),sc=ets.filter(e=>e.on).length*100-lm.length*10-cand.filter(r=>r.al==='r').length;if(!best||sc>best.sc)best={sc,m}}
-  cand.forEach((r,k)=>setAl(r,best.m>>k&1?'r':'l'));msgs.push(...runSides());
+  const setAl=(r,al)=>{r.al=al;if(al==='s'){const rl=L.rails[r.no-1],rp=railPos(rl,'s');r.occ=Array(RAIL_TE).fill(null);rl.items.forEach((x,i)=>{const t=x.sk?'rel':x.nt?'nt':x.siem?'siem':+x.pol>=3?'b4':'b2';for(let k=0;k<(x.te||1);k++)r.occ[Math.floor(rp.xs[i])+k]=t});return}const u=Math.min(RAIL_TE,Math.ceil(r.used-1e-9));/* Tobi 02.12.: N-Trenner 0,5 TE -> used kann krumm sein (Fehler «Array length») */r.occ=al==='r'?[...Array(RAIL_TE-u).fill(null),...r.occL.slice(0,u)]:r.occL.slice()};
+  /* Tobi 10.12.: Varianten (KCF668S ja/nein) x Ausrichtung durchprobieren. Wertung: verbundene Schienen zuerst, dann wenige Fehler, dann KCF668S (ein Teil statt zwei) */
+  let best=null;const nV=mp.length?Math.min(1<<mp.length,64):1;
+  for(let mm=nV-1;mm>=0;mm--){ets=mkEts(mm);base=ets.map(e=>({on:e.on}));
+    const cand=rails.filter(r=>(r.typ==='2P'||r.typ==='4P')&&r.on&&r.used>0&&r.used<RAIL_TE&&ets.some(e=>e.on&&r.no>=e.a&&r.no<=e.b)).slice(0,6);
+    const opt=cand.map(r=>railSplit(L.rails[r.no-1].items||[])?['l','r','s']:['l','r']),nC=opt.reduce((a,o)=>a*o.length,1);
+    for(let m=0;m<nC;m++){rails.forEach(r=>{if(r.occL)setAl(r,'l')});const ch=[];let q=m;cand.forEach((r,k)=>{const o=opt[k];ch.push(o[q%o.length]);q=Math.floor(q/o.length);setAl(r,ch[k])});const lm=runSides(),on=ets.filter(e=>e.on),sc=on.reduce((a,e)=>a+(e.b-e.a),0)*1000-lm.length*10+on.filter(e=>e.k==='444').length*5-cand.filter(r=>r.al==='r').length-cand.filter(r=>r.al==='s').length*2;if(!best||sc>best.sc)best={sc,ch,mm,cand}}}
+  ets=mkEts(best.mm);base=ets.map(e=>({on:e.on}));rails.forEach(r=>{if(r.occL)setAl(r,'l')});
+  best.cand.forEach((r,k)=>setAl(r,best.ch[k]));msgs.push(...runSides());
   rails.filter(r=>r.al==='r').forEach(r=>msgs.push({e:0,t:'Hutschiene '+r.no+': Sicherungen nach rechts geschoben, damit die Etagenschienen im Zickzack passen.'}));
+  rails.filter(r=>r.al==='s').forEach(r=>msgs.push({e:0,t:'Hutschiene '+r.no+': '+(r.typ==='4P'?'letzte Sicherung':'letzte Sicherungen')+' ganz nach rechts gesetzt, damit links UND rechts eine Etagenschiene greift (Lücke in der Mitte mit Berührungsschutzkappen).'}));
   const lz='Litzenbrücke '+(pl.qs?qsTxt(pl.qs)+' mm²':'(Querschnitt Zuleitung)');
   const nOn=ets.filter(e=>e.on).length;
   ets.filter(e=>e.blk).forEach(e=>{const ok=(ov.lz||{})[e.a];if(ok){msgs.push({e:0,t:'Hutschiene '+e.a+'–'+e.b+': '+lz+' statt Etagenschiene (so übernommen).'});return}
@@ -2357,7 +2369,7 @@ function dispoSVG(s,raw,bus,ui){
   /* Geräte: Feld für Feld von oben nach unten (bei -X0 rechts von rechts nach links) */
   if(!MAN)dev.forEach((rl,i)=>{const sl=dslot[i];if(!sl)return;const S2={x:fx(sl.f),y:ry(sl.r)},x0=S2.x+m,yy=S2.y;out.push(din(S2.x+6,S2.x+FW-6,yy));
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0),off=rev?12-u:0;let x=x0+off*TE;D.ein.forEach(e=>{out.push(devH(x,yy,e.te*TE,{np:e.np,top:e.f,bot:e.bot,spd:e.spd,hs:e.hs,typ:e.typ}));x+=e.te*TE});out.push(rev?free(x0,0,Math.floor(off),yy):free(x0,u,12,yy));out.push(tag(x0,yy,'Einspeisung'));return}
-    const br=BP&&BP.rails[rl.no-1],rp=railPos(rl,br&&br.al),off=!rp.mix&&br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,b:x0,used:rl.used,al:br&&br.al,w:rl.used*TE,teeth:[]};rl.items.forEach((it,ii)=>{out.push(drawIt(it,x0+rp.xs[ii]*TE,yy,gq.teeth))});out.push(free(x0,rp.free[0],rp.free[1],yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
+    const br=BP&&BP.rails[rl.no-1],rp=railPos(rl,br&&br.al),off=!rp.mix&&br&&br.al==='r'?(12-rl.used)*TE:0,gq=G[rl.no]={x:S2.x,yy,f:sl.f,x0:x0+off,b:x0,used:rl.used,al:br&&br.al,fr0:rp.free,w:rl.used*TE,teeth:[]};rl.items.forEach((it,ii)=>{out.push(drawIt(it,x0+rp.xs[ii]*TE,yy,gq.teeth))});out.push(free(x0,rp.free[0],rp.free[1],yy));out.push(tag(x0,yy,'Hutschiene '+rl.no+(rl.kind==='res'?' · Reserve':rl.kind==='rel'?' · Relais':'')))});
   /* Tobi 08.12.: nur eigener Schrank: Komponenten von Hand verteilt (pl.dspMan). Jede Schiene im Schrank, Geräte und Klemmblöcke an ihrer Handposition, zu volle Schiene rot */
   let MR=null;
   if(MAN){const M=MR=dspManRes(s,D,L,N,P2),f1=n=>String(Math.round(n*10)/10).replace('.',',');
@@ -2378,7 +2390,7 @@ function dispoSVG(s,raw,bus,ui){
       if(!br.part){ovl.push(`<text x="${lx}" y="${q.yy+P-22}" text-anchor="end" class="b2s" style="fill:#777">keine Kammschiene (${esc(br.why)})</text>`);return}
       const P3=BUS_P[br.part],on=br.on;
       /* Tobi 02.12.: Kammschiene immer über die ganze Hutschiene (12 TE), freie Kupfergabeln mit gelber Berührungsschutzkappe KZ059 */
-      const fr=[],nf=Math.floor(RAIL_TE-q.used+1e-9);for(let i=0;i<nf;i++)fr.push(q.al==='r'?q.b+(i+.5)*TE:q.b+(RAIL_TE-nf+i+.5)*TE);
+      const fr=[],nf=Math.floor(RAIL_TE-q.used+1e-9);for(let i=0;i<nf;i++)fr.push(q.al==='s'&&q.fr0?q.b+(Math.ceil(q.fr0[0]-1e-9)+i+.5)*TE:q.al==='r'?q.b+(i+.5)*TE:q.b+(RAIL_TE-nf+i+.5)*TE);
       const t=[...q.teeth,...fr].sort((a,b)=>a-b),isF=new Set(fr),x1=Math.min(...t)-9,x2=Math.max(...t)+9;let h='';
       if(on){/* Tobi 02.12.: Hager-Kammschiene wie Foto KDS563A/KDS463A/KDN480A: weisser Isolierkörper, Kupfergabeln (U) in die unteren Klemmen, Phasen aufgedruckt */
         const ph=br.typ==='4P'?['L1','L2','L3','N']:['L1','N','L2','N','L3','N'];
@@ -2396,7 +2408,7 @@ function dispoSVG(s,raw,bus,ui){
       /* Tobi 02.12.: Etagenschiene wie Foto KCF863L: weisser Isolierkörper, Kupferstifte am Armende in die Kammschiene */
       let h=`<rect x="${vx}" y="${y1}" width="14" height="${y2-y1}" rx="3" fill="${on?'#f4f5f6':'none'}" stroke="${col}" stroke-width=".9" ${on?'':'stroke-dasharray="5 4"'}/>`;
       if(on){h+=`<line x1="${vx+4}" y1="${y1+4}" x2="${vx+4}" y2="${y2-4}" stroke="#dcdfe2" stroke-width="1.4"/><line x1="${vx+10}" y1="${y1+4}" x2="${vx+10}" y2="${y2-4}" stroke="#dcdfe2" stroke-width="1.4"/>`;
-        [a,b].forEach(q=>{const yy=by(q)+5,T=q.teeth.length?q.teeth:[q.x0],ax=sd==='l'?vx+14:Math.max(...T)+9,aw=sd==='l'?Math.min(...T)-9-(vx+14):vx-ax;if(aw>0){h+=`<rect x="${ax}" y="${yy}" width="${aw}" height="10" fill="#f4f5f6" stroke="#8e949a" stroke-width=".7"/>`;const px=sd==='l'?ax+aw-1:ax-5;h+=`<rect x="${px}" y="${yy+2.5}" width="6" height="5" fill="#c9824a" stroke="#8a5424" stroke-width=".5"/>`}})}
+        BP.rails.filter(r=>r.no>=e.a&&r.no<=e.b).map(r=>G[r.no]).filter(Boolean).forEach(q=>{const yy=by(q)+5,T=q.teeth.length?q.teeth:[q.x0],ax=sd==='l'?vx+14:Math.max(...T)+9,aw=sd==='l'?Math.min(...T)-9-(vx+14):vx-ax;if(aw>0){h+=`<rect x="${ax}" y="${yy}" width="${aw}" height="10" fill="#f4f5f6" stroke="#8e949a" stroke-width=".7"/>`;const px=sd==='l'?ax+aw-1:ax-5;h+=`<rect x="${px}" y="${yy+2.5}" width="6" height="5" fill="#c9824a" stroke="#8a5424" stroke-width=".5"/>`}})}
       h+=`<text transform="translate(${sd==='l'?vx-3:vx+17} ${(y1+y2)/2}) rotate(-90)" text-anchor="middle" class="b2t" style="fill:${on?'#5f3a16':'#b42318'}">${on?esc(P3.kurz):blk?'nicht möglich':'gelöscht'}</text>`;
       if(!blk)h+=ico(vx,(y1+y2)/2+12,on);
       ovl.push(blk?h:g('etTog',`data-no="${e.a}"`,h,on?'Etagenschiene löschen (dann Litzenbrücke)':'Etagenschiene wieder einsetzen'))})}

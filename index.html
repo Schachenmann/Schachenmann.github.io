@@ -318,7 +318,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-10.0648';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-10.0721';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -2274,7 +2274,11 @@ function dspMMsvg(x,y,w,h,pmm,lw,nP){const mm=v=>v*pmm,o=[];
   return o.join('')}
 /* Tobi 08.12.: nur beim eigenen Schrank: Komponenten (Einspeisung, Sicherungen/Relais, Klemmblöcke) von Hand auf die Schienen verteilen, auch wenn der Schrank zu klein ist.
    pl.dspMan={pos:{id:{f,r,x}}}: f = Energiefeld (-1 = Klemmraum), r = Reihe von oben, x = TE ab linker Schienenkante */
-const dspManOn=(pl,v)=>!!(v&&v.eig&&pl.vtDsp==='eigen'&&pl.dspMan);
+const dspManOn=(pl,v)=>!!(v&&pl.dspMan);
+/* Tobi 10.12.: Handverteilung bei jedem Schrank (auch automatisch gewählt). Lage von -X0 im Schrank = Zuleitung oben/unten (klPos) + links/rechts (x0Side) */
+const dmX0Pos=(M,c)=>{if(!c||c.f==null)return null;const g=(c.f<0?0:c.f*12)+c.x+c.te/2,mid=M.F*6;return {s:Math.abs(g-mid)<1e-6?null:g<mid?'l':'r',u:c.f>=0&&c.r>=M.R/2}};
+function dmX0Sync(s,before){const pl=planOf(s),M=dspManOf(s),c0=M.comps.find(q=>q.id==='X-X0'),sp=pl.dspMan&&pl.dspMan.pos&&pl.dspMan.pos['X-X0'];if(!c0||!sp)return;const c={f:sp.f,r:sp.r,x:+sp.x||0,te:c0.te},P=dmX0Pos(M,c);if(!P)return;if(before&&before.f===c.f&&before.r===c.r&&Math.abs(before.x-c.x)<1e-6)return;let ch=0;
+  if(P.s&&x0Side(pl)!==P.s){pl.x0Side=P.s;ch=1}const u=klPos(pl,'-X0')==='unten';if(P.u!==u){pl.klPos=pl.klPos||{};if(P.u)pl.klPos['-X0']='u';else delete pl.klPos['-X0'];ch=1}if(ch&&pl.busSeen)pl.x0Moved=true}
 function dspComps(D,P2){const rev=D.side==='r',C=[],seen={},add=c=>{let id=c.id,n=2;while(seen[id])id=c.id+'#'+(n++);seen[id]=1;c.id=id;C.push(c)};
   P2.dev.forEach((rl,i)=>{const sl=P2.dslot[i];
     if(rl.ein){const u=D.ein.reduce((a,e)=>a+e.te,0);let x=rev?12-u:0;D.ein.forEach(e=>{add({id:'E'+e.f,k:'ein',te:e.te,e,lbl:e.f+(e.spd?' Überspannungsschutz':e.hs?' Hauptschalter':''),auto:sl?{f:sl.f,r:sl.r,x}:null});x+=e.te});return}
@@ -2285,9 +2289,9 @@ function dspManRes(s,D,L,N,P2){const pl=planOf(s),F=L.F,R=L.R,kr=L.kr,rails=[],r
   for(let r=0;r<kr;r++)rails.push({f:-1,r,cap:F*12});for(let f=0;f<F;f++)for(let r=kr;r<R;r++)rails.push({f,r,cap:12});if(!rails.length)rails.push({f:0,r:0,cap:12});rails.forEach(rr=>{rmap[rr.f+':'+rr.r]=rr});
   const comps=dspComps(D,P2),pos=(pl.dspMan&&pl.dspMan.pos)||{},on=(f,r)=>comps.filter(c=>c.f===f&&c.r===r),
     fits=(a,te)=>{const rr=rmap[a.f+':'+a.r];return rr&&a.x+te<=rr.cap+1e-9&&!on(a.f,a.r).some(c=>c.x<a.x+te-1e-9&&a.x<c.x+c.te-1e-9)};
-  comps.forEach(c=>{const p=pos[c.id];if(p&&rmap[p.f+':'+p.r]){c.f=p.f;c.r=p.r;c.x=Math.max(0,+p.x||0)}});
+  comps.forEach(c=>{const p=pos[c.id];if(p&&rmap[p.f+':'+p.r]){if(c.id==='X-X0'){const q=dmX0Pos({F,R},{f:p.f,r:p.r,x:Math.max(0,+p.x||0),te:c.te});if(q&&((q.s&&q.s!==x0Side(pl))||q.u!==(klPos(pl,'-X0')==='unten')))return}c.f=p.f;c.r=p.r;c.x=Math.max(0,+p.x||0)}});
   /* zuerst alle mit passender automatischer Lage, dann der Rest ans Ende einer Schiene mit Platz */
-  comps.filter(c=>c.f==null).forEach(c=>{if(pl.dspMan&&pl.dspMan.pos)c.nw=1;const a=c.auto;if(a&&fits(a,c.te)){c.f=a.f;c.r=a.r;c.x=a.x}});
+  comps.filter(c=>c.f==null).forEach(c=>{if(pl.dspMan&&pl.dspMan.pos&&!(c.id==='X-X0'&&pos[c.id]))c.nw=1;const a=c.auto;if(a&&fits(a,c.te)){c.f=a.f;c.r=a.r;c.x=a.x}});
   comps.filter(c=>c.f==null).forEach(c=>{
     for(const rr of rails){if(rr.f<0&&c.k!=='kl')continue;const e=Math.max(0,...on(rr.f,rr.r).map(q=>q.x+q.te));if(e+c.te<=rr.cap+1e-9){c.f=rr.f;c.r=rr.r;c.x=e;return}}
     const rr=rails[rails.length-1];c.f=rr.f;c.r=rr.r;c.x=Math.max(0,...on(rr.f,rr.r).map(q=>q.x+q.te))});
@@ -2295,6 +2299,7 @@ function dspManRes(s,D,L,N,P2){const pl=planOf(s),F=L.F,R=L.R,kr=L.kr,rails=[],r
   return {rails,rmap,comps,over:rails.filter(rr=>rr.end>rr.cap+1e-9),F,R,kr}}
 function dspManOf(s){const D=dispoData(s),C=dspCab(s),N=C.N||dspNeed(s),L=dspL(C,N);return dspManRes(s,D,L,N,dspPlace(s,D,L,N))}
 const dmRailName=(M,f,r)=>f<0?'Klemmraum Schiene '+(r+1):(M.F>1?'Feld '+(f+1)+', ':'')+'Reihe '+(r+1);
+const dmX0Now=s=>{try{const c=dspManOf(s).comps.find(q=>q.id==='X-X0');return c?{f:c.f,r:c.r,x:c.x}:null}catch(_){return null}};
 function dmSave(s,M){const pl=planOf(s);pl.dspMan=pl.dspMan||{};const P=pl.dspMan.pos={};M.comps.forEach(c=>{P[c.id]={f:c.f,r:c.r,x:c.x}});return P}
 /* auf Schiene f/r an Stelle x einsetzen: liegt x auf einem Gerät, kommt es davor, die übrigen rücken nach rechts */
 function dmPlace(s,id,f,r,x){const M=dspManOf(s),c=M.comps.find(q=>q.id===id),rr=M.rmap[f+':'+r];if(!c||!rr)return false;const P=dmSave(s,M);
@@ -2316,14 +2321,14 @@ function big4Conf(s){try{const pl=planOf(s),C=dspCab(s);if(!dispoAct(s)||!dspMan
   fu.filter(big).forEach(b=>{const sm=fu.filter(c=>!big(c)&&c.f===b.f);if(sm.some(c=>up?c.r<b.r:c.r>b.r))bad.push(b.it.f)});return bad}catch(_){return []}}
 function big4ConfMsg(s){const b=big4Conf(s);if(!b.length)return '';const up=planOf(s).big4!=='u';
   return `<div class="msg err">Passt nicht zur Handverteilung im Dispo: ${esc(b.join(', '))} ${b.length>1?'sitzen':'sitzt'} nicht auf der ${up?'obersten':'untersten'} Sicherungsschiene, ${up?'darüber':'darunter'} sind noch kleinere Sicherungen. Die Handverteilung bleibt so, bis du sie änderst: im Schritt Verteiler-Auswahl verschieben oder hier «${up?'Unten':'Oben'}» wählen.</div>`}
-function dspManUI(p,pl,dis,bar){const C=dspCab(p),v=C.v;if(!v||!v.eig)return '';const MAN=dspManOn(pl,v),lw=v.mm&&v.lwl!=='nein',sel=S.dmSel,f1=n=>String(Math.round(n*10)/10).replace('.',','),M=MAN?dspManOf(p):null;let h='';
+function dspManUI(p,pl,dis,bar){const C=dspCab(p),v=C.v;if(!v)return '';const MAN=dspManOn(pl,v),lw=v.mm&&v.lwl!=='nein',sel=S.dmSel,f1=n=>String(Math.round(n*10)/10).replace('.',','),M=MAN?dspManOf(p):null;let h='';
   const b=(d,t,l)=>`<button type="button" class="btn" data-dmmv="${d}" aria-label="${esc(l||t)}"${dis}>${t}</button>`;
   let st='';if(sel==='LWL'&&lw)st='LWL-Dose';else if(sel&&M){const c=M.comps.find(x=>x.id===sel);if(c)st=c.lbl+' ('+f1(c.te)+' TE) · '+dmRailName(M,c.f,c.r)}
   if(st)h+=`<div class="dmbar"><div class="dmtx"><b>Ausgewählt: ${esc(st)}</b><span>${sel==='LWL'?'Im Multimedia-Feld an die gewünschte Stelle tippen oder mit den Pfeilen um 10 mm schieben.':'Auf eine Schiene tippen: dort einsetzen. Auf ein anderes Gerät tippen: davor einsetzen, die übrigen rücken nach. Pfeile: ½ TE nach links/rechts, eine Schiene hoch/runter.'}</span></div><div class="dmbtn">${b('l','◀','nach links')}${b('r','▶','nach rechts')}${b('u','▲','nach oben')}${b('d','▼','nach unten')}${sel!=='LWL'&&M&&M.F>1?b('f','Anderes Feld'):''}${b('x','Fertig')}</div></div>`;
   if(bar)return h;h='';
   h+=`<div class="legend">Komponenten von Hand verteilen</div>`;
-  if(!MAN)h+=`<p class="sub">Nur beim eigenen Schrank: Einspeisung, Sicherungen, Relais und Klemmblöcke selbst auf die Schienen verteilen oder verschieben, auch wenn der Schrank eigentlich zu klein ist. Die App übernimmt zuerst ihre automatische Anordnung.</p><p><button type="button" class="btn" data-dmon="an"${dis}>Komponenten von Hand verteilen</button></p>`;
-  else{h+=`<p class="sub">Im Bild ein Gerät oder einen Klemmblock antippen (wird gelb), dann auf eine Schiene tippen. Kammschienen zeichnet die App nur, solange die Sicherungen einer Hutschiene zusammen bleiben.</p>`;
+  if(!MAN)h+=`<p class="sub">Die App wählt den Schrank und setzt Sicherungen, Relais, Einspeisung und Klemmblöcke automatisch. Wenn du willst, kannst du alles im gewählten Schrank selbst verschieben${v.eig?', auch wenn der Schrank eigentlich zu klein ist':''}. Die App übernimmt zuerst ihre automatische Anordnung. Wird der Zuleitungsblock -X0 verschoben, springt die Wahl im Schritt Zuleitung (oben/unten, links/rechts) automatisch mit.</p>${pl.dspKl&&Object.keys(pl.dspKl).length?`<div class="msg info">Bei dieser Baustelle wurden Klemmblöcke früher von Hand auf eine andere Schiene gelegt. Das bleibt so, bis du sie hier verschiebst oder <button type="button" class="btn link" data-dkl-reset="1"${dis}>alle Klemmblöcke wieder automatisch setzt</button>.</div>`:''}<p><button type="button" class="btn" data-dmon="an"${dis}>Komponenten von Hand verteilen</button></p>`;
+  else{h+=`<p class="sub">Im Bild ein Gerät oder einen Klemmblock antippen (wird gelb), dann auf eine Schiene tippen. Kammschienen zeichnet die App nur, solange die Sicherungen einer Hutschiene zusammen bleiben. -X0 verschieben stellt die Zuleitung (oben/unten, links/rechts) automatisch mit um.</p>`;
     h+=big4ConfMsg(p);
     M.over.forEach(rr=>{h+=`<div class="msg err">${esc(dmRailName(M,rr.f,rr.r))} ist zu voll: ${f1(rr.end)} von ${rr.cap} TE. Bitte Geräte auf eine andere Schiene schieben.</div>`});
     const nw=M.comps.filter(c=>c.nw);if(nw.length)h+=`<div class="msg info">Neu dazugekommen und automatisch gesetzt: ${nw.map(c=>esc(c.lbl)).join(', ')}. Bei Bedarf verschieben.</div>`;
@@ -2539,7 +2544,7 @@ function dispoBody(p,pl,dis){const hd='<h2>Verteiler-Auswahl</h2><p class="sub">
   ${D.alu?'<div class="msg info">Schaltschrankbauer (extern): Das Bild ist ein Vorschlag. Die genaue Anordnung im Schrank macht der Schaltschrankbauer.</div>':''}
   ${D.sh?'<div class="msg info">Die Smart-Home-Geräte (Loxone) sind noch nicht in der Verteiler-Auswahl. Sie folgen in einem nächsten Schritt.</div>':''}
   ${leer?'<p class="sub">Noch keine Sicherungen erfasst.</p>':`${dspCabUI(p,pl,dis)}<div class="legend">Offen von vorne</div><div class="dmwrap">${dspManUI(p,pl,dis,1)}<div class="b2wrap dspw">${dispoSVG(p,false,false,true)}</div></div>
-  ${dspManUI(p,pl,dis)}${dspManOn(pl,dspCab(p).v)?'':dspKlUI(p,pl,dis)}
+  ${dspManUI(p,pl,dis)}
   ${(()=>{const V=dspViews(p);return V?`<div class="legend">Zu von vorne und seitlich</div><div class="b2wrap">${svgImg(V)}</div>`:(dspCab(p).v?'<p class="sub">Für die Ansichten zu und seitlich bitte Breite, Höhe und Tiefe des Schranks eingeben.</p>':'')})()}
   <p class="sub">Klemmen: grau = Aussenleiter (L), blau = Neutralleiter (N), hellgrün = Schutzleiter (PE). Sammel- und Etagenschienen kommen erst im nächsten Schritt «Schienen».</p>
   <div class="legend">Belegung</div><table class="te">${dispoList(p).map(([a,b])=>`<tr><td style="white-space:nowrap;vertical-align:top"><b>${esc(a)}</b></td><td>${b.map(esc).join('<br>')}</td></tr>`).join('')}</table>`}`}
@@ -2744,7 +2749,7 @@ function skLayout0(s){
 const skSorted=s=>skLayout(s).list;
 const stepIdx=k=>stepsOf(S.site).findIndex(x=>x[0]===k);
 /* Zurücksetzen einzelner Planungsschritte (Baustellendaten bleiben) */
-const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtDspS','vtEig','vtPr','dspKl','resAck'],extras:['siem','siemOk','preise','litzeMag','material']};
+const RS_KEYS={hvart:['zs','hvArt','zOrt'],smarthome:['sh'],unterlagen:['docs'],hersteller:['hersteller','herstellerFrei','hs','hsA','hsE','blitz','spdP','spd'],gehaeuse:['hvSelbst','gehaeuse','montage','vtSer','hvBau','hvMaxB','hvMaxH','hvMaxT','hvMaxU'],zuleitung:['qs','adern','nb','nbAuto','nbOwn','bez','bezA','x0Side','zlHerk','hakStock','hakRaum','hakSeite','hvStock','hvRaum','hakTyp','hakChar','hakA','kabTyp','kabTypTxt','zlConf','izAck','evName','evNr','evStock','evRaum','lr','erd','erdAck','netz','zNr','hvWhg'],zaehler:['zl','allg','resAns'],klemmen:['klAbg','klPos'],heizung:['hz','hzAck'],stromkreise:['sk','relSame','resPct','resOff'],schienen:['bus','etag','big4','x0Moved','busSeen'],matliste:[],legende:['leg'],dispo:['dsp','vtDsp','vtDspS','vtEig','vtPr','dspKl','dspMan','resAck'],extras:['siem','siemOk','preise','litzeMag','material']};
 function rsPanel(p){const ST=stepsOf(p),sel=S.rsSel||new Set(),ci=ST.findIndex(x=>x[0]===planOf(p).step),cur=ST[ci],all=sel.size===ST.length,only=cur&&sel.size===1&&sel.has(cur[0]);
   const q=only?'Nur Schritt '+(ci+1)+' «'+esc(cur[1])+'» zurücksetzen?':all?'Alles zurücksetzen (alle Schritte der Planung)?':'Diese Schritte zurücksetzen?';
   return `<div class="msg err" style="margin-top:14px"><b>${q}</b><p style="margin:6px 0">Sie können weitere Schritte ankreuzen oder alles zurücksetzen. Die Baustellendaten bleiben immer unverändert (die gehen nur beim Löschen der ganzen Baustelle weg).</p>
@@ -3558,7 +3563,7 @@ function vPlan(){
       <label class="f c3">Adern
         <select id="p-adern" disabled>${opt([['5','5-adrig · L1 L2 L3 N PE']],'5')}</select><span class="sub" style="font-size:13px">immer 5-adrig</span></label>
       ${(()=>{/* Tobi 27.11.: -X0-Lage bei allen Kombinationen, gross und übersichtlich als eigener Abschnitt */const sd=x0Side(pl),hu=klPos(pl,'-X0')==='unten'?'u':'o',pic=(a,b)=>`<svg viewBox="0 0 60 70" width="54" height="63" aria-hidden="true"><rect x="3" y="3" width="54" height="64" rx="3" fill="#fff" stroke="#111" stroke-width="2"/>${[20,35,50].map(y=>`<line x1="10" y1="${y}" x2="50" y2="${y}" stroke="#999" stroke-width="2"/>`).join('')}<rect x="${a==='l'?7:37}" y="${b==='o'?7:53}" width="16" height="10" rx="2" fill="#ffed00" stroke="#111" stroke-width="1.5"/></svg>`;
-        return `<div class="c6" style="margin-top:14px;padding:14px;border:2px solid var(--line);border-radius:12px"><div class="legend" style="font-size:18px;font-weight:800;margin:0 0 2px">Wo sitzt der Zuleitungsblock <span style="white-space:nowrap">-X0</span> im Verteiler?</div><p class="sub" style="margin:0 0 10px">Hier kommt die Zuleitung an.${busOn(p)?' Die Etagenschienen starten auf dieser Seite (dort später nochmals änderbar).':' Steht so auf der Info für den Verteilerbauer.'}</p><div class="tiles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${[['l','o','Oben links'],['r','o','Oben rechts'],['l','u','Unten links'],['r','u','Unten rechts']].map(([a,b,t])=>{const on=sd===a&&hu===b;return `<button type="button" class="tile" data-x0pos="${a}|${b}" aria-pressed="${on}"${dis} style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 6px">${pic(a,b)}<b style="font-size:18px">${t}</b></button>`}).join('')}</div></div>`})()}
+        return `<div class="c6" style="margin-top:14px;padding:14px;border:2px solid var(--line);border-radius:12px"><div class="legend" style="font-size:18px;font-weight:800;margin:0 0 2px">Wo sitzt der Zuleitungsblock <span style="white-space:nowrap">-X0</span> im Verteiler?</div><p class="sub" style="margin:0 0 10px">Hier kommt die Zuleitung an.${busOn(p)?' Die Etagenschienen starten auf dieser Seite (dort später nochmals änderbar).':' Steht so auf der Info für den Verteilerbauer.'}${(()=>{try{return dispoAct(p)&&dspManOn(pl,dspCab(p).v)?' In der Verteiler-Auswahl ist alles von Hand verteilt: -X0 steht dort an dieser Stelle. Änderst du es hier, setzt die App -X0 dort automatisch an die neue Stelle.':''}catch(_){return ''}})()}</p><div class="tiles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${[['l','o','Oben links'],['r','o','Oben rechts'],['l','u','Unten links'],['r','u','Unten rechts']].map(([a,b,t])=>{const on=sd===a&&hu===b;return `<button type="button" class="tile" data-x0pos="${a}|${b}" aria-pressed="${on}"${dis} style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 6px">${pic(a,b)}<b style="font-size:18px">${t}</b></button>`}).join('')}</div></div>`})()}
       ${pl.qs&&qsNum(pl.qs)>16&&!klZulTyp(p)?`<div class="c6 msg err"><b>Klemmen für ${qsTxt(pl.qs)} mm² noch nicht eingefügt.</b> Für -X0 sind bisher nur Klemmen bis 16 mm² sowie für 70 und 95 mm² hinterlegt. Im Plan steht «Klemmentyp folgt», die Breite von -X0 bleibt offen.</div>`:''}`;
     {const uv=!hv;
 
@@ -5124,8 +5129,8 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.cla
 /* Tobi 08.12.: Antippen im Dispo-Bild (eigener Schrank): Gerät/Klemmblock/LWL-Dose wählen, auf Schiene bzw. ins MM-Feld setzen */
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-dmsel],[data-dmrail],[data-dmmm]');if(!t||!S.site||!canEdit(S.site))return;
   const svg=t.ownerSVGElement;if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse()),TE=24,pmm=TE/18,sel=S.dmSel;
-  if(t.dataset.dmsel){const id=t.dataset.dmsel;if(sel===id)S.dmSel=null;else if(sel&&sel!=='LWL'&&id!=='LWL'){const c=dspManOf(S.site).comps.find(x=>x.id===id);if(c&&dmPlace(S.site,sel,c.f,c.r,c.x))touchPlan('Verteiler-Auswahl: '+sel.slice(1)+' verschoben')}else S.dmSel=id;render();return}
-  if(t.dataset.dmrail){if(!sel||sel==='LWL')return;const [f,r]=t.dataset.dmrail.split(':').map(Number),c=dspManOf(S.site).comps.find(x=>x.id===sel);if(c&&dmPlace(S.site,sel,f,r,(q.x-(+t.dataset.x0))/TE-c.te/2))touchPlan('Verteiler-Auswahl: '+sel.slice(1)+' verschoben');render();return}
+  if(t.dataset.dmsel){const id=t.dataset.dmsel;if(sel===id)S.dmSel=null;else if(sel&&sel!=='LWL'&&id!=='LWL'){const c=dspManOf(S.site).comps.find(x=>x.id===id);const b0=dmX0Now(S.site);if(c&&dmPlace(S.site,sel,c.f,c.r,c.x)){dmX0Sync(S.site,b0);touchPlan('Verteiler-Auswahl: '+sel.slice(1)+' verschoben')}}else S.dmSel=id;render();return}
+  if(t.dataset.dmrail){if(!sel||sel==='LWL')return;const [f,r]=t.dataset.dmrail.split(':').map(Number),c=dspManOf(S.site).comps.find(x=>x.id===sel);const b0=dmX0Now(S.site);if(c&&dmPlace(S.site,sel,f,r,(q.x-(+t.dataset.x0))/TE-c.te/2)){dmX0Sync(S.site,b0);touchPlan('Verteiler-Auswahl: '+sel.slice(1)+' verschoben')}render();return}
   if(t.dataset.dmmm&&sel==='LWL'){lwlSet(S.site,(q.x-(+t.dataset.x0))/pmm-LWL_MM/2,(q.y-(+t.dataset.y0))/pmm-LWL_MM/2);touchPlan('LWL-Dose verschoben');render()}});
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -5342,10 +5347,10 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||!['
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,g[data-act]');if(!t)return;
   if(t.dataset.dks&&S.site&&canEdit(S.site)){const pl=planOf(S.site),X=t.dataset.dks,v=t.dataset.v;if(X==='-X0'){if(x0Side(pl)!==v){(pl.busSeen&&(pl.x0Moved=true));pl.x0Side=v}}else{const P=dspPlaceOf(S.site),b=P.B.find(q=>q.X===X);if(b&&b.rail){pl.dspKl=pl.dspKl||{};pl.dspKl[X]={r:b.rail,s:v}}}touchPlan('Verteiler-Auswahl: '+X+' '+(v==='r'?'rechts':'links'));render();return}
-  if(t.dataset.dmon&&S.site&&canEdit(S.site)){const pl=planOf(S.site),v=t.dataset.dmon;if(v==='ask'){S.dmAsk=!S.dmAsk;render();return}S.dmAsk=false;if(v==='an'){pl.dspMan={};dmSave(S.site,dspManOf(S.site));touchPlan('Verteiler-Auswahl: Komponenten von Hand verteilen')}else{delete pl.dspMan;S.dmSel=null;touchPlan('Verteiler-Auswahl: wieder automatisch verteilt')}render();return}
+  if(t.dataset.dmon&&S.site&&canEdit(S.site)){const pl=planOf(S.site),v=t.dataset.dmon;if(v==='ask'){S.dmAsk=!S.dmAsk;render();return}S.dmAsk=false;if(v==='an'){pl.dspMan={};dmSave(S.site,dspManOf(S.site));delete pl.dspKl;touchPlan('Verteiler-Auswahl: Komponenten von Hand verteilen')}else{delete pl.dspMan;delete pl.dspKl;S.dmSel=null;touchPlan('Verteiler-Auswahl: wieder automatisch verteilt')}render();return}
   if(t.dataset.dmmv&&S.site&&canEdit(S.site)){const d=t.dataset.dmmv,id=S.dmSel;if(d==='x'||!id){S.dmSel=null;render();return}
     if(id==='LWL'){const C=dspCab(S.site),p=dspLwl(C.v,(C.L&&C.L.R)||1);if(p){lwlSet(S.site,p.x+(d==='l'?-10:d==='r'?10:0),p.y+(d==='u'?-10:d==='d'?10:0));touchPlan('LWL-Dose verschoben')}}
-    else if(dmMove(S.site,id,d))touchPlan('Verteiler-Auswahl: '+id.slice(1)+' verschoben');render();return}
+    else{const b0=dmX0Now(S.site);if(dmMove(S.site,id,d)){dmX0Sync(S.site,b0);touchPlan('Verteiler-Auswahl: '+id.slice(1)+' verschoben')}}render();return}
   if(t.dataset.dklReset&&S.site&&canEdit(S.site)){const pl=planOf(S.site);delete pl.dspKl;touchPlan('Verteiler-Auswahl: Klemmblöcke automatisch');render();return}
   if(t.dataset.dsp!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),v=t.dataset.dsp;if(v)pl.vtDsp=v;else delete pl.vtDsp;if(t.classList.contains('dspi'))pl.vtDspS=1;else delete pl.vtDspS;if(v==='eigen'&&!pl.vtEig)pl.vtEig={lf:'Sonepar',F:'1',kr:'0'};touchPlan(v==='eigen'?'Eigener Schrank':v?'Verteiler '+v:'Verteiler: Empfehlung der App');render();return}
   if(t.dataset.dzv!=null){e.preventDefault();const sl=t.closest('label').querySelector('select');if(sl&&!sl.disabled&&S.site&&canEdit(S.site)){sl.value=t.dataset.dzv;sl.dispatchEvent(new Event('change',{bubbles:true}))}return}

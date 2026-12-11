@@ -55,6 +55,9 @@ button,input,select{font:inherit;color:inherit}
 .start .hero .wrapx{padding-block:30px 120px}
 .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
 .topbar .who{opacity:.85;margin-right:4px}
+.topbar .whob{display:inline-flex;align-items:center;gap:6px;max-width:220px}.topbar .whob span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#111;font-weight:800;object-fit:cover;flex:none;line-height:1}
+.schemabox svg.legk{min-width:0;max-width:520px;margin:10px auto;border:1px solid var(--line)}.schemabox svg.legk.q{max-width:760px}
 .topbar .btn{background:#fff;border-color:var(--line);color:var(--ink)}
 .topbar .btn:hover{border-color:var(--ink)}
 .pagehead h1{font-size:clamp(26px,4.5vw,40px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
@@ -318,7 +321,7 @@ body.ps .brandbar{display:none!important}
 <script>
 (() => {
 const KEY='vp.v2';
-const APP_V='2026-12-10.1222';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
+const APP_V='2026-12-11.0732';/* wird beim Veröffentlichen gesetzt (version.json gleich) */
 const START_NAMES=['Cihad Mekikli','Marco Winkler','Shajatan Kumar','Mumin Jakupi','Tobias Müller','Lionel Mazard'];
 const LAENDER=[['CH','Schweiz'],['LI','Liechtenstein'],['DE','Deutschland'],['AT','Österreich'],['FR','Frankreich']];
 const STOCK=['2.UG','1.UG','EG','1.OG','2.OG','3.OG','4.OG','5.OG','6.OG','7.OG','8.OG','9.OG'];
@@ -374,6 +377,11 @@ async function cloudBoot(noPull){
    Durchgesetzt wird das auf dem Server (supabase/sperren.sql: my_person() ist für Gesperrte «niemand», gesperrte Baustellen sieht nur die Verwaltung).
    Die App zeigt es nur an und meldet Gesperrte ab. */
 const pMap=p=>({id:p.id,name:p.name,admin:!!p.admin,hash:p.auth_uid?'cloud':undefined,gesperrt:!!p.gesperrt});
+/* Tobi 11.12.: Profil pro Person (freiwillig Bild, E-Mail, Telefon). Cloud-Tabelle profiles (supabase/profil.sql), nur für Angemeldete lesbar, ändern nur selbst oder Verwaltung */
+const profOf=id=>(D.prof||{})[id]||{};
+const fotoOk=f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
+const avHTML=(u,px)=>{const f=u&&profOf(u.id).foto;return fotoOk(f)?`<img class="av" src="${f}" alt="" style="width:${px}px;height:${px}px">`:`<span class="av" style="width:${px}px;height:${px}px;font-size:${Math.round(px*.4)}px">${esc(initials(u?u.name:''))}</span>`};
+async function cloudProf(){if(!SB.on||!SB.sess)return;try{const r=await sb('/rest/v1/profiles?select=id,email,tel,foto');const P={};(r||[]).forEach(x=>P[x.id]={email:x.email||'',tel:x.tel||'',foto:x.foto||''});D.prof=P;SB.profReady=true;save()}catch(e){if(e.status)SB.profReady=false;console.warn('Profile',e)}}
 async function cloudLockState(){try{const a=await sbRaw('/rest/v1/app_state?select=gesperrt,text&id=eq.1',{},false);SB.lock=(a&&a[0])||{gesperrt:false};SB.lockReady=true}catch(e){if(e.status){SB.lock=null;SB.lockReady=false}}}
 const lockedOut=u=>!!(SB.on&&u&&!u.admin&&(u.gesperrt||(SB.lock&&SB.lock.gesperrt)));
 const lockMsg=u=>u&&u.gesperrt?'Dein Zugang ist gesperrt. Bitte bei Tobias Müller melden.':'Die App ist zurzeit gesperrt'+(SB.lock&&SB.lock.text?': '+SB.lock.text.replace(/[.!]?$/,'.'):'.')+' Bitte bei Tobias Müller melden.';
@@ -409,7 +417,7 @@ async function cloudPull(){
   const deny=new Set();for(const s of up){try{await cloudPush(s);delete s.dirty;cloud.set(s.id,siteRow(s))}catch(e){if(isDeny(e)&&!(S.user&&S.user.admin))deny.add(s.id);else s.dirty=1}}
   const before=JSON.stringify(D.sites);
   D.sites=[...cloud.values()].map(r=>{const d=r.data||{};d.id=r.id;d.owner=r.owner;if(!Array.isArray(d.editors))d.editors=[];return d}).concat(D.sites.filter(s=>s.dirty&&!cloud.has(s.id)&&!deny.has(s.id)));
-  await cloudParts();await cloudCat();D.cloudDone=true;save();cloudStat(up.some(s=>s.dirty)?'err':'ok');return before!==JSON.stringify(D.sites)}
+  await cloudParts();await cloudCat();await cloudProf();D.cloudDone=true;save();cloudStat(up.some(s=>s.dirty)?'err':'ok');return before!==JSON.stringify(D.sites)}
 async function cloudDel(id){if(!SB.on||!SB.sess)return;try{await sb('/rest/v1/sites?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(e){cloudStat('err',e)}}
 async function cloudLogin(u,pw,isNew){
   if(isNew){const js=await sbRaw('/auth/v1/signup',{method:'POST',body:{email:sbMail(u.id),password:pw}},false);
@@ -997,7 +1005,7 @@ function sgShow(f,vals){const box=$('#sg-'+f),inp=$('#b-'+f);if(!box)return;if(!
   const lab=v=>{if(f!=='plz')return v;const P=PLZ[(S.site||{}).land],h=P&&P.byZip.get(v);return h?v+' '+h[0].o:v};
   box.innerHTML=L.length?L.map(v=>`<button type="button" data-sg="${f}" data-v="${esc(v)}">${esc(lab(v))}</button>`).join(''):''}
 function sgBereich(){fillDl('dlBereich',[...new Set([...BEREICHE,...D.sites.map(s=>s.bereich).filter(Boolean)])])}
-const LV={start:0,adminLogin:0,admin:0,liste:0,baustelle:1,plan:2,schema:3};
+const LV={start:0,adminLogin:0,admin:0,liste:0,profil:1,baustelle:1,plan:2,schema:3};
 function go(screen,msg){
   const cur=LV[S.screen]||0,nx=LV[screen]||0;
   if(nx<cur&&S.pushDepth>0&&history.state&&history.state.prev===screen){S.pushDepth--;S.pendingMsg=msg||null;try{history.back();return}catch(e){}}
@@ -1063,7 +1071,7 @@ function drawPattern(){
 }
 
 /* ---------- Rendern ---------- */
-const TITLES={liste:'Baustellen',baustelle:'Baustelle',plan:'Planung',schema:'Schema',admin:'Verwaltung',adminLogin:''};
+const TITLES={profil:'Mein Profil',liste:'Baustellen',baustelle:'Baustelle',plan:'Planung',schema:'Schema',admin:'Verwaltung',adminLogin:''};
 const SITE_SCR=['baustelle','plan','schema'];
 function headTitle(){return SITE_SCR.includes(S.screen)&&S.site&&S.site.kom?(S.screen==='baustelle'?'':TITLES[S.screen]+' · ')+'Kommission '+S.site.kom:(TITLES[S.screen]||'')}
 /* Schutz: render nicht verschachteln (blur/change während render) */
@@ -1077,11 +1085,11 @@ let RND=0,RNDQ=0,RNDN=0;function render(){if(RND){RNDQ=1;return}RND=1;RM=new Map
 function render0(){LXC=new Map();
   document.body.classList.toggle('start',!S.user&&!S.admin);if(S.screen==='admin'&&!S.admin)S.screen=S.user?'liste':'start';
   $('#topbar').innerHTML=S.user
-    ?`<span class="who">${esc(S.user.name)}</span>${SB.on&&S.user.admin&&S.screen==='liste'?'<button class="btn small" data-act="adminOpen">Verwaltung</button>':''}${S.screen!=='liste'&&S.screen!=='admin'?'<button class="btn small" data-act="back">← Zurück</button>':''}${SITE_SCR.includes(S.screen)&&S.site&&canEdit(S.site)?'<button class="btn small" data-act="saveNow">Speichern</button>':''}<button class="btn small" data-act="logout">Abmelden</button>`
+    ?`<button type="button" class="btn small whob" data-act="profil" title="Mein Profil">${avHTML(S.user,20)}<span>${esc(S.user.name)}</span></button>${SB.on&&S.user.admin&&S.screen==='liste'?'<button class="btn small" data-act="adminOpen">Verwaltung</button>':''}${S.screen!=='liste'&&S.screen!=='admin'?'<button class="btn small" data-act="back">← Zurück</button>':''}${SITE_SCR.includes(S.screen)&&S.site&&canEdit(S.site)?'<button class="btn small" data-act="saveNow">Speichern</button>':''}<button class="btn small" data-act="logout">Abmelden</button>`
     :(S.admin?`<span class="who">Verwaltung</span><button class="btn small" data-act="adminOut">Verlassen</button>`:'');
   const t=(S.user||S.admin)?headTitle():'';
   $('#pagehead').innerHTML=t?`<h1>${esc(t)}</h1>`:'';
-  const f={start:vStart,liste:vListe,baustelle:vBaustelle,plan:vPlan,schema:vSchema,adminLogin:vAdminLogin,admin:vAdmin}[S.screen]||vStart;
+  const f={start:vStart,liste:vListe,baustelle:vBaustelle,plan:vPlan,schema:vSchema,profil:vProfil,adminLogin:vAdminLogin,admin:vAdmin}[S.screen]||vStart;
   $('#main').innerHTML=f();
   if(S.screen==='plan')skDecor();
   if(S.screen==='plan'&&S.site)missMarkAll();
@@ -3524,10 +3532,9 @@ function vPlan(){
     <div class="share" style="grid-template-columns:1fr">
       <label class="chk"><input type="checkbox" data-doc="deck" ${d.deck?'checked':''}${dis}> Deckblatt</label>
       <label class="chk"><input type="checkbox" data-doc="toc" ${d.toc?'checked':''}${dis}> Inhaltsverzeichnis</label>
-      <label class="chk"><input type="checkbox" data-doc="bau" ${d.bau!==false?'checked':''}${dis}> Infoseiten für den Verteilerbauer</label>
-      <p class="sub" style="margin:-4px 0 4px 30px">Wichtig für den externen Verteilerbauer: alle Angaben zum Bauen auf einen Blick, gleich am Anfang der Planmappe (Klemmleisten mit Anzahl und Breite, TE, Hutschienen, grosse Bauteile, Einbauhinweise). Empfohlen, immer angehakt lassen.</p>
       <label class="chk"><input type="checkbox" data-doc="klemmen" ${d.klemmen?'checked':''}${dis}> Klemmenliste</label>
-    </div>`;
+    </div>
+    <div class="msg info" style="margin-top:12px"><b>Kommt automatisch dazu:</b><br>· Sicherungslegende, einmal als Blatt im Schema und einmal am Ende zum Einkleben in den Verteiler (Format im Schritt «Sicherungslegende»).<br>· Info für den Verteilerbauer, wenn ein Schaltschrankbauer (extern) den Verteiler baut: wird vorne beigelegt, ohne Seitenzahl und nicht im Inhaltsverzeichnis, mit deiner Telefonnummer und E-Mail aus «Mein Profil». Bei Selbstbau entfällt sie.</div>`;
   }else if(k==='hersteller'){
     const other=pl.hersteller&&!HERSTELLER.includes(pl.hersteller);
     body=`<h2>Schutzgeräte</h2><div class="legend">Auswahl Hersteller</div><p class="sub">Hier wählst du den <b>Sicherungshersteller</b>: LS, FI/LS, FI${p.art==='HV'?'':', Hauptschalter'} und die übrigen Reiheneinbaugeräte. Das Verteilergehäuse kommt im nächsten Schritt.</p>
@@ -3540,7 +3547,7 @@ function vPlan(){
         ${zExt(pl)?`<div class="msg info" style="margin-top:8px">Der Zähler sitzt ${esc(zOrtTxt(pl))}. Dieser Verteiler hat dann <b>keinen eigenen Zähler</b>: der Schritt Zähler entfällt, die Herkunft der Zuleitung wird automatisch eingetragen und ihr könnt den Verteiler auch selber bauen.</div>`:''}`;
   }else if(k==='gehaeuse'){
     if(hv){
-      body=`<h2>Gehäuse</h2>${hvSelbstOk(pl)?`<p class="sub">Der Zähler ist extern: Wer baut den Verteiler?</p><div class="tiles two-col">${tile('hvSelbst','nein','Schaltschrankbauer (extern)','Infoseiten für den Verteilerbauer automatisch dabei')}${tile('hvSelbst','ja','Selbstbau','Verteiler wählst du am Ende')}</div>`:'<p class="sub">Eine Hauptverteilung mit Zählern baut immer der Schaltschrankbauer (extern).</p>'}<p class="sub">Wie wird sie aufgestellt?</p>
+      body=`<h2>Gehäuse</h2>${hvSelbstOk(pl)?`<p class="sub">Der Zähler ist extern: Wer baut den Verteiler?</p><div class="tiles two-col">${tile('hvSelbst','nein','Schaltschrankbauer (extern)','Info für den Verteilerbauer automatisch vorne dabei')}${tile('hvSelbst','ja','Selbstbau','Verteiler wählst du am Ende')}</div>`:'<p class="sub">Eine Hauptverteilung mit Zählern baut immer der Schaltschrankbauer (extern).</p>'}<p class="sub">Wie wird sie aufgestellt?</p>
       <div class="tiles two-col">${tile('hvBau','wand','Wandverteiler','hängend an der Wand')}${tile('hvBau','stand','Standverteiler','steht auf dem Boden oder Sockel')}</div>
       ${pl.hvBau?`<div class="legend" style="margin-top:12px">Maximale Masse <span class="hint">freiwillig · wie gross der Schrank höchstens sein darf</span></div>
       <div class="grid"><label class="f c2">Breite max.<input type="number" inputmode="decimal" min="0" step="any" data-pl="hvMaxB" value="${esc(pl.hvMaxB||'')}" placeholder="leer = offen"${dis}></label>
@@ -3563,7 +3570,7 @@ function vPlan(){
       <label class="f c2">Tiefe max.<input type="number" inputmode="decimal" min="0" step="any" data-pl="hvMaxT" value="${esc(pl.hvMaxT||'')}" placeholder="leer = offen"${dis}></label></div>
       <div class="seg" role="group" style="max-width:320px">${['mm','cm','m'].map(u=>`<button type="button" data-plv="hvMaxU" data-v="${u}" aria-pressed="${(pl.hvMaxU||'mm')===u}"${dis}><b>${u}</b></button>`).join('')}</div>
       <p class="sub" style="margin-top:6px">Damit sucht die App im Schritt «Verteiler-Auswahl» einen passenden Hager-Verteiler. Leer lassen, wenn es egal ist.</p>`:''}
-      ${alu?'<div class="msg info"><b>Schaltschrankbauer (extern):</b> Am Ende stellt die App für den Verteilerbauer alles bereit: Klemmenbreite und TE-Anzahl. Die Infoseiten für den Verteilerbauer sind automatisch angehakt. Einen Verteiler musst du am Ende nicht auswählen.</div>':''}`:''}`;
+      ${alu?'<div class="msg info"><b>Schaltschrankbauer (extern):</b> Am Ende stellt die App für den Verteilerbauer alles bereit: Klemmenbreite und TE-Anzahl. Die Info für den Verteilerbauer wird automatisch vorne in die Planmappe gelegt, mit deiner Telefonnummer und E-Mail aus «Mein Profil». Einen Verteiler musst du am Ende nicht auswählen.</div>':''}`:''}`;
     }
   }else if(k==='klemmen'){
     body=`<h2>Klemmen</h2><p class="sub">Der Zuleitungsklemmblock -X0 ist immer dabei. Sollen die Abgänge der Sicherungen auch über Klemmen gehen?</p>
@@ -3955,7 +3962,6 @@ function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   const a=[];
   if(d.deck)a.push({kind:'deck',title:'Deckblatt',sub:'Planmappe'});
   if(d.toc)a.push({kind:'toc',title:'Inhaltsverzeichnis',sub:'Übersicht der Blätter'});
-  if(d.bau!==false){const B=bauPages(s);B.forEach((cols,k)=>a.push({kind:'bau',k,cols,title:'Info Verteilerbauer',sub:B.length>1?'Teil '+(k+1)+' von '+B.length:'Klemmen, TE, Platz, Hinweise'}))}
   if(dispoAct(s)&&(skLayout(s).list.length||dispoData(s).ein.length)){a.push({kind:'dispo',title:'Verteiler-Auswahl',sub:'Offen von vorne'});if(dspViews(s,true))a.push({kind:'dispov',title:'Verteiler-Auswahl',sub:'Zu von vorne und seitlich, Masse'})}
   a.push({kind:'einspeisung',title:'Einspeisung',sub:hv?[pl.qs?'5×'+qsTxt(pl.qs)+' mm²':'',zlEv(pl)?(String(pl.evName||'').trim()?'von '+zlSrc(pl):''):pl.zlHerk==='saeule'?'Energiesäule':pl.zlHerk?'Hausanschlusskasten':'',spdOnP(pl)?'SPD':''].filter(Boolean).join(', '):(five?'5×':'3×')+qs+(String(pl.evName||'').trim()?', von '+zlSrc(pl):'')+((spdOnP(pl)?', SPD':'')+(pl.hs?', -Q1':'')+(spdOnP(pl)||pl.hs?'':', ohne Zähler'))});
   if(hv&&erdPage(pl)){const e=pl.erd;a.push({kind:'erd',title:'Erdung',sub:[(ERD_T.find(x=>x[0]===e.typ)||['',''])[1],(()=>{const n=erdPts(erdOf(pl)).length;return n+(n===1?' Erdungspunkt':' Erdungspunkte')})(),e.sch.length+(e.sch.length===1?' PA-Schiene':' PA-Schienen')].join(', ')});
@@ -3971,10 +3977,41 @@ function pagesOf(s){return rmemo('pagesOf',pagesOf0,s)}function pagesOf0(s){
   {loxSyncTe(pl);const ps=loxPs(pl);if(ps)a.push({kind:'loxps',title:'Smart Home Loxone',sub:'-G1 '+ps.o.art});loxPsx(pl).forEach(X=>a.push({kind:'loxps',g:X.g,title:'Smart Home Loxone',sub:'-G'+X.g+' '+X.o.art}));const ms=loxMs(pl);if(ms)a.push({kind:'loxms',title:'Smart Home Loxone',sub:'-A1 '+ms.art});for(let k=0;k<loxAs(pl);k++)a.push({kind:'loxas',k,title:'Smart Home Loxone',sub:'-A'+(k+2)+' Audioserver'});for(let k=0;k<loxTeN(pl);k++)a.push({kind:'loxte',k,title:'Smart Home Loxone',sub:'-A'+(k+2+loxAs(pl))+' Tree Extension'});loxDaliExt(pl).forEach((x,k)=>a.push({kind:'loxdali',k,title:'Smart Home Loxone',sub:'-A'+(2+loxAs(pl)+loxTeN(pl)+k)+' DALI Extension '+(x.id==='100200'?64:10)}));{const DK=daliKl(s);for(let i=0;i<Math.ceil(DK.length/10);i++)a.push({kind:'loxdalikl',k:i,title:'Smart Home Loxone',sub:'DALI-Klemmen '+LX(pl).dali+(DK.length>10?' ('+(i+1)+')':'')})}if(loxKnxN(pl))a.push({kind:'loxknx',title:'Smart Home Loxone',sub:'-A'+(2+loxAs(pl)+loxTeN(pl)+loxDaliExt(pl).length)+' KNX Extension · KNX-DALI'});loxDev(pl).filter(v=>v.t==='rel').forEach(v=>a.push({kind:'loxrel',k:v.i,title:'Smart Home Loxone',sub:v.name}));loxDev(pl).filter(v=>v.t==='diex').forEach(v=>a.push({kind:'loxdiex',k:v.i,title:'Smart Home Loxone',sub:v.name}));loxDev(pl).filter(v=>v.t==='mbex').forEach(v=>a.push({kind:'loxmb',k:v.i,title:'Smart Home Loxone',sub:v.name}));{const nW=fkSlots(pl).length;for(let i=0;i<Math.ceil(nW/16);i++)a.push({kind:'loxdi',k:i,title:'Smart Home Loxone',sub:'Fensterkontakte '+LX(pl).fk+(nW>16?' ('+(i+1)+')':'')})}{const nK=busGrp(pl).length;for(let i=0;i<Math.ceil(nK/6);i++)a.push({kind:'loxtk',k:i,title:'Smart Home Loxone',sub:'Bus- und 24-V-Abgänge '+LX(pl).bus+(nK>6?' ('+(i+1)+')':'')})}{const P=bsSepPages(pl);P.forEach((q,i)=>a.push({kind:'loxbs',k:i,title:'Smart Home Loxone',sub:'Beschattung separat '+q.X}))}}
   /* Tobi 02.12.: mit Dispo-Bild ersetzt das Dispo-Blatt (mit Schienen) die alte Verteileransicht */if(busOn(s)&&L.list.length&&!shSel(planOf(s))&&!(dispoAvail(s)&&planOf(s).dsp!=='nein'))a.push({kind:'bus2d',title:'Verteileransicht',sub:'Sammel- und Etagenschienen'});
   {const m=hzWP(pl)&&!hzNur(pl)&&pl.hz.wpPdf;if(m)for(let k=0;k<m.n;k++)a.push({kind:'wpdoc',key:m.key,k,title:'Wärmepumpe',sub:'Schema Hersteller'+(m.n>1?', Seite '+(k+1):'')})}
+  /* Tobi 11.12.: Sicherungslegende automatisch als Schemablatt */{const LS=legSheets(s);LS.forEach((c,k)=>a.push({kind:'leg',k,cols:c,title:'Sicherungslegende',sub:LS.length>1?'Teil '+(k+1)+' von '+LS.length:legDataM(s).n+(legDataM(s).n===1?' Sicherung':' Sicherungen')}))}
   if(d.klemmen){const n=klIntRows(s).length+(five?5:3)+(hv?pl.zl.length-1+Object.values(L.ext).reduce((a,x)=>a+x.length,0):0)+L.pages.reduce((a,q)=>a+q.items.filter(it=>it.sk?it.k===0:!it.rel.length).reduce((b,it)=>b+(it.sk?it.sk.abgN||1:it.abgN||1),0),0),c=Math.max(1,Math.ceil((n+3)/KL_PER_PAGE));for(let i=0;i<c;i++)a.push({kind:'klemmen',title:'Klemmenliste',sub:sk.length&&!noKl(s)?'-X0 und '+(L.nX>1?'-X1 bis -X'+L.nX:'-X1'):'Klemmblock -X0',part:i})}
   {const h=pl.sh;if(h&&h.on==='ja'&&h.sys==='loxone'&&h.ds){LOX.filter(o=>(h.q||{})[o.id]>0).forEach(o=>loxDs(o.id).forEach(d=>{for(let k=0;k<d.n;k++)a.push({kind:'wpdoc',key:d.key,k,title:'Loxone '+o.art,sub:'Datenblatt'+(d.n>1?', Seite '+(k+1):'')})}));if(loxKnxN(pl))['ps','da'].forEach(q2=>{if(!kxProd(pl,q2).std)return;loxDs('kx-'+q2).forEach(d=>{for(let k=0;k<d.n;k++)a.push({kind:'wpdoc',key:d.key,k,title:'KNX '+KX_STD[q2].hst+' '+KX_STD[q2].nr,sub:'Datenblatt'+(d.n>1?', Seite '+(k+1):'')})})})}}
   a.forEach((p,i)=>p.no=i+1);return a;
 }
+/* Tobi 11.12.: Planmappe zum Ansehen und Drucken. Vorne das Infoblatt für den Verteilerbauer (nur wenn ein Schaltschrankbauer extern baut, ohne Seitenzahl, nicht im Inhaltsverzeichnis),
+   dann die nummerierten Blätter, hinten die Sicherungslegende zum Einkleben in den Verteiler (Format aus Schritt «Sicherungslegende») */
+function bauExt(s){const pl=planOf(s);return s.art==='HV'?!(hvSelbstOk(pl)&&pl.hvSelbst==='ja'):pl.gehaeuse==='alu'}
+function mapPages(s){return rmemo('mapPages',mapPages0,s)}
+function mapPages0(s){const a=[];
+  if(bauExt(s)){const B=bauPages(s);B.forEach((cols,k)=>a.push({kind:'bau',k,cols,beil:1,no:'',title:'Info Verteilerbauer',sub:B.length>1?'Beilage, Teil '+(k+1)+' von '+B.length:'Beilage mit Kontakt Planer'}))}
+  a.push(...pagesOf(s));
+  const K=legKleb(s);if(K)K.Lo.pages.forEach((_,i)=>a.push({kind:'legk',i,beil:1,no:'',title:'Legende zum Einkleben',sub:K.Lo.F.t+(K.Lo.pages.length>1?', Seite '+(i+1)+' von '+K.Lo.pages.length:'')}));
+  return a}
+const pgLbl=p=>p.beil?'Beilage':String(p.no);
+function legDataM(s){return rmemo('legData',legData,s)}
+function legKleb(s){return rmemo('legKleb',legKleb0,s)}
+function legKleb0(s){const D=legDataM(s);if(!D.n)return null;const o=legOpt(s);
+  if(LEG_FMT.some(f=>f.k===o.fmt))return {fk:o.fmt,Lo:legLayout(s,o.fmt,D)};
+  for(const k of ['a5p','a4p','a4l']){const Lo=legLayout(s,k,D);if(Lo.pages.length===1)return {fk:k,Lo}}
+  return {fk:'a3l',Lo:legLayout(s,'a3l',D)}}
+/* Schemablatt Sicherungslegende (A3 quer, 2 Spalten). Text wird umgebrochen, nie abgeschnitten */
+const LGS={x0:108,x1:1082,gap:40,yT:150,yE:684,C:[52,180,120,34,81],rows:12};
+function legSheets(s){return rmemo('legSheets',legSheets0,s)}
+function legSheets0(s){const D=legDataM(s);if(!D.n)return [];
+  const cw=(LGS.x1-LGS.x0-LGS.gap)/2,CH=LGS.C.map(w=>Math.max(4,Math.floor((w-8)/6.1))),pages=[];let P=null,c=0,y=0;
+  const newPage=()=>{P=[[],[]];pages.push(P);c=0;y=LGS.yT;P[c].push({t:'h',y});y+=22};
+  const newCol=()=>{if(c===0){c=1;y=LGS.yT;P[c].push({t:'h',y});y+=22}else newPage()};
+  const gH=g=>{const tl=wrapTxt(g.t,Math.floor((cw-16)/6.6)),sl=g.sub?wrapTxt(g.sub,Math.floor((cw-16)/5.2)):[];return {tl,sl,h:10+tl.length*13+sl.length*11}};
+  const rL=r=>{const Ls=[r.f,r.n,r.d,r.p,r.k].map((t,i)=>{const w=wrapTxt(String(t||''),CH[i]).filter(x=>x!=='');return w.length?w:['']});return {Ls,h:Math.max(18,6+Math.max(...Ls.map(x=>x.length))*12)}};
+  newPage();
+  D.G.forEach(g=>{const G=g.t?gH(g):null,r0=g.rows[0]?rL(g.rows[0]):{h:0};
+    if(G){if(y+G.h+r0.h>LGS.yE&&y>LGS.yT+22.5)newCol();P[c].push({t:'g',y,g,G});y+=G.h}
+    g.rows.forEach((r,i)=>{const R=rL(r);if(y+R.h>LGS.yE){newCol();if(G){P[c].push({t:'g',y,g,G,cont:1});y+=G.h}}P[c].push({t:'r',y,R,z:i%2});y+=R.h})});
+  return pages}
 function prevIdx(pages){
   const pl=planOf(S.site);
   if(S.prevSel&&S.prevSel.step===pl.step&&S.prevSel.idx<pages.length)return S.prevSel.idx;
@@ -3985,9 +4022,9 @@ function prevIdx(pages){
 }
 function schemaPreview(){
   if(klBlock(S.site).length)return `<aside class="card prev"><h2>Aktuelles Schema</h2>${blockHTML(S.site)}</aside>`;
-  const pages=pagesOf(S.site),n=pages.length,i=prevIdx(pages);
+  const pages=mapPages(S.site),n=pages.length,i=prevIdx(pages);
   return `<aside class="card prev"><div class="row between"><h2>Aktuelles Schema</h2><button type="button" class="btn small primary" data-act="schema" data-pi="${i}">Gross ansehen</button></div>
-    ${n>1?`<div class="ptabs">${pages.map((p,j)=>`<button type="button" class="tab" data-pv="${j}" aria-pressed="${j===i}">${p.no} ${esc(p.title)}</button>`).join('')}</div>`:''}
+    ${n>1?`<div class="ptabs">${pages.map((p,j)=>`<button type="button" class="tab" data-pv="${j}" aria-pressed="${j===i}">${pgLbl(p)} ${esc(p.title)}</button>`).join('')}</div>`:''}
     <button type="button" class="prevbox" data-act="schema" data-pi="${i}" aria-label="Schema gross ansehen">${svgImg(schemaSVG(S.site,pages[i]))}</button>
     ${(()=>{const d=xDup(S.site);return d.length?`<div class="msg err"><b>Fehler: Klemmblock doppelt (${esc(d.join(', '))}).</b> Jeder Klemmblock darf nur einmal vorkommen. Bitte melden.</div>`:''})()}
     <p class="sub">Wird bei jeder Eingabe mitgezeichnet. Planmappe: ${n} ${n===1?'Blatt':'Blätter'}.</p></aside>`;
@@ -3995,13 +4032,13 @@ function schemaPreview(){
 let rpT=null;function refreshPreview(){clearTimeout(rpT);if(IN_INPUT){rpT=setTimeout(refreshPreview0,150);return}refreshPreview0()}
 function refreshPreview0(){rpT=null;if(!S.site)return;memoRun(()=>{const a=$('aside.prev');if(a)a.outerHTML=schemaPreview();costRefresh();const bm=$('#blockMsg');if(bm)bm.innerHTML=blockHTML(S.site);skDecor()})}
 function vSchema(){
-  const pl=planOf(S.site),pages=pagesOf(S.site);
+  const pl=planOf(S.site),pages=mapPages(S.site);
   if(S.pageIdx==null||S.pageIdx>=pages.length)S.pageIdx=pages.findIndex(p=>p.kind==='einspeisung');
   const pg=pages[S.pageIdx];
   return `<section class="card">
     <div class="row between"><h2>Planmappe</h2>
       <div class="row"><button type="button" class="btn" data-act="printSchema">PDF / Drucken (A3 quer)</button><button type="button" class="btn primary" data-act="backToPlan">← Zurück zur Planung</button></div></div><div id="priceWarn"></div>
-    <div class="tabs">${pages.map((p,i)=>`<button type="button" class="tab" data-page="${i}" aria-pressed="${i===S.pageIdx}">Seite ${p.no} · ${esc(p.title)}</button>`).join('')}</div>
+    <div class="tabs">${pages.map((p,i)=>`<button type="button" class="tab" data-page="${i}" aria-pressed="${i===S.pageIdx}">${p.beil?'Beilage':'Seite '+p.no} · ${esc(p.title)}</button>`).join('')}</div>
     <div class="schemabox">${schemaSVG(S.site,pg)}</div>
     <p class="sub">Zuletzt geändert ${pl.changed?fmtDate(pl.changed):fmtDate(S.site.updated)}. Weitere Blätter entstehen mit den nächsten Planungsschritten.</p>
   </section>`;
@@ -4017,7 +4054,9 @@ async function makePDF(s){
   for(const [f,st] of [['DejaVuSans.ttf','normal'],['DejaVuSans-Bold.ttf','bold']]){const r=await fetch('lib/'+f);doc.addFileToVFS(f,b64(await r.arrayBuffer()));doc.addFont(f,'DejaVu Sans',st)}
   doc.setFont('DejaVu Sans','normal');
   const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:1190px';document.body.appendChild(host);
-  try{const pgs=pagesOf(s);for(let i=0;i<pgs.length;i++){if(i)doc.addPage('a3','landscape');if(pgs[i].kind==='wpdoc'){const I=await keyLoad(pgs[i].key),im=I&&I[pgs[i].k];if(im){const sc=Math.min(pw/im.w,ph/im.h)*0.97,w=im.w*sc,h=im.h*sc;doc.addImage(im.u,'JPEG',(pw-w)/2,(ph-h)/2,w,h)}continue}host.innerHTML=schemaSVG(s,pgs[i],{print:true});const el=host.querySelector('svg');el.setAttribute('width','1190');el.setAttribute('height','842');await doc.svg(el,{x:0,y:0,width:pw,height:ph})}}
+  let logo=null;if(mapPages(s).some(q=>q.kind==='legk')){await legFont();logo=await legLogo()}
+  try{const pgs=mapPages(s);for(let i=0;i<pgs.length;i++){if(pgs[i].kind==='legk'){const K=legKleb(s),Lo=K&&K.Lo,k=72/25.4;if(!Lo)continue;doc.addPage([Math.min(Lo.W,Lo.H)*k,Math.max(Lo.W,Lo.H)*k],Lo.W>Lo.H?'landscape':'portrait');legDraw(doc,Lo.pages[pgs[i].i]||[],k,logo);continue}
+    if(i)doc.addPage('a3','landscape');if(pgs[i].kind==='wpdoc'){const I=await keyLoad(pgs[i].key),im=I&&I[pgs[i].k];if(im){const sc=Math.min(pw/im.w,ph/im.h)*0.97,w=im.w*sc,h=im.h*sc;doc.addImage(im.u,'JPEG',(pw-w)/2,(ph-h)/2,w,h)}continue}host.innerHTML=schemaSVG(s,pgs[i],{print:true});const el=host.querySelector('svg');el.setAttribute('width','1190');el.setAttribute('height','842');await doc.svg(el,{x:0,y:0,width:pw,height:ph})}}
   finally{host.remove()}
   const name='Verteilerplanung '+((s.kom||'')+' '+(s.ort||'')).trim()+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
   return {blob:doc.output('blob'),name}}
@@ -4105,7 +4144,7 @@ function legSVG(Lo,pi,cls){const P=Lo.pages[pi]||[],q=v=>+v.toFixed(2),o=[`<rect
 function legRec(L){const one=k=>L[k]&&L[k].pages.length===1;return ['a5p','a4p','a4l','a3l'].find(one)||'a3l'}
 function legBody(p,pl,dis){legFont().then(()=>{if(!legFontRe&&S.site&&planOf(S.site).step==='legende'){legFontRe=true;render()}});
   const D=legData(p),o=legOpt(p);
-  let h=`<h2>Sicherungslegende</h2><p class="sub">Die Legende entsteht automatisch aus allen Sicherungen der Planung${p.art==='HV'?', bei Zählern nach Zähler gruppiert':''}. Format wählen, Vorschau prüfen und als PDF öffnen oder drucken.</p>`;
+  let h=`<h2>Sicherungslegende</h2><p class="sub">Die Legende entsteht automatisch aus allen Sicherungen der Planung${p.art==='HV'?', bei Zählern nach Zähler gruppiert':''}. Format wählen, Vorschau prüfen und als PDF öffnen oder drucken.</p>${D.n?'<div class="msg info">Die Legende ist automatisch in der Planmappe: einmal als Blatt im Schema und einmal am Ende im hier gewählten Format zum Einkleben in den Verteiler.</div>':''}`;
   if(!D.n)return h+'<div class="msg info">Noch keine Sicherungen erfasst. Sobald im Schritt «Stromkreise» Sicherungen eingetragen sind, erscheint hier die Legende.</div>';
   const L={};LEG_FMT.forEach(f=>L[f.k]=legLayout(p,f.k,D));const rec=legRec(L),fk=L[o.fmt]?o.fmt:rec,cur=L[fk],np=n=>n+(n===1?' Seite':' Seiten');
   h+=`<div class="legend">Druckvariante wählen <span class="hint">${D.n} ${D.n===1?'Sicherung':'Sicherungen'}</span></div><div class="lgf">${LEG_FMT.map(f=>`<button type="button" class="lgt" data-leg="fmt" data-v="${f.k}" aria-pressed="${f.k===fk}"><div class="lgth">${legSVG(L[f.k],0,'lgts')}</div><b>${f.t}</b><span>${f.w} × ${f.h} mm · ${np(L[f.k].pages.length)}</span>${f.k===rec?'<span class="tag y">Empfohlen</span>':''}</button>`).join('')}</div>
@@ -4119,17 +4158,19 @@ function legBody(p,pl,dis){legFont().then(()=>{if(!legFontRe&&S.site&&planOf(S.s
   <p class="sub">Beim Drucken «Tatsächliche Grösse» bzw. 100 % wählen und das passende Papier (${cur.F.t.split(' ')[0]}) einlegen.</p>`;
   return h}
 async function makeLegPDF(s){await loadJS('lib/jspdf.umd.min.js');await legFont();
-  const o=legOpt(s),D=legData(s),L={};LEG_FMT.forEach(f=>L[f.k]=legLayout(s,f.k,D));const fk=L[o.fmt]?o.fmt:legRec(L),Lo=L[fk];
+  const Lo=legKleb(s).Lo;
   const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:Lo.W>Lo.H?'landscape':'portrait',unit:'mm',format:[Math.min(Lo.W,Lo.H),Math.max(Lo.W,Lo.H)],compress:true});
   for(const [f,st] of [['DejaVuSans.ttf','normal'],['DejaVuSans-Bold.ttf','bold']]){const r=await fetch('lib/'+f);doc.addFileToVFS(f,b64(await r.arrayBuffer()));doc.addFont(f,'DejaVu Sans',st)}
-  let logo=null;try{logo=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok(c.toDataURL('image/png'))};im.onerror=ko;im.src='logo.png'})}catch(e){}
-  Lo.pages.forEach((P,i)=>{if(i)doc.addPage([Math.min(Lo.W,Lo.H),Math.max(Lo.W,Lo.H)],Lo.W>Lo.H?'landscape':'portrait');
-    P.forEach(c=>{if(c[0]==='r'){doc.setFillColor(c[5]);doc.rect(c[1],c[2],c[3],c[4],'F')}
-      else if(c[0]==='l'){doc.setDrawColor(c[5]);doc.setLineWidth(c[6]);doc.line(c[1],c[2],c[3],c[4])}
-      else if(c[0]==='i'){if(logo)doc.addImage(logo,'PNG',c[1],c[2],c[3],c[4],'logo','FAST')}
-      else{doc.setFont('DejaVu Sans',c[5]?'bold':'normal');doc.setFontSize(c[4]/0.3528);doc.setTextColor(c[6]);doc.text(String(c[3]),c[1],c[2],c[7]==='end'?{align:'right'}:c[7]==='middle'?{align:'center'}:undefined)}})});
+  const logo=await legLogo();
+  Lo.pages.forEach((P,i)=>{if(i)doc.addPage([Math.min(Lo.W,Lo.H),Math.max(Lo.W,Lo.H)],Lo.W>Lo.H?'landscape':'portrait');legDraw(doc,P,1,logo)});
   const name='Sicherungslegende '+((s.kom||'')+' '+(s.ort||'')).trim()+' '+Lo.F.t+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
   return {blob:doc.output('blob'),name}}
+async function legLogo(){try{return await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok(c.toDataURL('image/png'))};im.onerror=ko;im.src='logo.png'})}catch(e){return null}}
+/* Zeichenbefehle der Legende (mm) ins PDF, k = Umrechnung (1 bei mm, 72/25.4 bei pt) */
+function legDraw(doc,P,k,logo){P.forEach(c=>{if(c[0]==='r'){doc.setFillColor(c[5]);doc.rect(c[1]*k,c[2]*k,c[3]*k,c[4]*k,'F')}
+  else if(c[0]==='l'){doc.setDrawColor(c[5]);doc.setLineWidth(c[6]*k);doc.line(c[1]*k,c[2]*k,c[3]*k,c[4]*k)}
+  else if(c[0]==='i'){if(logo)doc.addImage(logo,'PNG',c[1]*k,c[2]*k,c[3]*k,c[4]*k,'logo','FAST')}
+  else{doc.setFont('DejaVu Sans',c[5]?'bold':'normal');doc.setFontSize(c[4]/0.3528);doc.setTextColor(c[6]);doc.text(String(c[3]),c[1]*k,c[2]*k,c[7]==='end'?{align:'right'}:c[7]==='middle'?{align:'center'}:undefined)}})}
 /* Materialliste als echtes PDF (Tobi 29.11.): A4 hoch, Bezeichnung umbrechen statt abschneiden, Drucken entfällt */
 async function makeMatPDF(s){
   await loadJS('lib/jspdf.umd.min.js');
@@ -4160,6 +4201,7 @@ async function makeMatPDF(s){
   const name='Materialliste '+((s.kom||'')+' '+(s.ort||'')).trim()+'.pdf';doc.setProperties({title:name.replace(/\.pdf$/,'')});
   return {blob:doc.output('blob'),name}}
 function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
+  if(pgArg&&pgArg.kind==='legk'){const K=legKleb(s);return K?legSVG(K.Lo,pgArg.i,'sheet legk'+(K.Lo.W>K.Lo.H?' q':'')):''}
   const pl=planOf(s),hv=s.art==='HV',five=(pl.adern||'5')==='5';
   const PG0=pagesOf(s),pg=pgArg||PG0.find(x=>x.kind==='einspeisung'),nx=(()=>{let n=pg.no+1;while(['erd','erdt'].includes((PG0[n-1]||{}).kind))n++;return n})(),pvNo=(()=>{let n=pg.no-1;while(['erd','erdt'].includes((PG0[n-1]||{}).kind))n--;return n})();
   if(pg.kind==='wpdoc'){const I=keyImgs(pg.key),im=I&&I[pg.k];let inner='<rect width="1190" height="842" fill="#fff"/>';
@@ -4225,6 +4267,12 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     const D=bauData(s),cols=pg.cols||[[],[]],k=pg.k||0,cx0=ix0+40,cW=(ix1-ix0-120)/2;
     T(cx0,iy0+46,'Info für den Verteilerbauer','tdeck2');o.push(`<rect x="${cx0}" y="${iy0+56}" width="48" height="4" fill="#ffed00"/>`);
     T(cx0,iy0+76,'Alle Angaben zum Bau dieses Verteilers auf einen Blick. Details stehen im Schema'+((pl.docs||{}).klemmen?' und in der Klemmenliste.':'.'),'tm2');
+    /* Tobi 11.12.: Kontakt des Planers für Rückfragen (aus seinem Profil) */
+    {const pf=profOf(s.owner),ft=fotoOk(pf.foto),bx=ix1-360,by=iy0+14,bw=320,bh=72,tx=bx+14+(ft?62:0),R=[pf.tel?'Tel. '+pf.tel:'',pf.email||''].filter(Boolean);
+      o.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#fff6c7" stroke="#f2d200" stroke-width="1"/>`);
+      if(ft)o.push(`<image href="${esc(pf.foto)}" x="${bx+10}" y="${by+10}" width="52" height="52" preserveAspectRatio="xMidYMid slice"/>`);
+      T(tx,by+17,'RÜCKFRAGEN AN DEN PLANER','tlab');T(tx,by+34,userName(s.owner),'tdeck3');
+      (R.length?R:['Schachenmann + Co AG']).forEach((t,i)=>T(tx,by+50+i*14,t,t.length*6.1>bx+bw-8-tx?'tk2':'tk4'))}
     let y0=iy0+96;
     if(k===0){const fw=(ix1-ix0-80-36)/4;D.fig.forEach((f,i)=>{const x=cx0+i*(fw+12);o.push(`<rect x="${x}" y="${y0}" width="${fw}" height="62" fill="#f5f5f2" stroke="#ddd" stroke-width=".8"/><rect x="${x}" y="${y0}" width="4" height="62" fill="#ffed00"/>`);T(x+16,y0+34,f[0],'tnum');T(x+16,y0+52,f[1],'tm2')});y0+=80}
     cols.forEach((C,ci)=>{let y=y0;const x=cx0+ci*(cW+40),w=cW;
@@ -4264,6 +4312,17 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
     B.parts.forEach(x=>{yy+=20;T(rx,yy,x.n+'× '+(x.hst||'Hager')+' '+x.kurz,'tk4');T(rx+190,yy,x.nr,'tk4')});
     if(!B.parts.length){yy+=20;T(rx,yy,'Keine Sammelschienen','tk4')}
     yy+=30;if(B.msgs.length){T(rx,yy,'Hinweise','tb');yy+=8;L(rx,yy,ix1-30,yy,'fr2');B.msgs.forEach(m=>wrapTxt(m.t,52).forEach((ln,j)=>{yy+=j?13:18;if(m.e)o.push(`<text class="tk4" x="${rx}" y="${yy}" style="fill:#b42318;font-weight:700">${esc(ln)}</text>`);else T(rx,yy,ln,'tk4')}))}
+  }else if(pg.kind==='leg'){
+    /* Tobi 11.12.: Sicherungslegende als Teil des Schemas */
+    const nL=pagesOf(s).filter(p=>p.kind==='leg').length,K=legKleb(s),cw=(LGS.x1-LGS.x0-LGS.gap)/2,CX=LGS.C.map((_,i)=>LGS.C.slice(0,i).reduce((a,b)=>a+b,0)),HD=['Nr.','Stromkreis','Schutzgerät','Pole','Kabel'];
+    T(ix0+40,iy0+50,'Sicherungslegende'+(nL>1?' · Teil '+(pg.k+1)+' von '+nL:''),'tdeck2');
+    T(ix0+40,iy0+70,'Alle Sicherungen dieser Verteilung'+(hv?', nach Zähler geordnet':'')+'.'+(K?' Zum Einkleben in den Verteiler liegt am Ende der Planmappe die Legende im Format '+K.Lo.F.t+' bei.':''),'tk4');
+    (pg.cols||[]).forEach((C,ci)=>{const x=LGS.x0+ci*(cw+LGS.gap);
+      C.forEach(it=>{const y=it.y;
+        if(it.t==='h'){o.push(`<rect x="${x}" y="${y}" width="${cw}" height="20" fill="#111"/>`);HD.forEach((h,i)=>o.push(`<text class="tb" x="${x+CX[i]+4}" y="${y+14}" style="fill:#fff">${esc(h)}</text>`));o.push(`<rect x="${x}" y="${y+18}" width="22" height="2" fill="#ffed00"/>`)}
+        else if(it.t==='g'){const G=it.G;o.push(`<rect x="${x}" y="${y}" width="${cw}" height="${G.h}" fill="#efeee8"/><rect x="${x}" y="${y}" width="4" height="${G.h}" fill="#ffed00"/>`);G.tl.forEach((l,i)=>T(x+10,y+14+i*13,l+(it.cont&&i===G.tl.length-1?' (Fortsetzung)':''),'tb'));G.sl.forEach((l,i)=>T(x+10,y+12+G.tl.length*13+i*11,l,'tm'))}
+        else{const R=it.R;if(it.z)o.push(`<rect x="${x}" y="${y}" width="${cw}" height="${R.h}" fill="#f6f6f2"/>`);R.Ls.forEach((ls,i)=>ls.forEach((l,j)=>l&&T(x+CX[i]+4,y+13+j*12,l,i===0?'tb':'tk4')));L(x,y+R.h,x+cw,y+R.h,'fr3')}})});
+    T(ix0+40,iy1-10,'Abkürzungen: FI/LS = Fehlerstrom-/Leitungsschutzschalter (30 mA), LS = Leitungsschutzschalter, Pole = Anzahl Pole, Kabel = Adern × Querschnitt in mm².','tm');
   }else if(pg.kind==='toc'){
     T(ix0+40,iy0+50,'Inhaltsverzeichnis','tdeck2');
     const pages=pagesOf(s);const cols=[ix0+40,ix0+130,ix0+380,ix0+700,ix0+800];
@@ -5017,7 +5076,7 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
   L(cI[8],ky+kh,X1,ky+kh,'fr2');L(cI[8]+110,ky+kh,cI[8]+110,Y1,'fr2');
   T(cI[8]+5,ky+11,'Kommission: '+(s.kom||'offen'),'tk2');
   T(cI[8]+5,ky+kh+12,'Ort:','tk2');T(cI[8]+115,ky+kh+12,'Seite:','tk2');
-  T(cI[8]+8,Y1-8,'+'+(s.art||'UV'),'tbig');T(cI[8]+122,Y1-8,String(pg.no),'tbig');
+  T(cI[8]+8,Y1-8,'+'+(s.art||'UV'),'tbig');if(pg.beil)T(cI[8]+115,Y1-8,'Beilage','tk3');else T(cI[8]+122,Y1-8,String(pg.no),'tbig');
   T(X1,H-22,'Geändert '+fmtDate(pl.changed||s.updated)+' · Planungssoftware Service und Unterhalt','tm','end');
   return `<svg class="sheet" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Planmappe Seite ${pg.no}"><style>
   .w{stroke:#111;stroke-width:1.3}.lkb{stroke:#1d4ed8;stroke-width:1.5}.lkw{stroke:#1d4ed8;stroke-width:1.2;stroke-dasharray:5 3}.pwo{stroke:#ea7a00;stroke-width:1.5}.pww{stroke:#ea7a00;stroke-width:1.2;stroke-dasharray:5 3}.trg{stroke:#3fa34d;stroke-width:1.5}.trw{stroke:#3fa34d;stroke-width:1.2;stroke-dasharray:5 3}.ttg{stroke:#14532d;stroke-width:1.6}.ttw{stroke:#14532d;stroke-width:1.2;stroke-dasharray:5 3}.knr{stroke:#d92d20;stroke-width:1.5}.knk{stroke:#222;stroke-width:1.5}.wn{stroke:#111;stroke-width:1.1;stroke-dasharray:6 4}.wpe{stroke:#111;stroke-width:1.1;stroke-dasharray:12 3 2 3}
@@ -5029,6 +5088,23 @@ function schemaSVG(s,pgArg,o2){const prt=!!(o2&&o2.print);
 }
 
 /* ---------- Verwaltung ---------- */
+function vProfil(){if(!S.user)return vStart();const u=S.user,pf=Object.assign({},profOf(u.id),S.pfDraft||{}),nm=(S.pfDraft||{}).name||u.name,ft=S.pfFoto!==undefined?S.pfFoto:pf.foto,miss=SB.on&&SB.profReady===false;
+  return `<section class="card narrow">
+    <div class="row between"><h2>Mein Profil</h2><button type="button" class="btn small" data-act="liste">← Baustellen</button></div>
+    <p class="sub">Alles freiwillig. Telefon und E-Mail stehen auf der Info für den Verteilerbauer, damit er dich bei Rückfragen erreicht. Sonst erscheinen sie nirgends.</p>
+    ${miss?'<div class="msg err">Profile sind in der Cloud noch nicht eingerichtet. Tobias Müller muss einmal das Skript <b>supabase-profil.sql</b> im Supabase SQL Editor ausführen.</div>':''}
+    <div class="row" style="gap:14px;align-items:center;margin:6px 0 14px"><span id="pfAv">${fotoOk(ft)?`<img class="av" src="${ft}" alt="Profilbild" style="width:88px;height:88px">`:`<span class="av" style="width:88px;height:88px;font-size:34px">${esc(initials(u.name))}</span>`}</span>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><label class="btn small" style="cursor:pointer">Profilbild wählen<input type="file" id="pfFoto" accept="image/*" hidden></label>${fotoOk(ft)?'<button type="button" class="btn small" data-act="pfFotoDel">Bild entfernen</button>':''}<span class="sub" style="margin:0">Wird verkleinert gespeichert.</span></div></div>
+    <form id="profForm" style="display:flex;flex-direction:column;gap:14px" novalidate>
+      <label class="f">Vor- und Nachname<input id="pfName" value="${esc(nm)}" autocomplete="name"></label>
+      <label class="f">E-Mail <span class="hint">freiwillig</span><input id="pfMail" type="email" inputmode="email" value="${esc(pf.email||'')}" placeholder="vorname.nachname@…" autocomplete="email"></label>
+      <label class="f">Telefon <span class="hint">freiwillig</span><input id="pfTel" type="tel" inputmode="tel" value="${esc(pf.tel||'')}" placeholder="+41 …" autocomplete="tel"></label>
+      ${msgHTML()}
+      <div class="row between"><button type="button" class="btn link" data-act="liste">Zurück</button><button class="btn primary" type="submit">Speichern</button></div>
+    </form>
+  </section>`}
+/* Bild verkleinern: quadratisch 256 px, JPEG */
+function fotoSmall(file){return new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error('Bild kann nicht gelesen werden'));im.onload=()=>{const n=256,c=document.createElement('canvas');c.width=n;c.height=n;const g=c.getContext('2d'),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,n,n);ok(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
 function vAdminLogin(){
   const first=!D.admin;
   return `<section class="card narrow">
@@ -5066,13 +5142,15 @@ function vAdminCloud(){
       <button class="btn primary" type="submit">Name anlegen</button>
     </form>
     ${msgHTML()}
-    <div class="ulist">${sortedUsers().map(u=>`<div class="uitem">
-      <div><div style="font-weight:600">${esc(u.name)}${u.admin?' <span class="tag y">Admin</span>':''}${u.gesperrt?' <span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}</div>${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}</div>
+    <div class="ulist">${sortedUsers().map(u=>{const pf=profOf(u.id),ct=[pf.tel,pf.email].filter(Boolean).join(' · ');return `<div class="uitem">
+      <div style="display:flex;gap:10px;align-items:center;min-width:0">${avHTML(u,34)}<div style="min-width:0"><div style="font-weight:600">${esc(u.name)}${u.admin?' <span class="tag y">Admin</span>':''}${u.gesperrt?' <span class="tag" style="background:#fde8e6;color:#b42318">gesperrt</span>':''}</div>${u.hash?'<span class="tag ok">Passwort gesetzt</span>':'<span class="tag">wartet auf erstes Passwort</span>'}${ct?`<div class="sub" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(ct)}</div>`:''}</div></div>
+      ${S.armed==='n'+u.id?`<div class="row" style="flex:1 1 100%;gap:6px;flex-wrap:wrap"><input id="ren-${u.id}" value="${esc(u.name)}" style="flex:1 1 200px" autocomplete="off" autofocus><button class="btn small primary" data-ren="${u.id}">Namen speichern</button><button class="btn small" data-act="disarm">Abbrechen</button></div>`:''}
       <div class="row">
+        ${S.armed==='n'+u.id?'':`<button class="btn small" data-arm="n${u.id}">Namen ändern</button>`}
         ${u.admin||!SB.lockReady?'':`<button class="btn small${u.gesperrt?' primary':''}" data-ulock="${u.id}">${u.gesperrt?'Entsperren':'Sperren'}</button>`}
         ${u.hash&&u.id!==S.user.id?(S.armed==='r'+u.id?`<button class="btn small danger" data-reset="${u.id}">Sicher zurücksetzen?</button>`:`<button class="btn small" data-arm="r${u.id}">Passwort zurücksetzen</button>`):''}
         ${u.id===S.user.id||u.admin?'':(S.armed==='d'+u.id?`<button class="btn small danger" data-del="${u.id}">Sicher entfernen?</button>`:`<button class="btn small danger" data-arm="d${u.id}">Entfernen</button>`)}
-      </div></div>`).join('')}</div>
+      </div></div>`}).join('')}</div>
   </section>
   <section class="card">
     <h2>Alle Baustellen</h2>
@@ -5148,6 +5226,7 @@ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.targ
   if(t.dataset.dmmm&&sel==='LWL'){lwlSet(S.site,(q.x-(+t.dataset.x0))/pmm-LWL_MM/2,(q.y-(+t.dataset.y0))/pmm-LWL_MM/2);touchPlan('LWL-Dose verschoben');render()}});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='pfFoto'&&t.files&&t.files[0]){fotoSmall(t.files[0]).then(u=>{S.pfFoto=u;const a=$('#pfAv');if(a)a.innerHTML=`<img class="av" src="${u}" alt="Profilbild" style="width:88px;height:88px">`;const m=$('#profForm .msg');if(m)m.remove()}).catch(err=>flash(err.message||'Bild kann nicht gelesen werden','err'));return}
   if(t.dataset.dkl!=null&&S.site&&canEdit(S.site)){const pl=planOf(S.site),X=t.dataset.dkl;pl.dspKl=pl.dspKl||{};if(!t.value)delete pl.dspKl[X];else{const P=dspPlaceOf(S.site),b=P.B.find(q=>q.X===X);pl.dspKl[X]={r:t.value,s:X==='-X0'?x0Side(pl):(pl.dspKl[X]&&pl.dspKl[X].s)||(b&&b.side)||'l'}}if(!Object.keys(pl.dspKl).length)delete pl.dspKl;touchPlan('Verteiler-Auswahl: '+X+' '+(t.value?'verschoben':'automatisch'));render();return}
   if((t.dataset.vte||t.dataset.vtp)&&S.site&&canEdit(S.site)){const pl=planOf(S.site);if(t.dataset.vte){pl.vtEig=pl.vtEig||{};pl.vtEig[t.dataset.vte]=t.value.trim();
     if(t.dataset.vte==='typ'){/* Tobi 02.12.: Hager-Typ erkennen: bekannter FWB -> direkt wählen, sonst aus dem Typcode FWB<Reihen><Felder> Masse ableiten */const ty=t.value.trim().toUpperCase().replace(/\s+/g,''),k=FWB.concat(FWU).find(v=>v.typ===ty),m=ty.match(/^FWB(\d)(\d)(S|N3|T1S|K\d?|P2)?$/),e=pl.vtEig;
@@ -5252,7 +5331,7 @@ document.addEventListener('change',e=>{
     if(k==='res')pl.resOff=!t.checked;if(k==='relSame')pl.relSame=t.checked;if(k==='resPct')pl.resPct=Math.max(20,Math.round(+t.value||20));
     touchPlan(k==='relSame'?'Relais '+(t.checked?'auf Sicherungsschienen':'auf eigene Schiene'):'Reserve '+(pl.resOff?'abgewählt':Math.max(20,+pl.resPct||20)+' %'));render();return}
   if((t.dataset.ex==='hsA'||t.dataset.ex==='hsE')&&S.site&&canEdit(S.site)){const pl=planOf(S.site);pl[t.dataset.ex]=t.value;touchPlan('Hauptschalter '+hsTxt(pl));render();return}
-  if(t.dataset.ex==='hs'&&S.site&&canEdit(S.site)&&S.site.art!=='HV'){const pl=planOf(S.site);pl[t.dataset.ex]=t.checked;S.prevSel={step:pl.step,idx:pagesOf(S.site).findIndex(q=>q.kind==='einspeisung')};touchPlan('Hauptschalter'+(t.checked?' ergänzt':' entfernt'));render();return}
+  if(t.dataset.ex==='hs'&&S.site&&canEdit(S.site)&&S.site.art!=='HV'){const pl=planOf(S.site);pl[t.dataset.ex]=t.checked;S.prevSel={step:pl.step,idx:mapPages(S.site).findIndex(q=>q.kind==='einspeisung')};touchPlan('Hauptschalter'+(t.checked?' ergänzt':' entfernt'));render();return}
   if(t.dataset.wpfile&&t.files&&t.files[0]&&S.site&&canEdit(S.site)){const st=$('#wpStat'),site=S.site;if(st)st.innerHTML='<div class="msg info">PDF wird eingelesen …</div>';
     wpUpload(t.files[0]).then(m=>{hzOf(planOf(site)).wpPdf=m;touchPlan('Wärmepumpen-Schema eingefügt');persistSite();render()}).catch(err=>{const st2=$('#wpStat');if(st2)st2.innerHTML='<div class="msg err">Das PDF konnte nicht gelesen werden ('+esc(err.message||String(err))+').</div>'});return}
   if(t.dataset.lrit&&S.site&&canEdit(S.site)){const pl=planOf(S.site),r=lrOf(pl),k=t.dataset.lrit;r.it[k]=r.it[k]||{};r.it[k].on=t.checked;pl.changed=now();persistSite();render();return}
@@ -5346,6 +5425,21 @@ document.addEventListener('submit',async e=>{
     if(D.users.some(u=>u.name.toLowerCase()===n.toLowerCase())){S.msg={t:'err',m:n+' gibt es schon.'};return render()}
     if(SB.on){try{await sb('/rest/v1/people',{method:'POST',headers:{Prefer:'return=minimal'},body:{id:'p-'+nid(),name:n}});await loadPeople();S.msg={t:'ok',m:n+' angelegt. Beim ersten Anmelden legt die Person ihr Passwort selbst fest.'}}catch(err){S.msg={t:'err',m:'Anlegen nicht möglich: '+err.message}}return render()}
     D.users.push({id:nid(),name:n});save();S.msg={t:'ok',m:n+' angelegt. Beim ersten Anmelden legt die Person ihr Passwort selbst fest.'};return render();
+  }
+  if(id==='profForm'&&S.user){
+    const u=S.user,n=$('#pfName').value.trim().replace(/\s+/g,' '),em=$('#pfMail').value.trim(),tel=$('#pfTel').value.trim().replace(/\s+/g,' '),old=profOf(u.id),ft=S.pfFoto!==undefined?S.pfFoto:(old.foto||'');S.pfDraft={name:n,email:em,tel};
+    if(n.length<3||!n.includes(' ')){S.msg={t:'err',m:'Bitte Vor- und Nachnamen eingeben.'};return render()}
+    if(D.users.some(x=>x.id!==u.id&&x.name.toLowerCase()===n.toLowerCase())){S.msg={t:'err',m:n+' gibt es schon.'};return render()}
+    if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){S.msg={t:'err',m:'Die E-Mail-Adresse stimmt nicht (Beispiel: name@firma.ch).'};return render()}
+    if(tel&&!/^[+0-9 ()\/.-]{6,25}$/.test(tel)){S.msg={t:'err',m:'Die Telefonnummer stimmt nicht (nur Ziffern, +, Leerzeichen).'};return render()}
+    const bt=e.target.querySelector('button[type=submit]');if(bt){bt.disabled=true;bt.textContent='Speichert …'}
+    if(SB.on){try{
+        if(n!==u.name){if(u.admin)await sb('/rest/v1/people?id=eq.'+encodeURIComponent(u.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{name:n}});else await sb('/rest/v1/rpc/set_my_name',{method:'POST',body:{p_name:n}})}
+        await sb('/rest/v1/profiles?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{id:u.id,email:em,tel,foto:fotoOk(ft)?ft:'',updated_at:now()}]});
+        await loadPeople();await cloudProf();S.pfFoto=undefined;S.pfDraft=null;S.msg={t:'ok',m:'Profil gespeichert.'}}
+      catch(err){S.msg={t:'err',m:(err.status===404||/profiles|set_my_name|PGRST2/.test(String(err.message||'')+JSON.stringify(err.body||''))?'Profile sind in der Cloud noch nicht eingerichtet (Skript supabase-profil.sql fehlt). ':'Speichern nicht möglich: ')+(err.message||'')}}
+      return render()}
+    u.name=n;D.prof=D.prof||{};D.prof[u.id]={email:em,tel,foto:fotoOk(ft)?ft:''};S.pfFoto=undefined;S.pfDraft=null;save();S.msg={t:'ok',m:'Profil gespeichert.'};return render();
   }
   if(id==='chAdmin'){
     const a=$('#newApw').value;if(a.length<8){S.msg={t:'err',m:'Das neue Verwaltungspasswort braucht mindestens 8 Zeichen.'};return render()}
@@ -5494,7 +5588,7 @@ document.addEventListener('click',e=>{
       .finally(()=>{t.disabled=false;t.textContent=lab});return}
   if(act==='printSchemaOld'){oldPrint();return}
   function oldPrint(){
-    $('#printSheet').innerHTML=pagesOf(S.site).map(pg=>schemaSVG(S.site,pg,{print:true})).join('');document.body.classList.add('ps');
+    $('#printSheet').innerHTML=mapPages(S.site).map(pg=>schemaSVG(S.site,pg,{print:true})).join('');document.body.classList.add('ps');
     const st=document.createElement('style');st.id='pgA3';st.textContent='@page{size:A3 landscape;margin:6mm}';document.head.appendChild(st);
     window.print();setTimeout(()=>{document.body.classList.remove('ps');st.remove()},500)}
   if(act==='new'){S.site={id:nid(),owner:S.user.id,editors:[],kom:'',bauherr:'',adr:'',plz:'',ort:'',kanton:'',land:'CH',norm:'NIN',art:'UV',geb:'EFH',created:now(),updated:now()};S.isNew=true;S.savedAt=null;return go('baustelle')}
@@ -5506,6 +5600,14 @@ document.addEventListener('click',e=>{
   if(act==='disarm'){S.armed=null;const sl=$('#siteList');if(sl)sl.innerHTML=siteListHTML();else render();return}
   if(t.dataset.delsite){const s=D.sites.find(x=>x.id===t.dataset.delsite);if(!s||!canDelete(s))return;D.sites=D.sites.filter(x=>x.id!==s.id);save();cloudDel(s.id);S.armed=null;return go('liste',{t:'ok',m:'Baustelle '+(s.kom||'')+' gelöscht.'})}
   if(act==='liste'||act==='back'){if(SITE_SCR.includes(S.screen)&&S.site&&!S.isNew)persistSite();const up={schema:'plan',plan:'baustelle'};return go(act==='back'&&up[S.screen]?up[S.screen]:'liste')}
+  if(act==='profil'&&S.user){if(SITE_SCR.includes(S.screen)&&S.site&&!S.isNew)persistSite();S.pfFoto=undefined;S.pfDraft=null;if(SB.on)cloudProf().then(()=>{if(S.screen==='profil')render()});return go('profil')}
+  if(act==='pfFotoDel'){S.pfFoto='';const a=$('#pfAv');if(a&&S.user)a.innerHTML=`<span class="av" style="width:88px;height:88px;font-size:34px">${esc(initials(S.user.name))}</span>`;t.remove();return}
+  if(t.dataset.ren&&(S.admin||(S.user&&S.user.admin))){const u=D.users.find(x=>x.id===t.dataset.ren),i=$('#ren-'+t.dataset.ren);if(!u||!i)return;const n=i.value.trim().replace(/\s+/g,' ');
+    if(n.length<3){S.msg={t:'err',m:'Bitte Vor- und Nachnamen eingeben.'};return render()}
+    if(n===u.name){S.armed=null;return render()}
+    if(D.users.some(x=>x.id!==u.id&&x.name.toLowerCase()===n.toLowerCase())){S.msg={t:'err',m:n+' gibt es schon.'};return render()}
+    const old=u.name;if(SB.on){t.disabled=true;sb('/rest/v1/people?id=eq.'+encodeURIComponent(u.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{name:n}}).then(loadPeople).then(()=>{S.armed=null;S.msg={t:'ok',m:old+' heisst jetzt '+n+'. Die Baustellen bleiben zugeordnet.'};render()}).catch(err=>{S.msg={t:'err',m:'Ändern nicht möglich: '+(err.message||err)};render()});return}
+    u.name=n;save();S.armed=null;S.msg={t:'ok',m:old+' heisst jetzt '+n+'. Die Baustellen bleiben zugeordnet.'};return render()}
   if(act==='logout'){if(S.screen==='baustelle'&&S.site&&!S.isNew)persistSite();cloudLogout();S.user=null;S.admin=false;S.sel='';S.site=null;return go('start')}
   if(act==='rsOpen'){S.rsOpen=!S.rsOpen;S.rsSel=new Set(S.site?[planOf(S.site).step]:[]);S.armed=null;render();return}
   if(act==='rsCur'){S.rsSel=new Set([planOf(S.site).step]);S.armed=null;render();return}
